@@ -49,3 +49,8 @@ bin/
 
 ### Certificates ###
 modules/contracts/src/main/resources/certificate/
+
+### BMad ###
+.bmad/
+.bmad-core/
+_bmad/
