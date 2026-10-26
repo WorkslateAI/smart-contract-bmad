@@ -32,50 +32,44 @@ This document defines the technical architecture for a blockchain-backed busines
 ## 2. High-Level Architecture
                          ┌───────────────────┐
                          │   Client / API    │
-                         │ React / REST API  │
+                         │ Web / REST API    │
                          └─────────┬─────────┘
                                    │
                                    ▼
                     ┌─────────────────────────┐
                     │      API Gateway        │
+                    │   REST + Auth           │
                     └────────────┬────────────┘
                                  │
                  ┌───────────────┴────────────────┐
                  │                                │
                  ▼                                ▼
        ┌──────────────────┐             ┌──────────────────┐
-       │ Token Service     │             │ Workflow Service │
-       │ Spring Boot       │             │ Camunda/Temporal │
+       │  domain-service  │             │  Camunda 8       │
+       │  (use cases)     │             │  Zeebe           │
        └────────┬─────────┘             └────────┬─────────┘
+                │                                │
                 │                                │
                 │                                ▼
                 │                       ┌─────────────────┐
-                │                       │ Business Rules  │
-                │                       │ KYC / AML       │
-                │                       └─────────────────┘
-                │
-                ▼
-       ┌──────────────────┐
-       │     Kafka        │
-       │ Event Backbone   │
-       └────────┬─────────┘
-                │
-        ┌───────┴─────────┐
-        ▼                 ▼
-┌───────────────┐  ┌────────────────┐
-│ Blockchain    │  │ Off-chain DB   │
-│ Besu/Ethereum │  │ PostgreSQL     │
-└───────┬───────┘  └────────────────┘
-│
-▼
-┌──────────────────────┐
-│ Solidity Smart       │
-│ Contracts            │
-│                      │
-│ ERC-20 / ERC-3643    │
-│ Compliance           │
-│ Settlement           │
-└──────────────────────┘
+                │                       │ process-workers │
+                │                       │ (job handlers)  │
+                │                       └────────┬─────────┘
+                │                                │
+                │                ┌───────────────┴───────────────┐
+                │                │                               │
+                ▼                ▼                               ▼
+       ┌──────────────────┐  ┌──────────────────┐    ┌──────────────────┐
+       │  chain-adapter   │  │  chain-listener   │    │  MongoDB         │
+       │  (Web3j)         │  │  (event sub)      │    │  (off-chain DB)  │
+       └────────┬─────────┘  └────────┬─────────┘    └──────────────────┘
+                │                     │
+                ▼                     ▼
+       ┌──────────────────┐  ┌──────────────────┐
+       │  Blockchain Node │  │  Blockchain Node │
+       │  + Smart         │  │  + Smart         │
+       │  Contracts       │  │  Contracts       │
+       └──────────────────┘  └──────────────────┘
 ```mermaid
 flowchart LR
   Client[Web / API Clients] --> API[api-gateway<br/>REST + Auth]
@@ -212,7 +206,7 @@ include(
 `gradle/libs.versions.toml` (versions are placeholders)
 ```toml
 [versions]
-spring-boot = "3.x.x"
+spring-boot = "4.x.x"
 web3j = "x.y.z"
 zeebe = "8.x.x"
 testcontainers = "x.y.z"
