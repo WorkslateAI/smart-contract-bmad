@@ -3,7 +3,7 @@ package ai.generalcontracts.startup.config;
 import ai.generalcontracts.startup.config.filters.ApplicationX509AuthenticationFilter;
 import ai.generalcontracts.startup.config.filters.CipherValidationFilter;
 import ai.generalcontracts.startup.observability.SecurityAuditLogger;
-import ai.generalcontracts.startup.security.ClientCertificateFilter;
+import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
 import ai.generalcontracts.startup.util.JWTDecode;
 import java.util.function.Supplier;
 

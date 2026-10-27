@@ -430,6 +430,27 @@ public final class BpmnWorkflowGenerator {
             if (screening.terminalFlowIds().contains(flowId)) {
                 flow.setAttribute("targetRef", screening.endId());
             }
+            // Fix event-based gateway outgoing flows: ensure sourceRef points to the gateway
+            // This is needed because when importing nodes, the sourceRef may be lost or incorrect
+            if ("AML".equals(screening.type()) && (flowId.equals("flowAmlResult") || flowId.equals("flowAmlTimeout"))) {
+                flow.setAttribute("sourceRef", "amlWait");
+            }
+            if ("SANCTIONS".equals(screening.type()) && (flowId.equals("flowSanctionsResult") || flowId.equals("flowSanctionsTimeout"))) {
+                flow.setAttribute("sourceRef", "sanctionsWait");
+            }
+            if ("KYC".equals(screening.type()) && (flowId.equals("flowKycSubjectResult") || flowId.equals("flowKycSubjectTimeout"))) {
+                flow.setAttribute("sourceRef", "kycSubjectWait");
+            }
+            // Also fix the incoming flows to ensure they target the correct gateway
+            if ("AML".equals(screening.type()) && flowId.equals("flowAmlRequestPublished")) {
+                flow.setAttribute("targetRef", "amlWait");
+            }
+            if ("SANCTIONS".equals(screening.type()) && flowId.equals("flowSanctionsRequestPublished")) {
+                flow.setAttribute("targetRef", "sanctionsWait");
+            }
+            if ("KYC".equals(screening.type()) && flowId.equals("flowKycSubjectStart")) {
+                flow.setAttribute("targetRef", "kycSubjectWait");
+            }
             process.appendChild(flow);
         }
         Element end = result.createElementNS(BPMN, BPMN_PREFIX + "endEvent");
@@ -860,6 +881,16 @@ public final class BpmnWorkflowGenerator {
             Element childProcess = child == null ? null : elementById(child, screening.processId());
             require(childProcess != null && "true".equals(childProcess.getAttribute("isExecutable")),
                 "Generated called process " + screening.processId() + " is missing or non-executable");
+            // Validate event-based gateway outgoing flows for generated screening processes
+            if ("AML".equals(screening.type())) {
+                validateOutgoingFlowIds(child, "amlWait", Set.of("flowAmlResult", "flowAmlTimeout"));
+            }
+            if ("SANCTIONS".equals(screening.type())) {
+                validateOutgoingFlowIds(child, "sanctionsWait", Set.of("flowSanctionsResult", "flowSanctionsTimeout"));
+            }
+            if ("KYC".equals(screening.type())) {
+                validateOutgoingFlowIds(child, "kycSubjectWait", Set.of("flowKycSubjectResult", "flowKycSubjectTimeout"));
+            }
         }
         for (Map.Entry<String, Document> entry : documents.entrySet()) {
             validateUniqueIds(entry.getValue(), entry.getKey());

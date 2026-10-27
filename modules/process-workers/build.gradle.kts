@@ -38,7 +38,7 @@ configurations[camundaProcessTestSourceSet.runtimeOnlyConfigurationName]
 
 val camundaProcessTest by tasks.registering(Test::class) {
     group = "verification"
-    description = "Runs Camunda process tests; requires Docker."
+    description = "Runs Camunda process tests against external Camunda instance at localhost:8080."
     dependsOn(tasks.named("classes"))
     dependsOn(tasks.named(camundaProcessTestSourceSet.classesTaskName))
     dependsOn(":modules:process-definitions:processResources")

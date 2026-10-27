@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="transferDefinitions" name="Token transfer workflows" targetNamespace="https://generalcontracts.ai/workflows" exporter="Camunda Modeler" exporterVersion="5.48.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="transferDefinitions" name="Token transfer workflows" targetNamespace="https://generalcontracts.ai/workflows" exporter="Camunda Modeler" exporterVersion="5.52.0">
   <bpmn:message id="transferInstructionMessage" name="TransferInstructionReceived">
     <bpmn:extensionElements>
       <zeebe:subscription correlationKey="=instructionId" />
@@ -62,11 +62,16 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="amlRequestGateway" name="AML request published?" default="flowAmlPolicyHold" />
-    <bpmn:eventBasedGateway id="amlWait" name="Await AML result or timeout" />
+    <bpmn:eventBasedGateway id="amlWait" name="Await AML result or timeout">
+      <bpmn:outgoing>flowAmlResult</bpmn:outgoing>
+      <bpmn:outgoing>flowAmlTimeout</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
     <bpmn:intermediateCatchEvent id="amlResult" name="AML result">
+      <bpmn:incoming>flowAmlResult</bpmn:incoming>
       <bpmn:messageEventDefinition messageRef="amlResultMessage" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="amlTimeout" name="AML timeout">
+      <bpmn:incoming>flowAmlTimeout</bpmn:incoming>
       <bpmn:timerEventDefinition>
         <bpmn:timeDuration>PT15M</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
@@ -87,11 +92,16 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="sanctionsRequestGateway" name="Sanctions request published?" default="flowSanctionsPolicyHold" />
-    <bpmn:eventBasedGateway id="sanctionsWait" name="Await sanctions result or timeout" />
+    <bpmn:eventBasedGateway id="sanctionsWait" name="Await sanctions result or timeout">
+      <bpmn:outgoing>flowSanctionsResult</bpmn:outgoing>
+      <bpmn:outgoing>flowSanctionsTimeout</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
     <bpmn:intermediateCatchEvent id="sanctionsResult" name="Sanctions result">
+      <bpmn:incoming>flowSanctionsResult</bpmn:incoming>
       <bpmn:messageEventDefinition messageRef="sanctionsResultMessage" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="sanctionsTimeout" name="Sanctions timeout">
+      <bpmn:incoming>flowSanctionsTimeout</bpmn:incoming>
       <bpmn:timerEventDefinition>
         <bpmn:timeDuration>PT15M</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
@@ -177,11 +187,16 @@
         </bpmn:extensionElements>
       </bpmn:multiInstanceLoopCharacteristics>
       <bpmn:startEvent id="kycSubjectWaitStart" name="Wait for subject result" />
-      <bpmn:eventBasedGateway id="kycSubjectWait" name="Await KYC result or timeout" />
+      <bpmn:eventBasedGateway id="kycSubjectWait" name="Await KYC result or timeout">
+        <bpmn:outgoing>flowKycSubjectResult</bpmn:outgoing>
+        <bpmn:outgoing>flowKycSubjectTimeout</bpmn:outgoing>
+      </bpmn:eventBasedGateway>
       <bpmn:intermediateCatchEvent id="kycResult" name="KYC subject result">
+        <bpmn:incoming>flowKycSubjectResult</bpmn:incoming>
         <bpmn:messageEventDefinition messageRef="kycResultMessage" />
       </bpmn:intermediateCatchEvent>
       <bpmn:intermediateCatchEvent id="kycTimeout" name="KYC subject timeout">
+        <bpmn:incoming>flowKycSubjectTimeout</bpmn:incoming>
         <bpmn:timerEventDefinition>
           <bpmn:timeDuration>PT15M</bpmn:timeDuration>
         </bpmn:timerEventDefinition>
@@ -197,11 +212,11 @@
       </bpmn:serviceTask>
       <bpmn:endEvent id="kycSubjectComplete" name="KYC subject completed" />
       <bpmn:sequenceFlow id="flowKycSubjectStart" sourceRef="kycSubjectWaitStart" targetRef="kycSubjectWait" />
-      <bpmn:sequenceFlow id="flowKycSubjectResult" sourceRef="kycSubjectWait" targetRef="kycResult" />
-      <bpmn:sequenceFlow id="flowKycSubjectTimeout" sourceRef="kycSubjectWait" targetRef="kycTimeout" />
       <bpmn:sequenceFlow id="flowKycSubjectResultComplete" sourceRef="kycResult" targetRef="kycSubjectComplete" />
       <bpmn:sequenceFlow id="flowKycSubjectPersistTimeout" sourceRef="kycTimeout" targetRef="kycTimeoutPersist" />
       <bpmn:sequenceFlow id="flowKycSubjectTimeoutComplete" sourceRef="kycTimeoutPersist" targetRef="kycSubjectComplete" />
+      <bpmn:sequenceFlow id="flowKycSubjectResult" sourceRef="kycSubjectWait" targetRef="kycResult" />
+      <bpmn:sequenceFlow id="flowKycSubjectTimeout" sourceRef="kycSubjectWait" targetRef="kycTimeout" />
     </bpmn:subProcess>
     <bpmn:sequenceFlow id="flowStartValidate" sourceRef="transferReceived" targetRef="validateTransfer" />
     <bpmn:sequenceFlow id="flowValidateGateway" sourceRef="validateTransfer" targetRef="validationGateway" />
@@ -232,8 +247,6 @@
     <bpmn:sequenceFlow id="flowAmlPolicyHold" sourceRef="amlRequestGateway" targetRef="amlPolicyHold">
       <bpmn:conditionExpression xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="bpmn:tFormalExpression">=amlRequestReady = false</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="flowAmlResult" sourceRef="amlWait" targetRef="amlResult" />
-    <bpmn:sequenceFlow id="flowAmlTimeout" sourceRef="amlWait" targetRef="amlTimeout" />
     <bpmn:sequenceFlow id="flowAmlResultJoin" sourceRef="amlResult" targetRef="screeningJoin" />
     <bpmn:sequenceFlow id="flowAmlTimeoutPersist" sourceRef="amlTimeout" targetRef="amlTimeoutPersist" />
     <bpmn:sequenceFlow id="flowAmlTimeoutJoin" sourceRef="amlTimeoutPersist" targetRef="screeningJoin" />
@@ -245,8 +258,6 @@
     <bpmn:sequenceFlow id="flowSanctionsPolicyHold" sourceRef="sanctionsRequestGateway" targetRef="sanctionsPolicyHold">
       <bpmn:conditionExpression xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="bpmn:tFormalExpression">=sanctionsRequestReady = false</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="flowSanctionsResult" sourceRef="sanctionsWait" targetRef="sanctionsResult" />
-    <bpmn:sequenceFlow id="flowSanctionsTimeout" sourceRef="sanctionsWait" targetRef="sanctionsTimeout" />
     <bpmn:sequenceFlow id="flowSanctionsResultJoin" sourceRef="sanctionsResult" targetRef="screeningJoin" />
     <bpmn:sequenceFlow id="flowSanctionsTimeoutPersist" sourceRef="sanctionsTimeout" targetRef="sanctionsTimeoutPersist" />
     <bpmn:sequenceFlow id="flowSanctionsTimeoutJoin" sourceRef="sanctionsTimeoutPersist" targetRef="screeningJoin" />
@@ -288,6 +299,10 @@
     <bpmn:sequenceFlow id="flowReconciliationMatch" sourceRef="reconciliationGateway" targetRef="transferCompleted">
       <bpmn:conditionExpression xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="bpmn:tFormalExpression">=reconciliationMatched = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flowAmlResult" sourceRef="amlWait" targetRef="amlResult" />
+    <bpmn:sequenceFlow id="flowAmlTimeout" sourceRef="amlWait" targetRef="amlTimeout" />
+    <bpmn:sequenceFlow id="flowSanctionsResult" sourceRef="sanctionsWait" targetRef="sanctionsResult" />
+    <bpmn:sequenceFlow id="flowSanctionsTimeout" sourceRef="sanctionsWait" targetRef="sanctionsTimeout" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_transfer-lifecycle">
     <bpmndi:BPMNPlane id="BPMNPlane_transfer-lifecycle" bpmnElement="Collaboration_1w3t2zw">
@@ -346,7 +361,7 @@
       <bpmndi:BPMNShape id="amlWait_di" bpmnElement="amlWait">
         <dc:Bounds x="1055" y="585" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1032" y="639" width="96" height="27" />
+          <dc:Bounds x="1115" y="596" width="96" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="amlResult_di" bpmnElement="amlResult">
@@ -379,7 +394,7 @@
       <bpmndi:BPMNShape id="sanctionsWait_di" bpmnElement="sanctionsWait">
         <dc:Bounds x="1055" y="825" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1027" y="879" width="107" height="27" />
+          <dc:Bounds x="1114.5" y="836" width="107" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="sanctionsResult_di" bpmnElement="sanctionsResult">
@@ -544,13 +559,13 @@
       <bpmndi:BPMNShape id="kycSubjectWait_di" bpmnElement="kycSubjectWait">
         <dc:Bounds x="1135" y="285" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1112" y="339" width="96" height="27" />
+          <dc:Bounds x="1195" y="296" width="96" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="kycResult_di" bpmnElement="kycResult">
         <dc:Bounds x="1262" y="222" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1235" y="262" width="91" height="14" />
+          <dc:Bounds x="1234" y="198" width="91" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="kycTimeout_di" bpmnElement="kycTimeout">
@@ -572,16 +587,6 @@
         <di:waypoint x="1098" y="310" />
         <di:waypoint x="1135" y="310" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowKycSubjectResult_di" bpmnElement="flowKycSubjectResult">
-        <di:waypoint x="1160" y="285" />
-        <di:waypoint x="1160" y="240" />
-        <di:waypoint x="1262" y="240" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowKycSubjectTimeout_di" bpmnElement="flowKycSubjectTimeout">
-        <di:waypoint x="1160" y="335" />
-        <di:waypoint x="1160" y="380" />
-        <di:waypoint x="1262" y="380" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowKycSubjectResultComplete_di" bpmnElement="flowKycSubjectResultComplete">
         <di:waypoint x="1280" y="258" />
         <di:waypoint x="1280" y="310" />
@@ -595,6 +600,16 @@
         <di:waypoint x="1410" y="340" />
         <di:waypoint x="1410" y="310" />
         <di:waypoint x="1582" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_00zuz8t_di" bpmnElement="flowKycSubjectResult">
+        <di:waypoint x="1160" y="285" />
+        <di:waypoint x="1160" y="240" />
+        <di:waypoint x="1262" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_193prpr_di" bpmnElement="flowKycSubjectTimeout">
+        <di:waypoint x="1160" y="335" />
+        <di:waypoint x="1160" y="380" />
+        <di:waypoint x="1262" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowStartValidate_di" bpmnElement="flowStartValidate">
         <di:waypoint x="248" y="510" />
@@ -645,11 +660,6 @@
         <di:waypoint x="930" y="285" />
         <di:waypoint x="930" y="180" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowKycRequestsJoin_di" bpmnElement="flowKycRequestsJoin">
-        <di:waypoint x="1680" y="310" />
-        <di:waypoint x="1830" y="310" />
-        <di:waypoint x="1830" y="585" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowKycPolicyHoldJoin_di" bpmnElement="flowKycPolicyHoldJoin">
         <di:waypoint x="980" y="140" />
         <di:waypoint x="1830" y="140" />
@@ -666,16 +676,6 @@
       <bpmndi:BPMNEdge id="flowAmlPolicyHold_di" bpmnElement="flowAmlPolicyHold">
         <di:waypoint x="930" y="635" />
         <di:waypoint x="930" y="690" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowAmlResult_di" bpmnElement="flowAmlResult">
-        <di:waypoint x="1080" y="585" />
-        <di:waypoint x="1080" y="560" />
-        <di:waypoint x="1192" y="560" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowAmlTimeout_di" bpmnElement="flowAmlTimeout">
-        <di:waypoint x="1080" y="635" />
-        <di:waypoint x="1080" y="660" />
-        <di:waypoint x="1192" y="660" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowAmlResultJoin_di" bpmnElement="flowAmlResultJoin">
         <di:waypoint x="1228" y="560" />
@@ -708,16 +708,6 @@
         <di:waypoint x="930" y="875" />
         <di:waypoint x="930" y="950" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowSanctionsResult_di" bpmnElement="flowSanctionsResult">
-        <di:waypoint x="1080" y="825" />
-        <di:waypoint x="1080" y="800" />
-        <di:waypoint x="1192" y="800" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowSanctionsTimeout_di" bpmnElement="flowSanctionsTimeout">
-        <di:waypoint x="1080" y="875" />
-        <di:waypoint x="1080" y="900" />
-        <di:waypoint x="1192" y="900" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowSanctionsResultJoin_di" bpmnElement="flowSanctionsResultJoin">
         <di:waypoint x="1228" y="800" />
         <di:waypoint x="1830" y="800" />
@@ -736,6 +726,11 @@
         <di:waypoint x="980" y="990" />
         <di:waypoint x="1830" y="990" />
         <di:waypoint x="1830" y="635" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flowKycRequestsJoin_di" bpmnElement="flowKycRequestsJoin">
+        <di:waypoint x="1680" y="310" />
+        <di:waypoint x="1830" y="310" />
+        <di:waypoint x="1830" y="585" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flowJoinAggregate_di" bpmnElement="flowJoinAggregate">
         <di:waypoint x="1855" y="610" />
@@ -802,6 +797,26 @@
       <bpmndi:BPMNEdge id="flowReconciliationMatch_di" bpmnElement="flowReconciliationMatch">
         <di:waypoint x="3145" y="610" />
         <di:waypoint x="3242" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1gncufl_di" bpmnElement="flowAmlResult">
+        <di:waypoint x="1080" y="585" />
+        <di:waypoint x="1080" y="560" />
+        <di:waypoint x="1192" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0u4wdkx_di" bpmnElement="flowAmlTimeout">
+        <di:waypoint x="1080" y="635" />
+        <di:waypoint x="1080" y="660" />
+        <di:waypoint x="1192" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1smvnmz_di" bpmnElement="flowSanctionsResult">
+        <di:waypoint x="1080" y="825" />
+        <di:waypoint x="1080" y="800" />
+        <di:waypoint x="1192" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16xawaa_di" bpmnElement="flowSanctionsTimeout">
+        <di:waypoint x="1080" y="875" />
+        <di:waypoint x="1080" y="900" />
+        <di:waypoint x="1192" y="900" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ai.generalcontracts.startup.observability.RequestCorrelationFilter;
 import ai.generalcontracts.startup.config.filters.CipherValidationFilter;
 import ai.generalcontracts.startup.repository.AssetEntitlementRepository;
-import ai.generalcontracts.startup.security.ClientCertificateFilter;
+import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
 import ai.generalcontracts.startup.security.AssetEntitlementGuard;
 import ai.generalcontracts.startup.security.AssetPermission;
 import ai.generalcontracts.startup.service.OrderService;

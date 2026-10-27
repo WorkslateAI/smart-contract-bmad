@@ -18,15 +18,15 @@
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="amlRequestGateway" name="AML request published?" default="flowAmlPolicyHold" />
     <bpmn:eventBasedGateway id="amlWait" name="Await AML result or timeout">
-      <bpmn:outgoing>Flow_1mrvwzd</bpmn:outgoing>
-      <bpmn:outgoing>Flow_17zxx61</bpmn:outgoing>
+      <bpmn:outgoing>flowAmlResult</bpmn:outgoing>
+      <bpmn:outgoing>flowAmlTimeout</bpmn:outgoing>
     </bpmn:eventBasedGateway>
     <bpmn:intermediateCatchEvent id="amlResult" name="AML result">
-      <bpmn:incoming>Flow_1mrvwzd</bpmn:incoming>
+      <bpmn:incoming>flowAmlResult</bpmn:incoming>
       <bpmn:messageEventDefinition messageRef="amlResultMessage" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="amlTimeout" name="AML timeout">
-      <bpmn:incoming>Flow_17zxx61</bpmn:incoming>
+      <bpmn:incoming>flowAmlTimeout</bpmn:incoming>
       <bpmn:timerEventDefinition>
         <bpmn:timeDuration>PT15M</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
@@ -54,8 +54,8 @@
     <bpmn:sequenceFlow id="flowAmlTimeoutPersist" sourceRef="amlTimeout" targetRef="amlTimeoutPersist" />
     <bpmn:sequenceFlow id="flowAmlTimeoutJoin" sourceRef="amlTimeoutPersist" targetRef="amlEnd" />
     <bpmn:sequenceFlow id="flowAmlPolicyHoldJoin" sourceRef="amlPolicyHold" targetRef="amlEnd" />
-    <bpmn:sequenceFlow id="Flow_1mrvwzd" sourceRef="amlWait" targetRef="amlResult" />
-    <bpmn:sequenceFlow id="Flow_17zxx61" sourceRef="amlWait" targetRef="amlTimeout" />
+    <bpmn:sequenceFlow id="flowAmlResult" sourceRef="amlWait" targetRef="amlResult" />
+    <bpmn:sequenceFlow id="flowAmlTimeout" sourceRef="amlWait" targetRef="amlTimeout" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_aml-screening-process">
     <bpmndi:BPMNPlane id="BPMNPlane_aml-screening-process" bpmnElement="Collaboration_1qpvwrb">
@@ -142,12 +142,12 @@
         <di:waypoint x="1060" y="510" />
         <di:waypoint x="1060" y="366" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1mrvwzd_di" bpmnElement="Flow_1mrvwzd">
+      <bpmndi:BPMNEdge id="Flow_1mrvwzd_di" bpmnElement="flowAmlResult">
         <di:waypoint x="655" y="213" />
         <di:waypoint x="655" y="138" />
         <di:waypoint x="760" y="138" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_17zxx61_di" bpmnElement="Flow_17zxx61">
+      <bpmndi:BPMNEdge id="Flow_17zxx61_di" bpmnElement="flowAmlTimeout">
         <di:waypoint x="655" y="263" />
         <di:waypoint x="655" y="348" />
         <di:waypoint x="760" y="348" />
