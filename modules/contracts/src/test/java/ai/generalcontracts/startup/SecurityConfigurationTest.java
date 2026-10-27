@@ -228,11 +228,11 @@ class SecurityConfigurationTest {
         int certificateIndex = indexOf(filters, ClientCertificateFilter.class);
         int authorizationIndex = indexOf(filters, AuthorizationFilter.class);
 
-        assertThat(cipherIndex).isGreaterThanOrEqualTo(0);
-        assertThat(cipherIndex).isLessThan(bearerIndex);
+        assertThat(certificateIndex).isGreaterThanOrEqualTo(0);
+        assertThat(certificateIndex).isLessThan(bearerIndex);
         assertThat(bearerIndex).isGreaterThanOrEqualTo(0);
-        assertThat(certificateIndex).isGreaterThan(bearerIndex);
-        assertThat(authorizationIndex).isGreaterThan(certificateIndex);
+        assertThat(cipherIndex).isGreaterThan(bearerIndex);
+        assertThat(authorizationIndex).isGreaterThan(cipherIndex);
         assertThat(applicationContext.containsBean("csrfTokenController")).isFalse();
     }
 
