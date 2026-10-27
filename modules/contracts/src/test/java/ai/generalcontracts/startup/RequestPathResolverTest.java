@@ -2,6 +2,7 @@ package ai.generalcontracts.startup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.generalcontracts.startup.util.RequestPathResolver;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 

@@ -1,6 +1,6 @@
 package ai.generalcontracts.startup.config.filters;
 
-import ai.generalcontracts.startup.RequestPathResolver;
+import ai.generalcontracts.startup.util.RequestPathResolver;
 import ai.generalcontracts.startup.observability.SecurityAuditLogger;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

@@ -1,4 +1,4 @@
-package ai.generalcontracts.startup;
+package ai.generalcontracts.startup.util;
 
 import jakarta.servlet.http.HttpServletRequest;
 

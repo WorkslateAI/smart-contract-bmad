@@ -51,3 +51,9 @@ server:
     trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:}
     trust-store-type: PKCS12
     client-auth: ${SERVER_SSL_CLIENT_AUTH:want}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

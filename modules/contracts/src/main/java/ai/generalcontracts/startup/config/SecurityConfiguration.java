@@ -2,11 +2,9 @@ package ai.generalcontracts.startup.config;
 
 import ai.generalcontracts.startup.config.filters.ApplicationX509AuthenticationFilter;
 import ai.generalcontracts.startup.config.filters.CipherValidationFilter;
-import ai.generalcontracts.startup.observability.SecurityAuditLogger;
 import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
+import ai.generalcontracts.startup.observability.SecurityAuditLogger;
 import ai.generalcontracts.startup.util.JWTDecode;
-import java.util.function.Supplier;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,6 +30,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
+import java.util.function.Supplier;
+
 import static ai.generalcontracts.startup.util.JWTDecode.jwtValidators;
 
 @Configuration
@@ -46,6 +46,9 @@ public class SecurityConfiguration {
     private final ConfigProperties configProperties;
     private final ClientConfiguration.WrapperTrustManager wrapperTrustManager;
 
+    @Value("${spring.profiles.active:}")
+    private String activeProfile;
+
     public SecurityConfiguration(
             JWTDecode jwtDecode,
             ConfigProperties configProperties,
@@ -54,6 +57,10 @@ public class SecurityConfiguration {
         this.jwtDecode = jwtDecode;
         this.configProperties = configProperties;
         this.wrapperTrustManager = wrapperTrustManager;
+    }
+
+    private boolean isNotProdProfile() {
+        return !activeProfile.contains("prod");
     }
 
     @Bean
@@ -83,6 +90,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/chain/status").access(jwtDecode.audited("SCOPE_CHAIN_STATUS_READ", auditLogger))
                         .requestMatchers(HttpMethod.POST, "/api/transfers").access(SecurityConfiguration::isJwtPrincipal)
                         .requestMatchers(HttpMethod.GET, "/api/transfers/*").access(SecurityConfiguration::isJwtPrincipal)
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/webjars/**")
+                        .permitAll()
                         .requestMatchers("/error").denyAll()
                         .anyRequest().denyAll()
                 )
@@ -110,15 +119,15 @@ public class SecurityConfiguration {
                                 "camera=(), microphone=(), geolocation=()"
                         )));
 
-        http.addFilterBefore(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
         http.x509(x509 -> x509
                 .subjectPrincipalRegex("CN=(.*?)(?:,|$)")
                 .x509AuthenticationFilter(new ApplicationX509AuthenticationFilter(wrapperTrustManager, configProperties.getSsl().isSslBundleEnabled()))
         );
-        http.addFilterAfter(
+        http.addFilterBefore(
                 new ClientCertificateFilter(auditLogger),
                 BearerTokenAuthenticationFilter.class
         );
+        http.addFilterAfter(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

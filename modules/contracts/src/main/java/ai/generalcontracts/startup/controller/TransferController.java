@@ -8,6 +8,8 @@ import ai.generalcontracts.startup.transfer.TransferCreateCommand;
 import ai.generalcontracts.startup.transfer.TransferLifecycleService;
 import ai.generalcontracts.startup.transfer.TransferInstruction;
 import ai.generalcontracts.startup.transfer.TransferWorkflowStarter;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/transfers")
 @ConditionalOnProperty(name = "app.transfer.api.enabled", havingValue = "true")
+@Tag(name = "Transfers", description = "Asset transfer and workflow management endpoints")
 public class TransferController {
     private final TransferLifecycleService lifecycle;
     private final AssetEntitlementGuard entitlementGuard;
@@ -41,6 +44,7 @@ public class TransferController {
     }
 
     @PostMapping
+    @Operation(summary = "Create a new transfer", description = "Creates and initiates a new asset transfer workflow")
     public ResponseEntity<TransferResponse> create(
         @Valid @RequestBody TransferRequest request,
         JwtAuthenticationToken authentication
@@ -66,6 +70,7 @@ public class TransferController {
     }
 
     @GetMapping("/{instructionId}")
+    @Operation(summary = "Get transfer by ID", description = "Retrieves transfer instruction details by instruction ID")
     public TransferResponse get(
         @PathVariable String instructionId,
         JwtAuthenticationToken authentication

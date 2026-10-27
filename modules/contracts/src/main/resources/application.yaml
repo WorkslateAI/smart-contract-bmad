@@ -6,6 +6,9 @@ spring:
   aop:
     proxy-target-class: true
   security:
+    user:
+      name: admin
+      password: admin
     ssl:
       enabled: ${SPRING_SECURITY_SSL_ENABLED:false}
       keystore:
@@ -139,3 +142,15 @@ resilience4j:
         wait-duration-in-open-state: 10000
         sliding-window-size: 10
         sliding-window-type: count-based
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+  paths-to-match: /api/**,/orders/**

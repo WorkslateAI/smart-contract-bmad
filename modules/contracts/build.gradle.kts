@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("java")
 }
 
@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.micrometer.registry.prometheus)
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation(libs.spring.boot.starter.webflux)
+    implementation(libs.springdoc.openapi.starter.webflux.ui)
     implementation(libs.grpc.netty)
     implementation(libs.grpc.protobuf)
     implementation(libs.grpc.stub)

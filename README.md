@@ -695,3 +695,10 @@ Use GitHub Flow with `master` as the integration branch:
 1. Create a short-lived `feature/<description>` or `fix/<description>` branch from `master`.
 2. Open a pull request targeting `master`; run the relevant checks and request review before merging.
 3. Do not commit directly to `master`.
+
+## FINAL URLS
+CAMUNDA_GRPC_ADDRESS: http://localhost:26500
+CAMUNDA_REST_ADDRESS: http://localhost:8080
+OpenAPI JSON: http://localhost:8443/v3/api-docs
+OpenAPI YAML: http://localhost:8443/v3/api-docs.yaml
+Swagger UI: http://localhost:8443/swagger-ui.html

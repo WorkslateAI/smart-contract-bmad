@@ -8,6 +8,7 @@ spring-kafka = "4.0.0"
 micrometer = "1.16.0"
 grpc = "1.75.0"
 protobuf = "4.29.3"
+springdoc = "3.0.3"
 
 [libraries]
 # Spring Boot
@@ -54,3 +55,6 @@ web3j-core = { module = "org.web3j:core", version.ref = "web3j" }
 spring-kafka = { module = "org.springframework.kafka:spring-kafka", version.ref = "spring-kafka" }
 spring-kafka-test = { module = "org.springframework.kafka:spring-kafka-test", version.ref = "spring-kafka" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus", version.ref = "micrometer" }
+
+# OpenAPI
+springdoc-openapi-starter-webflux-ui = { module = "org.springdoc:springdoc-openapi-starter-webflux-ui", version.ref = "springdoc" }
