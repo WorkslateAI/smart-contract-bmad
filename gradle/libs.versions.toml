@@ -58,3 +58,4 @@ micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-p
 
 # OpenAPI
 springdoc-openapi-starter-webflux-ui = { module = "org.springdoc:springdoc-openapi-starter-webflux-ui", version.ref = "springdoc" }
+springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }

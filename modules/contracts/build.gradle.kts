@@ -6,6 +6,8 @@ group = "ai.generalcontracts"
 version = "0.0.1-SNAPSHOT"
 
 dependencies {
+    implementation(project(":modules:api-contracts"))
+    implementation(project(":modules:api-gateway"))
     implementation(project(":modules:common-domain"))
     implementation(project(":modules:domain-service"))
     implementation(project(":modules:process-definitions"))
@@ -18,7 +20,6 @@ dependencies {
     implementation(libs.micrometer.registry.prometheus)
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation(libs.spring.boot.starter.webflux)
-    implementation(libs.springdoc.openapi.starter.webflux.ui)
     implementation(libs.grpc.netty)
     implementation(libs.grpc.protobuf)
     implementation(libs.grpc.stub)

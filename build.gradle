@@ -36,7 +36,12 @@ dependencies {
 	// All dependencies moved to subprojects block for inheritance
 }
 // Configures shared configurations ONLY for child modules
-subprojects {
+subprojects { project ->
+	// api-gateway and api-contracts are self-contained: they manage their own
+	// plugins, dependencies, and bootJar settings
+	if (project.name in ['api-gateway', 'api-contracts']) {
+		return
+	}
 	apply plugin: 'java' // e.g., Every child module is a Java project
 	apply plugin: 'org.springframework.boot'
 	apply plugin: 'io.spring.dependency-management'

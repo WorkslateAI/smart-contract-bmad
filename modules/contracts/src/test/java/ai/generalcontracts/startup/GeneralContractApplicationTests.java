@@ -38,7 +38,7 @@ class GeneralContractApplicationTests {
 	@Test
 	void shouldCreateOrderSuccessfully() {
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			testOrder,
 			Orders.class
 		);
@@ -53,10 +53,10 @@ class GeneralContractApplicationTests {
 
 	@Test
 	void shouldRetrieveAllOrders() {
-		restTemplate.postForEntity("/orders", testOrder, Orders.class);
+		restTemplate.postForEntity("/api/orders", testOrder, Orders.class);
 
 		ResponseEntity<Orders[]> response = restTemplate.getForEntity(
-			"/orders",
+			"/api/orders",
 			Orders[].class
 		);
 
@@ -68,7 +68,7 @@ class GeneralContractApplicationTests {
 	@Test
 	void shouldReturnEmptyListWhenNoOrdersExist() {
 		ResponseEntity<Orders[]> response = restTemplate.getForEntity(
-			"/orders",
+			"/api/orders",
 			Orders[].class
 		);
 
@@ -85,7 +85,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("COMPLETED");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -103,7 +103,7 @@ class GeneralContractApplicationTests {
 		minimalOrder.setCustomer("Basic Customer");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			minimalOrder,
 			Orders.class
 		);
@@ -122,7 +122,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("PENDING");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -140,7 +140,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("REFUNDED");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -158,7 +158,7 @@ class GeneralContractApplicationTests {
 		order.setStatus(null);
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -176,7 +176,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("HIGH_VALUE");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -194,7 +194,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("PENDING");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -216,7 +216,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("PENDING");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -243,12 +243,12 @@ class GeneralContractApplicationTests {
 		order3.setAmount(300.0);
 		order3.setStatus("CANCELLED");
 
-		restTemplate.postForEntity("/orders", order1, Orders.class);
-		restTemplate.postForEntity("/orders", order2, Orders.class);
-		restTemplate.postForEntity("/orders", order3, Orders.class);
+		restTemplate.postForEntity("/api/orders", order1, Orders.class);
+		restTemplate.postForEntity("/api/orders", order2, Orders.class);
+		restTemplate.postForEntity("/api/orders", order3, Orders.class);
 
 		ResponseEntity<Orders[]> response = restTemplate.getForEntity(
-			"/orders",
+			"/api/orders",
 			Orders[].class
 		);
 
@@ -265,7 +265,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("PENDING");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -283,7 +283,7 @@ class GeneralContractApplicationTests {
 		order.setStatus("PENDING");
 
 		ResponseEntity<Orders> response = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order,
 			Orders.class
 		);
@@ -306,13 +306,13 @@ class GeneralContractApplicationTests {
 		order2.setStatus("PENDING");
 
 		ResponseEntity<Orders> response1 = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order1,
 			Orders.class
 		);
 
 		ResponseEntity<Orders> response2 = restTemplate.postForEntity(
-			"/orders",
+			"/api/orders",
 			order2,
 			Orders.class
 		);
@@ -335,7 +335,7 @@ class GeneralContractApplicationTests {
 			order.setStatus(status);
 
 			ResponseEntity<Orders> response = restTemplate.postForEntity(
-				"/orders",
+				"/api/orders",
 				order,
 				Orders.class
 			);

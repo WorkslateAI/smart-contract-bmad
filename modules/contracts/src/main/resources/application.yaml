@@ -107,6 +107,33 @@ app:
   messaging:
     enabled: ${APP_MESSAGING_ENABLED:false}
 
+gateway:
+  logging:
+    enabled: true
+  cache:
+    enabled: true
+    resources:
+      orders:
+        ttl: 30s
+        max-size: 100
+      transfers:
+        ttl: 15s
+        max-size: 500
+      chain-status:
+        ttl: 5s
+        max-size: 10
+  ratelimit:
+    enabled: true
+    key-strategy: jwt-subject
+    capacity: 100
+    refill-tokens: 100
+    refill-period: 1m
+    routes:
+      "/gateway/api/transfers":
+        capacity: 20
+        refill-tokens: 20
+        refill-period: 1m
+
 camunda:
   client:
     mode: self-managed
@@ -144,13 +171,9 @@ resilience4j:
         sliding-window-type: count-based
 
 springdoc:
-  api-docs:
-    enabled: true
-    path: /api-docs
+  # The gateway surface only — internal /api/* controllers are not documented.
+  paths-to-match: /gateway/**
   swagger-ui:
-    enabled: true
-    path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
     display-request-duration: true
-  paths-to-match: /api/**,/orders/**

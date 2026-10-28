@@ -61,7 +61,7 @@ public class SecurityAuditLogger {
 
     private String route(HttpServletRequest request) {
         String path = RequestPathResolver.resolve(request);
-        if (path.equals("/orders")) {
+        if (path.equals("/api/orders")) {
             return request.getMethod().equals("GET") ? "orders.read" : "orders.write";
         }
         if (path.equals("/api/chain/status")) {

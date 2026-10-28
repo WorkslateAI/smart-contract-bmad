@@ -29,7 +29,7 @@ public final class ClientCertificateFilter extends OncePerRequestFilter {
             && (path.equals("/actuator/health") || path.startsWith("/actuator/health/"))) {
             return true;
         }
-        return !(path.equals("/orders")
+        return !(path.equals("/api/orders")
             || path.equals("/api/chain/status")
             || path.equals("/api/transfers")
             || path.startsWith("/api/transfers/")

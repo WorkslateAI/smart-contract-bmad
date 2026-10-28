@@ -113,16 +113,16 @@ class SecurityConfigurationTest {
 
     @Test
     void rejectsMissingMalformedAndInsufficientCredentialsWithoutDetails() throws Exception {
-        mockMvc.perform(get("/orders"))
+        mockMvc.perform(get("/api/orders"))
             .andExpect(status().isUnauthorized())
             .andExpect(content().json("{\"error\":\"unauthorized\"}"));
 
-        mockMvc.perform(get("/orders").header("Authorization", "Bearer not-a-jwt"))
+        mockMvc.perform(get("/api/orders").header("Authorization", "Bearer not-a-jwt"))
             .andExpect(status().isUnauthorized())
             .andExpect(content().string(org.hamcrest.Matchers.not(
                 org.hamcrest.Matchers.containsString("not-a-jwt"))));
 
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "CHAIN_STATUS_READ")))
                 .with(trustedCertificate()))
             .andExpect(status().isForbidden())
@@ -131,11 +131,11 @@ class SecurityConfigurationTest {
 
     @Test
     void requiresAClientCertificateAfterJwtAuthenticationAndAllowsApprovedScope() throws Exception {
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "ORDER_READ"))))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "ORDER_READ")))
                 .with(trustedCertificate()))
             .andExpect(status().isOk());
@@ -143,7 +143,7 @@ class SecurityConfigurationTest {
 
     @Test
     void doesNotAcceptForwardedCertificateHeadersAsTransportIdentity() throws Exception {
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "ORDER_READ")))
                 .header("X-Forwarded-Client-Cert", "forged-certificate"))
             .andExpect(status().isForbidden());
@@ -153,14 +153,14 @@ class SecurityConfigurationTest {
     void disablesCsrfForStatelessBearerRequestsAndEnforcesWriteScope() throws Exception {
         String invalidOrder = "{\"customer\":\"\",\"amount\":0,\"status\":\"\"}";
 
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "ORDER_READ")))
                 .with(trustedCertificate())
                 .contentType("application/json")
                 .content(invalidOrder))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/api/orders")
                 .with(jwt().jwt(token -> token.subject("user-a").claim("scope", "ORDER_WRITE")))
                 .with(trustedCertificate())
                 .contentType("application/json")
@@ -184,13 +184,13 @@ class SecurityConfigurationTest {
     @Test
     void auditsSensitiveAllowedDecisionsWithCorrelationAndWithoutPrincipalData(CapturedOutput output)
         throws Exception {
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("private-principal").claim("scope", "ORDER_READ")))
                 .with(trustedCertificate())
                 .header("X-Correlation-Id", "audit-correlation-42"))
             .andExpect(status().isOk());
 
-        mockMvc.perform(get("/orders")
+        mockMvc.perform(get("/api/orders")
                 .with(jwt().jwt(token -> token.subject("private-principal").claim("scope", "ORDER_READ")))
                 .header("X-Correlation-Id", "audit-denied-9"))
             .andExpect(status().isForbidden());
@@ -208,9 +208,13 @@ class SecurityConfigurationTest {
             .flatMap(info -> info.getPatternValues().stream())
             .collect(java.util.stream.Collectors.toSet());
 
-        assertThat(routes).containsExactlyInAnyOrder("/orders", "/api/chain/status", "/error");
+        assertThat(routes).containsExactlyInAnyOrder(
+            "/api/orders", "/api/chain/status", "/error",
+            "/gateway/api/orders", "/gateway/api/chain/status",
+            "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config",
+            "/swagger-ui.html");
 
-        mockMvc.perform(get("/orders"))
+        mockMvc.perform(get("/api/orders"))
             .andExpect(status().isUnauthorized())
             .andExpect(header().string("Content-Security-Policy",
                 "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"))
@@ -222,7 +226,7 @@ class SecurityConfigurationTest {
 
     @Test
     void ordersTheBearerAndCertificateFiltersBeforeAuthorization() {
-        List<jakarta.servlet.Filter> filters = springSecurityFilterChain.getFilters("/orders");
+        List<jakarta.servlet.Filter> filters = springSecurityFilterChain.getFilters("/api/orders");
         int cipherIndex = indexOf(filters, CipherValidationFilter.class);
         int bearerIndex = indexOf(filters, BearerTokenAuthenticationFilter.class);
         int certificateIndex = indexOf(filters, ClientCertificateFilter.class);

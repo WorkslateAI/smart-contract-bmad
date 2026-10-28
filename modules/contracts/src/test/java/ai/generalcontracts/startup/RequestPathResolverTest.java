@@ -10,19 +10,19 @@ class RequestPathResolverTest {
     @Test
     void prefersServletPathWhenAvailable() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setServletPath("/orders");
-        request.setRequestURI("/context/orders");
+        request.setServletPath("/api/orders");
+        request.setRequestURI("/context/api/orders");
         request.setContextPath("/context");
 
-        assertThat(RequestPathResolver.resolve(request)).isEqualTo("/orders");
+        assertThat(RequestPathResolver.resolve(request)).isEqualTo("/api/orders");
     }
 
     @Test
     void removesContextPathWhenServletPathIsUnavailable() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRequestURI("/context/orders");
+        request.setRequestURI("/context/api/orders");
         request.setContextPath("/context");
 
-        assertThat(RequestPathResolver.resolve(request)).isEqualTo("/orders");
+        assertThat(RequestPathResolver.resolve(request)).isEqualTo("/api/orders");
     }
 }

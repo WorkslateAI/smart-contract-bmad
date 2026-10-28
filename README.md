@@ -1,4 +1,4 @@
-# Chain Settlement Platform
+﻿# Chain Settlement Platform
 
 > Blockchain-backed smart-contract orchestration using **Spring Boot 4, Camunda 8 (Zeebe), Kafka, Solidity and Web3j**, documented in **BMAD** style (Brief → PRD → Architecture → Stories → Dev/QA).
 
@@ -702,3 +702,91 @@ CAMUNDA_REST_ADDRESS: http://localhost:8080
 OpenAPI JSON: http://localhost:8443/v3/api-docs
 OpenAPI YAML: http://localhost:8443/v3/api-docs.yaml
 Swagger UI: http://localhost:8443/swagger-ui.html
+## API Gateway (`modules/api-gateway`)
+
+A gateway surface that wraps the application's real REST endpoints with
+cross-cutting concerns: correlation IDs, request logging, response caching,
+and rate limiting. It is a library module - the single application entry
+point is `GeneralContractApplication` in `modules/contracts`, which scans the
+gateway package (`ai.generalcontracts.gateway`), so all gateway beans run in
+the same context. Contract interfaces, wire DTOs, and the OpenAPI
+documentation live in `modules/api-contracts`.
+
+### Path layout
+
+The gateway surface is mounted under `/gateway` so it can coexist with the
+real controllers in one app. Facades delegate through the contract
+interfaces to `local*Api` adapters in `modules/contracts`
+(`ai.generalcontracts.startup.gateway`), which call the application
+controllers in-process - no HTTP hop, no self-proxy, no separate port.
+
+| Gateway facade (external) | Delegates to (in-process) |
+|---|---|
+| `/gateway/api/orders` | `OrderController` (`/api/orders`) |
+| `/gateway/api/transfers` | `TransferController` (`/api/transfers`) |
+| `/gateway/api/chain/status` | `ChainStatusController` (`/api/chain/status`) |
+
+The caller's `Authorization` is enforced by the resource-server chain on the
+facade; the adapters hand the same `JwtAuthenticationToken` from the
+`SecurityContext` to the controllers, so tenant/principal checks apply
+unchanged. `app.transfer.api.enabled=false` removes both
+`/api/transfers` and `/gateway/api/transfers`. Gateway servlet filters are
+scoped to `/gateway/*`.
+
+### OpenAPI
+
+`/v3/api-docs` and Swagger UI document only the gateway surface
+(`springdoc.paths-to-match: /gateway/**`, set in
+`modules/api-gateway/src/main/resources/application.yml`). The
+`@Tag`/`@Operation`/`@Schema` annotations live on the api-contracts
+interfaces and DTOs - `modules/contracts` carries no OpenAPI configuration.
+
+### Run
+
+```bash
+.\gradlew.bat --no-daemon :modules:contracts:bootRun
+```
+
+Then call the gateway surface:
+
+```bash
+curl -k https://localhost:8443/gateway/api/orders
+curl -k -H "Authorization: Bearer <jwt>" https://localhost:8443/gateway/api/transfers/<instructionId>
+curl -k https://localhost:8443/gateway/api/chain/status
+```
+
+### Toggles
+
+Each concern is independently toggleable under the `gateway.*` section in
+`modules/contracts/src/main/resources/application.yaml`:
+
+- `gateway.logging.enabled` - correlation-ID + request logging filters
+  (order: correlation -> logging -> rate limiting; caching sits at the
+  decorator layer, not as a servlet filter).
+- `gateway.cache.enabled` - Caffeine caching of idempotent GETs, per-resource
+  `gateway.cache.resources.<name>.ttl` / `max-size`. `Cache-Control: no-cache`
+  bypasses the cache; mutating calls evict the resource.
+- `gateway.ratelimit.enabled` - Bucket4j token bucket keyed by JWT subject
+  (or `client-ip`); `Retry-After`, `X-RateLimit-Limit`, and
+  `X-RateLimit-Remaining` headers; per-route overrides under
+  `gateway.ratelimit.routes`.
+
+Controller exceptions (`ResponseStatusException`, validation failures)
+propagate through the facade unchanged and render as RFC 9457
+`application/problem+json`.
+
+### Adding an endpoint
+
+1. Add a copied DTO under `modules/api-contracts/.../dto` if needed.
+2. Add the method to the matching `@HttpExchange` interface (or create a new
+   interface per controller/base path) with its OpenAPI annotations.
+3. Implement it in the facade under `api-gateway/.../controller` - the facade
+   implements the contract interface so signatures cannot drift; re-declare
+   the MVC mapping annotations on the implementation and mount it under
+   `/gateway`.
+4. Add a `local*Api` adapter under `startup.gateway` in `modules/contracts`
+   that calls the real controller and maps DTOs via `ContractApiMapper`.
+5. Mirror the new path in `SecurityConfiguration` (the chain denies
+   unmatched requests) and, if it is a cacheable GET or needs a different
+   rate limit, add the resource under `gateway.cache.resources` /
+   `gateway.ratelimit.routes`.

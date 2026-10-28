@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 public class TransferLifecycleCamundaProcessTest {
     private static final String PROCESS_ID = "transfer-lifecycle";
     private static final Duration JOB_ACTIVATION_TIMEOUT = Duration.ofMillis(100);
-    private static final String REST_ADDRESS = "http://localhost:8080";
+    private static final String REST_ADDRESS = "http://localhost:8443";
     private static final String GRPC_ADDRESS = "http://localhost:26500";
 
     private static CamundaClient client;

@@ -34,7 +34,7 @@ class OrderApiTest {
     @Test
     @Tag("api")
     void rejectsInvalidOrderInput() throws Exception {
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/api/orders")
                 .contentType("application/json")
                 .content("{\"customer\":\"\",\"amount\":-1,\"status\":\"\"}"))
             .andExpect(status().isBadRequest());
