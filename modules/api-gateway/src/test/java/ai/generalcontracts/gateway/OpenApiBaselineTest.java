@@ -54,7 +54,7 @@ class OpenApiBaselineTest {
             })
             .build();
 
-        ResponseEntity<String> docs = rest.get().uri("/api-docs").retrieve().toEntity(String.class);
+        ResponseEntity<String> docs = rest.get().uri("/v3/api-docs").retrieve().toEntity(String.class);
         assertThat(docs.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         JsonNode actual = normalize(SORTED_MAPPER.readTree(docs.getBody()));
