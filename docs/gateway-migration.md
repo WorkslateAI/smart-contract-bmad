@@ -51,7 +51,7 @@ Assumptions:
 | `WorkSlateAthenticationFilter` | unregistered dead code | n/a | n/a | intentionally dropped — never wired into any chain |
 
 No gaps: every legacy HTTP route has a contract method, a facade, and an
-in-process delegate. `GET /actuator/*`, `/api-docs`, and `/swagger-ui`
+in-process delegate. `GET /actuator/*`, `/v3/api-docs`, and `/swagger-ui`
 are infrastructure, not contract routes; their security rules are unchanged.
 
 ## 3. File tree of changes
@@ -167,6 +167,6 @@ restoring them is a file copy, not a rewrite. No feature toggle is needed —
 ```
 
 Running the app (`./gradlew :modules:contracts:bootRun`) exposes only
-`/api/*` (facades), `/actuator/*`, `/api-docs`, `/swagger-ui` — anything
+`/api/*` (facades), `/actuator/*`, `/v3/api-docs`, `/swagger-ui` — anything
 else is denied by the security chain, and legacy routes not in the contract
 return 404.

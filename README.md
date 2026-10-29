@@ -699,8 +699,8 @@ Use GitHub Flow with `master` as the integration branch:
 ## FINAL URLS
 CAMUNDA_GRPC_ADDRESS: http://localhost:26500
 CAMUNDA_REST_ADDRESS: http://localhost:8080
-OpenAPI JSON: http://localhost:8443/api-docs
-OpenAPI YAML: http://localhost:8443/api-docs.yaml
+OpenAPI JSON: http://localhost:8443/v3/api-docs
+OpenAPI YAML: http://localhost:8443/v3/api-docs.yaml
 Swagger UI: http://localhost:8443/swagger-ui.html
 ## API Gateway (`modules/api-gateway`)
 
@@ -738,7 +738,7 @@ servlet filters cover every request; rate limiting is scoped to `/api/*`.
 
 ### OpenAPI
 
-`/api-docs` and Swagger UI document only the contract surface
+`/v3/api-docs` and Swagger UI document only the contract surface
 (`springdoc.paths-to-match: /api/**` in
 `modules/contracts/src/main/resources/application.yaml`). The
 `@Tag`/`@Operation`/`@ApiResponse`/`@Schema` annotations live on the

@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Contract-drift guard: boots the gateway surface against stub delegates,
- * fetches /api-docs, normalizes the JSON (sorted fields) and compares it
+ * fetches /v3/api-docs, normalizes the JSON (sorted fields) and compares it
  * against the committed baseline in
  * src/test/resources/openapi-baseline.json. Any change to the published
  * contract — paths, methods, parameters, schemas, security — fails the test,
