@@ -1,4 +1,6 @@
 # Chain Settlement Platform
+[![Watch a one-minute video tour of smart-contract-bmad](https://gitdiagram.com/video-badge.svg)](https://gitdiagram.com/git-karandeep/smart-contract-bmad/video)
+
 
 > Blockchain-backed smart-contract orchestration using **Spring Boot 4, Camunda 8 (Zeebe), Kafka, Solidity and Web3j**, documented in **BMAD** style (Brief → PRD → Architecture → Stories → Dev/QA).
 
