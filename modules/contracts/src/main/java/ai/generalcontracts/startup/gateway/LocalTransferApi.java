@@ -3,7 +3,12 @@ package ai.generalcontracts.startup.gateway;
 import ai.generalcontracts.contracts.TransferApi;
 import ai.generalcontracts.contracts.dto.TransferRequest;
 import ai.generalcontracts.contracts.dto.TransferResponse;
-import ai.generalcontracts.startup.controller.TransferController;
+import ai.generalcontracts.startup.security.AssetEntitlementGuard;
+import ai.generalcontracts.startup.security.AssetPermission;
+import ai.generalcontracts.startup.transfer.TransferCreateCommand;
+import ai.generalcontracts.startup.transfer.TransferInstruction;
+import ai.generalcontracts.startup.transfer.TransferLifecycleService;
+import ai.generalcontracts.startup.transfer.TransferWorkflowStarter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,36 +16,71 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Backs the gateway TransferApi with an in-process call to
- * TransferController. The bearer token travels in the SecurityContext, so the
- * contract's authorization parameter is unused here — the controller is
- * invoked with the same authentication the resource-server chain established
- * for the facade request. Mirrors the controller's own enablement flag.
+ * Backs the gateway TransferApi with in-process calls to the transfer
+ * services — the behavior the removed TransferController carried now lives
+ * here: tenant/principal resolution from the SecurityContext, entitlement
+ * enforcement, lifecycle create + workflow start, and caller-scoped reads.
+ * The bearer token travels in the SecurityContext, so the contract's
+ * authorization parameter is unused here. Mirrors the removed controller's
+ * own enablement flag.
  */
 @Component
 @ConditionalOnProperty(name = "app.transfer.api.enabled", havingValue = "true")
 public class LocalTransferApi implements TransferApi {
 
-    private final TransferController transferController;
+    private final TransferLifecycleService lifecycle;
+    private final AssetEntitlementGuard entitlementGuard;
+    private final TransferWorkflowStarter workflowStarter;
 
-    public LocalTransferApi(TransferController transferController) {
-        this.transferController = transferController;
+    public LocalTransferApi(
+        TransferLifecycleService lifecycle,
+        AssetEntitlementGuard entitlementGuard,
+        TransferWorkflowStarter workflowStarter
+    ) {
+        this.lifecycle = lifecycle;
+        this.entitlementGuard = entitlementGuard;
+        this.workflowStarter = workflowStarter;
     }
 
     @Override
     public ResponseEntity<TransferResponse> create(TransferRequest request, String authorization) {
-        ResponseEntity<ai.generalcontracts.startup.model.TransferResponse> created =
-            transferController.create(ContractApiMapper.toModel(request), authentication());
-        return ResponseEntity.status(created.getStatusCode())
-            .body(ContractApiMapper.toContract(created.getBody()));
+        JwtAuthenticationToken authentication = authentication();
+        String principal = authentication.getToken().getSubject();
+        String tenant = authentication.getToken().getClaimAsString("tenant_id");
+        if (!StringUtils.hasText(principal) || !StringUtils.hasText(tenant)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A verified tenant principal is required");
+        }
+        entitlementGuard.requirePermission(tenant, request.sourceWallet(), AssetPermission.WRITE);
+        TransferInstruction created = lifecycle.create(new TransferCreateCommand(
+            request.sourceWallet(),
+            request.destinationWallet(),
+            request.tokenIdentifier(),
+            request.amount(),
+            request.networkId(),
+            request.idempotencyKey(),
+            tenant,
+            principal
+        ));
+        TransferInstruction started = lifecycle.startWorkflow(created.getInstructionId(), workflowStarter);
+        return ResponseEntity.accepted().body(ContractApiMapper.toContract(started));
     }
 
     @Override
     public TransferResponse get(String instructionId, String authorization) {
-        return ContractApiMapper.toContract(transferController.get(instructionId, authentication()));
+        JwtAuthenticationToken authentication = authentication();
+        TransferInstruction instruction = lifecycle.get(instructionId);
+        String principal = authentication.getToken().getSubject();
+        String tenant = authentication.getToken().getClaimAsString("tenant_id");
+        if (!instruction.getInitiatingPrincipal().equals(principal)
+            || !instruction.getTenantId().equals(tenant)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transfer instruction not found");
+        }
+        entitlementGuard.requirePermission(tenant, instruction.getSourceWallet(), AssetPermission.READ);
+        return ContractApiMapper.toContract(instruction);
     }
 
     private static JwtAuthenticationToken authentication() {

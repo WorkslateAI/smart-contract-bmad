@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import ai.generalcontracts.startup.observability.RequestCorrelationFilter;
+import ai.generalcontracts.gateway.filter.CorrelationIdFilter;
 import ai.generalcontracts.startup.config.filters.CipherValidationFilter;
 import ai.generalcontracts.startup.repository.AssetEntitlementRepository;
 import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
@@ -87,7 +87,7 @@ class SecurityConfigurationTest {
     void setUp() {
         when(orderService.getAll()).thenReturn(List.of());
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
-            .addFilters(applicationContext.getBean(RequestCorrelationFilter.class))
+            .addFilters(new CorrelationIdFilter())
             .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
             .build();
     }
@@ -210,8 +210,7 @@ class SecurityConfigurationTest {
 
         assertThat(routes).containsExactlyInAnyOrder(
             "/api/orders", "/api/chain/status", "/error",
-            "/gateway/api/orders", "/gateway/api/chain/status",
-            "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config",
+            "/api-docs", "/api-docs.yaml", "/api-docs/swagger-config",
             "/swagger-ui.html");
 
         mockMvc.perform(get("/api/orders"))

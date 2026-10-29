@@ -39,7 +39,7 @@ The `local` and `test` profiles retain their existing HTTP transport and do not 
 
 Responses use exactly `Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`. No script, style, image, or frame source is allowed by CSP. There is no browser client or documented third-party resource allowlist; add a narrower reviewed policy before introducing one. The API response policy is tested for exact equality to prevent conflicting or unreviewed directives.
 
-Security decision logs record the fixed route/permission category and allow/deny result with the validated correlation identifier from `RequestCorrelationFilter`. They do not log principal/tenant/asset identifiers, request bodies, credentials, certificates, token contents, or exception messages. Request-derived correlation values are bounded and character-filtered. Error bodies are generic.
+Security decision logs record the fixed route/permission category and allow/deny result with the validated correlation identifier from `CorrelationIdFilter` (modules/api-gateway). They do not log principal/tenant/asset identifiers, request bodies, credentials, certificates, token contents, or exception messages. Request-derived correlation values are bounded and character-filtered. Error bodies are generic.
 
 ## Secret handling and operations
 

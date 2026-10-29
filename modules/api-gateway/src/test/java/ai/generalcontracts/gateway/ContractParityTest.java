@@ -8,19 +8,23 @@ import ai.generalcontracts.contracts.TransferApi;
 import ai.generalcontracts.gateway.controller.ChainStatusFacade;
 import ai.generalcontracts.gateway.controller.OrdersFacade;
 import ai.generalcontracts.gateway.controller.TransfersFacade;
+import java.lang.reflect.Method;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.service.annotation.HttpExchange;
 
 /**
  * Confirms every facade implements its contract interface, every contract
- * method carries a (merged) @HttpExchange method mapping, and the interface's
- * base path is the suffix of the facade's @RequestMapping (facades are
- * mounted under /gateway in the single app).
+ * method carries a (merged) @HttpExchange method mapping, and every facade
+ * method's effective mapping (its own @*Mapping annotation under the base
+ * path inherited from the contract's type-level @HttpExchange, which
+ * RequestMappingHandlerMapping treats as a mapping) matches the contract —
+ * the contract is the only public entry point.
  */
 class ContractParityTest {
 
@@ -53,12 +57,48 @@ class ContractParityTest {
 
     @ParameterizedTest
     @MethodSource("facades")
-    void contractBasePathMatchesFacadeMapping(Class<?> contract, Class<?> facade) {
+    void contractBasePathIsInheritedByFacade(Class<?> contract, Class<?> facade) {
         HttpExchange contractPath = contract.getAnnotation(HttpExchange.class);
-        RequestMapping facadePath = facade.getAnnotation(RequestMapping.class);
+        // findMergedAnnotation traverses implemented interfaces, mirroring
+        // RequestMappingHandlerMapping: the facade inherits the contract's
+        // type-level @HttpExchange as its base path (no @RequestMapping
+        // redeclaration on the facade).
+        HttpExchange facadePath =
+            AnnotatedElementUtils.findMergedAnnotation(facade, HttpExchange.class);
 
         assertThat(contractPath).isNotNull();
         assertThat(facadePath).isNotNull();
-        assertThat(facadePath.value()[0]).endsWith(contractPath.value());
+        assertThat(facadePath.value()).isEqualTo(contractPath.value());
+    }
+
+    @ParameterizedTest
+    @MethodSource("facades")
+    void everyFacadeMethodCallMatchesTheContractMapping(Class<?> contract, Class<?> facade)
+        throws Exception {
+        for (Method contractMethod : contract.getDeclaredMethods()) {
+            HttpExchange exchange =
+                AnnotatedElementUtils.findMergedAnnotation(contractMethod, HttpExchange.class);
+            assertThat(exchange).as("%s.%s", contract.getSimpleName(), contractMethod.getName())
+                .isNotNull();
+
+            Method facadeMethod = facade.getMethod(contractMethod.getName(),
+                contractMethod.getParameterTypes());
+            RequestMapping facadeMapping =
+                AnnotatedElementUtils.findMergedAnnotation(facadeMethod, RequestMapping.class);
+            assertThat(facadeMapping)
+                .as("%s.%s must expose a web mapping", facade.getSimpleName(), facadeMethod.getName())
+                .isNotNull();
+
+            assertThat(facadeMapping.method())
+                .as("%s.%s HTTP verb", facade.getSimpleName(), facadeMethod.getName())
+                .extracting(RequestMethod::name)
+                .containsExactlyInAnyOrder(exchange.method());
+            String facadePath = facadeMapping.value().length > 0
+                ? facadeMapping.value()[0]
+                : facadeMapping.path().length > 0 ? facadeMapping.path()[0] : "";
+            assertThat(facadePath)
+                .as("%s.%s path", facade.getSimpleName(), facadeMethod.getName())
+                .isEqualTo(exchange.value());
+        }
     }
 }

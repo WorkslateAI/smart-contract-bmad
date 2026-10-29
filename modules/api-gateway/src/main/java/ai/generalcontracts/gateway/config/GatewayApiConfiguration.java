@@ -17,8 +17,8 @@ import org.springframework.context.annotation.Primary;
 /**
  * Exposes the primary contract-API beans the facades consume. The local*Api
  * delegates are provided by the application (modules/contracts), which calls
- * its own controllers in-process; this configuration wraps them in the
- * toggleable cache decorators.
+ * its services in-process; this configuration wraps them in the toggleable
+ * cache decorators.
  */
 @Configuration
 @EnableConfigurationProperties(GatewayProperties.class)

@@ -13,11 +13,12 @@ import org.springframework.core.Ordered;
  * Servlet filter order: correlation ID -> logging -> rate limiting.
  * Caching is intentionally not a servlet filter: it sits at the decorator
  * layer in front of the local contract delegates (see GatewayApiConfiguration).
- * The filters only apply to /gateway/* — the gateway proxies to the same app,
- * so filtering the internal call too would double-count rate limits and log
- * every request twice.
+ *
+ * Correlation and request logging apply to every request (the gateway owns
+ * them app-wide now that the legacy observability filter is gone). Rate
+ * limiting applies only to the contract API surface /api/* — actuator,
+ * swagger, and other internal paths are never rate-limited.
  */
-
 @Configuration
 public class FilterConfiguration {
 
@@ -27,7 +28,6 @@ public class FilterConfiguration {
         FilterRegistrationBean<CorrelationIdFilter> registration =
             new FilterRegistrationBean<>(new CorrelationIdFilter());
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
-        registration.addUrlPatterns("/gateway/*");
         return registration;
     }
 
@@ -37,7 +37,6 @@ public class FilterConfiguration {
         FilterRegistrationBean<RequestLoggingFilter> registration =
             new FilterRegistrationBean<>(new RequestLoggingFilter());
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
-        registration.addUrlPatterns("/gateway/*");
         return registration;
     }
 
@@ -47,7 +46,7 @@ public class FilterConfiguration {
         FilterRegistrationBean<RateLimitFilter> registration =
             new FilterRegistrationBean<>(new RateLimitFilter(properties));
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
-        registration.addUrlPatterns("/gateway/*");
+        registration.addUrlPatterns("/api/*");
         return registration;
     }
 }

@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import ai.generalcontracts.startup.observability.RequestCorrelationFilter;
+import ai.generalcontracts.gateway.filter.CorrelationIdFilter;
 import ai.generalcontracts.startup.repository.AssetEntitlementRepository;
 import ai.generalcontracts.startup.security.AssetPermission;
 import ai.generalcontracts.startup.service.OrderService;
@@ -56,8 +56,6 @@ class TransferRouteSecurityTest {
     @Autowired
     private WebApplicationContext webApplicationContext;
 
-    @Autowired
-    private ApplicationContext applicationContext;
 
     @MockitoBean
     private OrderService orderService;
@@ -76,7 +74,7 @@ class TransferRouteSecurityTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
-            .addFilters(applicationContext.getBean(RequestCorrelationFilter.class))
+            .addFilters(new CorrelationIdFilter())
             .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
             .build();
     }

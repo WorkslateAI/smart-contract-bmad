@@ -1,4 +1,4 @@
-﻿# Chain Settlement Platform
+# Chain Settlement Platform
 
 > Blockchain-backed smart-contract orchestration using **Spring Boot 4, Camunda 8 (Zeebe), Kafka, Solidity and Web3j**, documented in **BMAD** style (Brief → PRD → Architecture → Stories → Dev/QA).
 
@@ -699,47 +699,54 @@ Use GitHub Flow with `master` as the integration branch:
 ## FINAL URLS
 CAMUNDA_GRPC_ADDRESS: http://localhost:26500
 CAMUNDA_REST_ADDRESS: http://localhost:8080
-OpenAPI JSON: http://localhost:8443/v3/api-docs
-OpenAPI YAML: http://localhost:8443/v3/api-docs.yaml
+OpenAPI JSON: http://localhost:8443/api-docs
+OpenAPI YAML: http://localhost:8443/api-docs.yaml
 Swagger UI: http://localhost:8443/swagger-ui.html
 ## API Gateway (`modules/api-gateway`)
 
-A gateway surface that wraps the application's real REST endpoints with
-cross-cutting concerns: correlation IDs, request logging, response caching,
-and rate limiting. It is a library module - the single application entry
-point is `GeneralContractApplication` in `modules/contracts`, which scans the
-gateway package (`ai.generalcontracts.gateway`), so all gateway beans run in
-the same context. Contract interfaces, wire DTOs, and the OpenAPI
-documentation live in `modules/api-contracts`.
+A contract-first gateway surface that is the **only public entry point**:
+correlation IDs, request logging, response caching, and rate limiting live
+here. It is a library module - the single application entry point is
+`GeneralContractApplication` in `modules/contracts`, which scans the gateway
+package (`ai.generalcontracts.gateway`), so all gateway beans run in the
+same context. Contract interfaces, wire DTOs, and the OpenAPI documentation
+live in `modules/api-contracts`. The legacy controllers in
+`modules/contracts` were removed; there is no second HTTP surface.
 
 ### Path layout
 
-The gateway surface is mounted under `/gateway` so it can coexist with the
-real controllers in one app. Facades delegate through the contract
-interfaces to `local*Api` adapters in `modules/contracts`
-(`ai.generalcontracts.startup.gateway`), which call the application
-controllers in-process - no HTTP hop, no self-proxy, no separate port.
+Facade controllers implement the `@HttpExchange` contract interfaces and
+serve the original external paths - `/api/*` is the public surface. Facades
+delegate through the contract interfaces to `local*Api` adapters in
+`modules/contracts` (`ai.generalcontracts.startup.gateway`), which call the
+application services in-process - no HTTP hop, no self-proxy, no separate
+port (Option A; see `docs/gateway-migration.md`).
 
-| Gateway facade (external) | Delegates to (in-process) |
-|---|---|
-| `/gateway/api/orders` | `OrderController` (`/api/orders`) |
-| `/gateway/api/transfers` | `TransferController` (`/api/transfers`) |
-| `/gateway/api/chain/status` | `ChainStatusController` (`/api/chain/status`) |
+| Contract route (external) | Contract | Facade | Delegates to (in-process) |
+|---|---|---|---|
+| `POST /api/orders` | `OrderApi.create` | `OrdersFacade` | `LocalOrderApi` -> `OrderService` |
+| `GET /api/orders` | `OrderApi.getAll` | `OrdersFacade` | `LocalOrderApi` -> `OrderService` |
+| `POST /api/transfers` | `TransferApi.create` | `TransfersFacade` | `LocalTransferApi` -> `TransferLifecycleService` |
+| `GET /api/transfers/{id}` | `TransferApi.get` | `TransfersFacade` | `LocalTransferApi` -> `TransferLifecycleService` |
+| `GET /api/chain/status` | `ChainStatusApi.status` | `ChainStatusFacade` | `LocalChainStatusApi` -> `ChainRpcClient` |
 
 The caller's `Authorization` is enforced by the resource-server chain on the
-facade; the adapters hand the same `JwtAuthenticationToken` from the
-`SecurityContext` to the controllers, so tenant/principal checks apply
-unchanged. `app.transfer.api.enabled=false` removes both
-`/api/transfers` and `/gateway/api/transfers`. Gateway servlet filters are
-scoped to `/gateway/*`.
+facade; the adapters read the same `JwtAuthenticationToken` from the
+`SecurityContext`, so tenant/principal checks apply unchanged.
+`app.transfer.api.enabled=false` removes `/api/transfers` entirely. Gateway
+servlet filters cover every request; rate limiting is scoped to `/api/*`.
 
 ### OpenAPI
 
-`/v3/api-docs` and Swagger UI document only the gateway surface
-(`springdoc.paths-to-match: /gateway/**`, set in
-`modules/api-gateway/src/main/resources/application.yml`). The
-`@Tag`/`@Operation`/`@Schema` annotations live on the api-contracts
-interfaces and DTOs - `modules/contracts` carries no OpenAPI configuration.
+`/api-docs` and Swagger UI document only the contract surface
+(`springdoc.paths-to-match: /api/**` in
+`modules/contracts/src/main/resources/application.yaml`). The
+`@Tag`/`@Operation`/`@ApiResponse`/`@Schema` annotations live on the
+api-contracts interfaces and DTOs - `modules/contracts` carries no OpenAPI
+configuration. `OpenApiBaselineTest` fails the test suite when the generated
+spec drifts from the committed baseline
+(`modules/api-gateway/src/test/resources/openapi-baseline.json`); regenerate
+it with `-Dopenapi.baseline.update=true`.
 
 ### Run
 
@@ -750,9 +757,9 @@ interfaces and DTOs - `modules/contracts` carries no OpenAPI configuration.
 Then call the gateway surface:
 
 ```bash
-curl -k https://localhost:8443/gateway/api/orders
-curl -k -H "Authorization: Bearer <jwt>" https://localhost:8443/gateway/api/transfers/<instructionId>
-curl -k https://localhost:8443/gateway/api/chain/status
+curl -k https://localhost:8443/api/orders
+curl -k -H "Authorization: Bearer <jwt>" https://localhost:8443/api/transfers/<instructionId>
+curl -k https://localhost:8443/api/chain/status
 ```
 
 ### Toggles
@@ -761,8 +768,8 @@ Each concern is independently toggleable under the `gateway.*` section in
 `modules/contracts/src/main/resources/application.yaml`:
 
 - `gateway.logging.enabled` - correlation-ID + request logging filters
-  (order: correlation -> logging -> rate limiting; caching sits at the
-  decorator layer, not as a servlet filter).
+  (order: correlation -> logging -> rate limiting -> cache -> service call;
+  caching sits at the decorator layer, not as a servlet filter).
 - `gateway.cache.enabled` - Caffeine caching of idempotent GETs, per-resource
   `gateway.cache.resources.<name>.ttl` / `max-size`. `Cache-Control: no-cache`
   bypasses the cache; mutating calls evict the resource.
@@ -771,7 +778,7 @@ Each concern is independently toggleable under the `gateway.*` section in
   `X-RateLimit-Remaining` headers; per-route overrides under
   `gateway.ratelimit.routes`.
 
-Controller exceptions (`ResponseStatusException`, validation failures)
+Delegate exceptions (`ResponseStatusException`, validation failures)
 propagate through the facade unchanged and render as RFC 9457
 `application/problem+json`.
 
@@ -779,14 +786,15 @@ propagate through the facade unchanged and render as RFC 9457
 
 1. Add a copied DTO under `modules/api-contracts/.../dto` if needed.
 2. Add the method to the matching `@HttpExchange` interface (or create a new
-   interface per controller/base path) with its OpenAPI annotations.
+   interface per resource/base path) with its OpenAPI annotations.
 3. Implement it in the facade under `api-gateway/.../controller` - the facade
    implements the contract interface so signatures cannot drift; re-declare
-   the MVC mapping annotations on the implementation and mount it under
-   `/gateway`.
+   the MVC mapping annotations on the implementation.
 4. Add a `local*Api` adapter under `startup.gateway` in `modules/contracts`
-   that calls the real controller and maps DTOs via `ContractApiMapper`.
+   that calls the real service and maps DTOs via `ContractApiMapper`.
 5. Mirror the new path in `SecurityConfiguration` (the chain denies
    unmatched requests) and, if it is a cacheable GET or needs a different
    rate limit, add the resource under `gateway.cache.resources` /
    `gateway.ratelimit.routes`.
+6. Regenerate the OpenAPI baseline (`-Dopenapi.baseline.update=true` on the
+   api-gateway tests) and commit the new baseline.

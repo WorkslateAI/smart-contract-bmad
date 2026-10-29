@@ -3,16 +3,14 @@ package ai.generalcontracts.gateway.controller;
 import ai.generalcontracts.contracts.ChainStatusApi;
 import ai.generalcontracts.contracts.dto.ChainStatus;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Facade for /gateway/api/chain (the /gateway prefix separates the gateway
- * surface from the real controllers in the single app). Implements
- * ChainStatusApi so its signatures cannot drift from the contract.
+ * Facade for /api/chain — the contract-published entry point; the legacy
+ * ChainStatusController is removed. Implements ChainStatusApi so its
+ * signatures cannot drift from the contract.
  */
 @RestController
-@RequestMapping("/gateway/api/chain")
 public class ChainStatusFacade implements ChainStatusApi {
 
     private final ChainStatusApi chainStatusApi;

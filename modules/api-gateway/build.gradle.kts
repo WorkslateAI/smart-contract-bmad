@@ -46,4 +46,7 @@ tasks.named<Jar>("jar") {
 
 tasks.test {
     useJUnitPlatform()
+    // Propagated into the forked test JVM: -Dopenapi.baseline.update=true
+    // regenerates src/test/resources/openapi-baseline.json in OpenApiBaselineTest.
+    systemProperty("openapi.baseline.update", System.getProperty("openapi.baseline.update", "false"))
 }

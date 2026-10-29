@@ -1,4 +1,4 @@
-package ai.generalcontracts.startup.observability;
+package ai.generalcontracts.gateway.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -7,8 +7,12 @@ import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-class RequestCorrelationFilterTest {
-    private final RequestCorrelationFilter filter = new RequestCorrelationFilter();
+/**
+ * Unit coverage for CorrelationIdFilter — ported from the removed
+ * startup RequestCorrelationFilter test, plus the generate-when-absent path.
+ */
+class CorrelationIdFilterTest {
+    private final CorrelationIdFilter filter = new CorrelationIdFilter();
 
     @Test
     void propagatesSafeIdentifiersAndClearsThreadContext() throws Exception {
@@ -44,5 +48,18 @@ class RequestCorrelationFilterTest {
         assertThat(response.getHeader("X-Correlation-Id")).matches("[0-9a-f-]{36}");
         assertThat(response.getHeader("X-Request-Id")).matches("[0-9a-f-]{36}");
         assertThat(response.getHeader("X-Transaction-Id")).isNull();
+    }
+
+    @Test
+    void correlationIdFallsBackToRequestId() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Request-Id", "request-7");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> {
+            assertThat(MDC.get("correlationId")).isEqualTo("request-7");
+        });
+
+        assertThat(response.getHeader("X-Correlation-Id")).isEqualTo("request-7");
     }
 }

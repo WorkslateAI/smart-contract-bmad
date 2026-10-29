@@ -1,4 +1,4 @@
-package ai.generalcontracts.startup.controller;
+package ai.generalcontracts.startup.gateway;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import ai.generalcontracts.startup.model.TransferRequest;
+import ai.generalcontracts.contracts.dto.TransferRequest;
 import ai.generalcontracts.startup.security.AssetEntitlementGuard;
 import ai.generalcontracts.startup.security.AssetPermission;
 import ai.generalcontracts.startup.transfer.TransferInstruction;
@@ -16,27 +16,40 @@ import ai.generalcontracts.startup.transfer.TransferStatus;
 import ai.generalcontracts.startup.transfer.TransferWorkflowStarter;
 import ai.generalcontracts.startup.transfer.WorkflowLaunchState;
 import java.time.Instant;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Unit coverage for LocalTransferApi — carries over the assertions that used
+ * to run against TransferController (removed): entitlement checks, tenant
+ * principal validation, workflow start, and caller-scoped reads.
+ */
 @Tag("api")
-class TransferControllerTest {
+class LocalTransferApiTest {
     private final TransferLifecycleService lifecycle = mock(TransferLifecycleService.class);
     private final AssetEntitlementGuard entitlementGuard = mock(AssetEntitlementGuard.class);
     private final TransferWorkflowStarter workflowStarter = mock(TransferWorkflowStarter.class);
-    private final TransferController controller =
-        new TransferController(lifecycle, entitlementGuard, workflowStarter);
+    private final LocalTransferApi api =
+        new LocalTransferApi(lifecycle, entitlementGuard, workflowStarter);
+
+    @AfterEach
+    void clearContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void createsUnderAuthenticatedPrincipalAfterSourceWalletEntitlementCheck() {
+        SecurityContextHolder.getContext().setAuthentication(authentication());
         TransferInstruction instruction = instruction();
         when(lifecycle.create(org.mockito.ArgumentMatchers.any())).thenReturn(instruction);
         when(lifecycle.startWorkflow("transfer-1", workflowStarter)).thenReturn(instruction);
 
-        var response = controller.create(request(), authentication());
+        var response = api.create(request(), "Bearer test-token");
 
         assertEquals(202, response.getStatusCode().value());
         assertEquals("transfer-1", response.getBody().instructionId());
@@ -52,9 +65,9 @@ class TransferControllerTest {
             .issuedAt(Instant.parse("2026-10-11T20:00:00Z"))
             .expiresAt(Instant.parse("2026-10-11T21:00:00Z"))
             .build();
-        JwtAuthenticationToken authentication = new JwtAuthenticationToken(token);
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(token));
 
-        assertThrows(ResponseStatusException.class, () -> controller.create(request(), authentication));
+        assertThrows(ResponseStatusException.class, () -> api.create(request(), "Bearer test-token"));
         verify(lifecycle, never()).create(org.mockito.ArgumentMatchers.any());
         verify(entitlementGuard, never()).requirePermission(
             org.mockito.ArgumentMatchers.anyString(),
@@ -64,17 +77,26 @@ class TransferControllerTest {
     }
 
     @Test
+    void rejectsCallersWithoutAJwtPrincipal() {
+        assertThrows(ResponseStatusException.class, () -> api.create(request(), "Bearer test-token"));
+        verify(lifecycle, never()).create(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void returnsStatusOnlyForTheInitiatingPrincipalAndTenantAfterReadEntitlement() {
+        SecurityContextHolder.getContext().setAuthentication(authentication());
         TransferInstruction instruction = instruction();
         instruction.setInitiatingPrincipal("principal-1");
         instruction.setTenantId("tenant-1");
         when(lifecycle.get("transfer-1")).thenReturn(instruction);
 
-        assertEquals(TransferStatus.RECEIVED, controller.get("transfer-1", authentication()).status());
+        assertEquals(TransferStatus.RECEIVED,
+            ai.generalcontracts.startup.transfer.TransferStatus.valueOf(
+                api.get("transfer-1", "Bearer test-token").status().name()));
         verify(entitlementGuard).requirePermission("tenant-1", instruction.getSourceWallet(), AssetPermission.READ);
 
         instruction.setInitiatingPrincipal("someone-else");
-        assertThrows(ResponseStatusException.class, () -> controller.get("transfer-1", authentication()));
+        assertThrows(ResponseStatusException.class, () -> api.get("transfer-1", "Bearer test-token"));
     }
 
     private TransferRequest request() {
@@ -108,7 +130,7 @@ class TransferControllerTest {
         instruction.setStatus(TransferStatus.RECEIVED);
         instruction.setWorkflowLaunchState(WorkflowLaunchState.STARTED);
         instruction.setCreatedAt(Instant.parse("2026-10-11T20:00:00Z"));
-        instruction.setUpdatedAt(Instant.parse("2026-10-11T20:00:00Z"));
+        instruction.setUpdatedAt(Instant.parse("2026-10-11T21:00:00Z"));
         return instruction;
     }
 }

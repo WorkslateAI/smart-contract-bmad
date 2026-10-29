@@ -35,7 +35,7 @@ applies cross-cutting concerns
 
 ## STEP 2 - OPENAPI PUBLICATION
 - In api-gateway, use springdoc-openapi to build the spec from the facade
-  controllers (which implement the contracts), exposed at /v3/api-docs and
+  controllers (which implement the contracts), exposed at /api-docs and
   /swagger-ui.
 - Add a build-time check (springdoc-openapi Gradle/Maven plugin) that generates
   openapi.yaml and fails the build if it differs from the committed baseline,

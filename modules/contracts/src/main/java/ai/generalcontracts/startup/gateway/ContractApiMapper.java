@@ -24,15 +24,9 @@ final class ContractApiMapper {
         return model;
     }
 
-    static ai.generalcontracts.startup.model.TransferRequest toModel(
-            ai.generalcontracts.contracts.dto.TransferRequest request) {
-        return new ai.generalcontracts.startup.model.TransferRequest(
-            request.sourceWallet(),
-            request.destinationWallet(),
-            request.tokenIdentifier(),
-            request.amount(),
-            request.networkId(),
-            request.idempotencyKey());
+    static ai.generalcontracts.contracts.dto.TransferResponse toContract(
+            ai.generalcontracts.startup.transfer.TransferInstruction instruction) {
+        return toContract(ai.generalcontracts.startup.model.TransferResponse.from(instruction));
     }
 
     static ai.generalcontracts.contracts.dto.TransferResponse toContract(

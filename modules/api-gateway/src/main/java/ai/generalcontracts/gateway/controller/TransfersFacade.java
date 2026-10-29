@@ -12,19 +12,18 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Facade for /gateway/api/transfers (the /gateway prefix separates the
- * gateway surface from the real controllers in the single app). Implements
- * TransferApi so its signatures cannot drift from the contract. The caller's Authorization header is forwarded so
- * the resource-server checks on TransferController still apply; when the
- * application has app.transfer.api.enabled=false this facade is absent and
- * requests fall through to the deny-all rules.
+ * Facade for /api/transfers — the contract-published entry point; the legacy
+ * TransferController is removed. Implements TransferApi so its signatures
+ * cannot drift from the contract. The caller's JwtAuthenticationToken is
+ * established by the resource-server chain and read from the SecurityContext
+ * by the in-process delegate, so tenant/principal checks apply unchanged;
+ * when app.transfer.api.enabled=false this facade is absent and requests
+ * fall through to the deny-all rules.
  */
 @RestController
-@RequestMapping("/gateway/api/transfers")
 @ConditionalOnProperty(name = "app.transfer.api.enabled", havingValue = "true")
 public class TransfersFacade implements TransferApi {
 

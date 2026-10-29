@@ -28,7 +28,7 @@ Configure explicitly, so the paths are predictable:
 springdoc:
   api-docs:
     enabled: true
-    path: /v3/api-docs
+    path: /api-docs
   swagger-ui:
     enabled: true
     path: /swagger-ui.html
@@ -51,12 +51,12 @@ springdoc:
     - `@Schema(description, example)` on DTO fields
 3. Keep annotations minimal and meaningful. Do not annotate what springdoc infers correctly.
 4. Optional (only if this is a Cloud Gateway aggregating downstream services): ask me whether to
-   aggregate downstream services' `/v3/api-docs` into the gateway's Swagger UI via
+   aggregate downstream services' `/api-docs` into the gateway's Swagger UI via
    `springdoc.swagger-ui.urls[...]`. Do not implement this without my confirmation.
 
 ## Step 4 — Security / routing (only if applicable)
 - If Spring Security is present, permit (unauthenticated, non-prod profiles only):
-  `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`, `/webjars/**` (if required)
+  `/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`, `/webjars/**` (if required)
 - If Cloud Gateway routes could shadow these paths, make sure they are not intercepted by a catch-all route.
 
 ## Step 5 — Constraints
@@ -75,19 +75,19 @@ Run each check and report the **actual command and output**, marked PASS/FAIL. I
 | 1 | Dependency resolution | `mvn -pl api-gateway dependency:tree` (or `gradle :api-gateway:dependencies`) | One springdoc 3.x starter only; no springdoc 1.x/2.x, no springfox |
 | 2 | Clean build | `mvn -pl api-gateway -am clean verify` (or Gradle equivalent) | BUILD SUCCESS, all existing tests still pass |
 | 3 | App starts | Run the module and watch the logs | Starts on Spring Boot 4 with no springdoc/Jackson/classpath errors |
-| 4 | OpenAPI JSON | `curl -i http://localhost:<port>/v3/api-docs` | HTTP 200, `application/json`, contains `"openapi":"3.x"`, `info.title`, and the module's real paths |
-| 5 | OpenAPI YAML | `curl -i http://localhost:<port>/v3/api-docs.yaml` | HTTP 200, valid YAML |
+| 4 | OpenAPI JSON | `curl -i http://localhost:<port>/api-docs` | HTTP 200, `application/json`, contains `"openapi":"3.x"`, `info.title`, and the module's real paths |
+| 5 | OpenAPI YAML | `curl -i http://localhost:<port>/api-docs.yaml` | HTTP 200, valid YAML |
 | 6 | Swagger UI | `curl -i -L http://localhost:<port>/swagger-ui.html` and `/swagger-ui/index.html` | HTTP 200 (after redirect), HTML page |
 | 7 | Spec content | Parse the JSON (e.g. `jq '.paths | keys'`) | Every controller endpoint appears; tags, summaries and DTO schemas match annotations |
 | 8 | Spec validity | Validate with an OpenAPI validator (e.g. `npx @redocly/cli lint` or swagger-parser) | No errors |
 | 9 | Try-it-out | Pick one endpoint and execute it via the Swagger UI path or an equivalent curl | Response matches the documented schema |
 | 10 | Security (if applicable) | Call the docs endpoints without credentials | 200 in dev profile; blocked/404 in `prod` profile |
-| 11 | Prod toggle | Start with `--spring.profiles.active=prod` | `/v3/api-docs` and `/swagger-ui.html` are not served |
+| 11 | Prod toggle | Start with `--spring.profiles.active=prod` | `/api-docs` and `/swagger-ui.html` are not served |
 | 12 | Regression | Hit 1–2 existing gateway routes | Behavior unchanged |
 
 Add an automated test that guards this:
 - A `@SpringBootTest` + `WebTestClient` (reactive) or `MockMvc` (servlet) test asserting
-  `GET /v3/api-docs` returns 200 and contains the expected paths. Include it in check #2.
+  `GET /api-docs` returns 200 and contains the expected paths. Include it in check #2.
 
 ## Final report format
 1. Detected stack (webflux/webmvc) and why that starter was chosen

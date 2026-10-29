@@ -129,7 +129,7 @@ gateway:
     refill-tokens: 100
     refill-period: 1m
     routes:
-      "/gateway/api/transfers":
+      "/api/transfers":
         capacity: 20
         refill-tokens: 20
         refill-period: 1m
@@ -171,8 +171,8 @@ resilience4j:
         sliding-window-type: count-based
 
 springdoc:
-  # The gateway surface only — internal /api/* controllers are not documented.
-  paths-to-match: /gateway/**
+  # The contract surface only — /api/** facades are the sole public entry point.
+  paths-to-match: /api/**
   swagger-ui:
     operations-sorter: method
     tags-sorter: alpha

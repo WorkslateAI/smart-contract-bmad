@@ -58,9 +58,9 @@ import org.springframework.web.server.ResponseStatusException;
         "gateway.ratelimit.capacity=1000",
         "gateway.ratelimit.refill-tokens=1000",
         "gateway.ratelimit.refill-period=1h",
-        "gateway.ratelimit.routes[/gateway/api/chain/**].capacity=2",
-        "gateway.ratelimit.routes[/gateway/api/chain/**].refill-tokens=2",
-        "gateway.ratelimit.routes[/gateway/api/chain/**].refill-period=1h"
+        "gateway.ratelimit.routes[/api/chain/**].capacity=2",
+        "gateway.ratelimit.routes[/api/chain/**].refill-tokens=2",
+        "gateway.ratelimit.routes[/api/chain/**].refill-period=1h"
     })
 class GatewayIntegrationTest {
 
@@ -118,8 +118,8 @@ class GatewayIntegrationTest {
 
     @Test
     void cacheHitAvoidsSecondDelegateCall() {
-        ResponseEntity<String> first = get("/gateway/api/orders");
-        ResponseEntity<String> second = get("/gateway/api/orders");
+        ResponseEntity<String> first = get("/api/orders");
+        ResponseEntity<String> second = get("/api/orders");
 
         assertThat(first.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(second.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -129,9 +129,9 @@ class GatewayIntegrationTest {
 
     @Test
     void createEvictsCachedList() {
-        get("/gateway/api/orders");
-        post("/gateway/api/orders", Map.of("customer", "acme", "amount", 5.0, "status", "OPEN"));
-        get("/gateway/api/orders");
+        get("/api/orders");
+        post("/api/orders", Map.of("customer", "acme", "amount", 5.0, "status", "OPEN"));
+        get("/api/orders");
 
         // 1st GET + POST + 2nd GET (cache was evicted) = 3 delegate calls
         assertThat(stubOrders.calls.get()).isEqualTo(3);
@@ -139,14 +139,14 @@ class GatewayIntegrationTest {
 
     @Test
     void rateLimitedRequestsGet429WithRetryAfter() {
-        // /gateway/api/chain/** is capped at 2 per hour in test properties.
+        // /api/chain/** is capped at 2 per hour in test properties.
         HttpHeaders bypass = new HttpHeaders();
         bypass.add(HttpHeaders.CACHE_CONTROL, "no-cache");
 
-        get("/gateway/api/chain/status", bypass);
-        get("/gateway/api/chain/status", bypass);
+        get("/api/chain/status", bypass);
+        get("/api/chain/status", bypass);
 
-        ResponseEntity<String> rejected = get("/gateway/api/chain/status", bypass);
+        ResponseEntity<String> rejected = get("/api/chain/status", bypass);
 
         assertThat(rejected.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(rejected.getHeaders().getFirst("Retry-After")).isNotNull();
@@ -160,7 +160,7 @@ class GatewayIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.add(CorrelationIdFilter.HEADER_NAME, correlationId);
 
-        ResponseEntity<String> response = get("/gateway/api/orders", headers);
+        ResponseEntity<String> response = get("/api/orders", headers);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst(CorrelationIdFilter.HEADER_NAME)).isEqualTo(correlationId);
@@ -171,7 +171,7 @@ class GatewayIntegrationTest {
 
     @Test
     void correlationIdIsGeneratedWhenAbsent() {
-        ResponseEntity<String> response = get("/gateway/api/orders");
+        ResponseEntity<String> response = get("/api/orders");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst(CorrelationIdFilter.HEADER_NAME)).isNotBlank();
@@ -181,7 +181,7 @@ class GatewayIntegrationTest {
     void notFoundIsPreservedAsProblemDetail() {
         stubTransfers.failWithNotFound.set(true);
 
-        ResponseEntity<String> response = get("/gateway/api/transfers/missing-id");
+        ResponseEntity<String> response = get("/api/transfers/missing-id");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getHeaders().getContentType().toString())
@@ -194,10 +194,25 @@ class GatewayIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.AUTHORIZATION, "Bearer test-token");
 
-        ResponseEntity<String> response = get("/gateway/api/transfers/i-1", headers);
+        ResponseEntity<String> response = get("/api/transfers/i-1", headers);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(stubTransfers.authorization.get()).isEqualTo("Bearer test-token");
+    }
+
+    @Test
+    void invalidOrderPayloadIsRejected() {
+        ResponseEntity<String> response = post("/api/orders",
+            Map.of("customer", "", "amount", -1.0, "status", ""));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void routesOutsideTheContractReturn404() {
+        ResponseEntity<String> response = get("/api/legacy/orders/v2");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @TestConfiguration(proxyBeanMethods = false)
