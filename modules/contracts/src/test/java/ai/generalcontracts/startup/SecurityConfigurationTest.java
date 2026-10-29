@@ -210,7 +210,7 @@ class SecurityConfigurationTest {
 
         assertThat(routes).containsExactlyInAnyOrder(
             "/api/orders", "/api/chain/status", "/error",
-            "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config",
+            "/v3/api-docs", "/v3/api-docs.yaml",
             "/swagger-ui.html");
 
         mockMvc.perform(get("/api/orders"))

@@ -42,6 +42,17 @@ public class SecurityConfiguration {
     private static final String CSP =
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
+    // The static /swagger-ui/index.html page pulls swagger-ui and autocomplete
+    // assets from CDNs and uses inline <script>/<style> blocks; every other
+    // route keeps the strict policy above.
+    private static final String SWAGGER_UI_CSP =
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            + "script-src 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
+            + "style-src 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net "
+            + "https://fonts.googleapis.com; "
+            + "font-src https://fonts.gstatic.com; "
+            + "img-src 'self' data:; connect-src 'self'";
+
     private final JWTDecode jwtDecode;
     private final ConfigProperties configProperties;
     private final ClientConfiguration.WrapperTrustManager wrapperTrustManager;
@@ -113,7 +124,11 @@ public class SecurityConfiguration {
                         .contentTypeOptions(Customizer.withDefaults())
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+                        .addHeaderWriter((request, response) -> response.setHeader(
+                                "Content-Security-Policy",
+                                request.getRequestURI().startsWith("/swagger-ui/")
+                                        ? SWAGGER_UI_CSP
+                                        : CSP))
                         .addHeaderWriter(new StaticHeadersWriter(
                                 "Permissions-Policy",
                                 "camera=(), microphone=(), geolocation=()"

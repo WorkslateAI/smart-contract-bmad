@@ -34,7 +34,8 @@ import org.springframework.web.client.RestClient;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
         "app.transfer.api.enabled=true",
-        "springdoc.paths-to-match=/api/**"
+        "springdoc.paths-to-match=/api/**",
+        "springdoc.swagger-ui.enabled=false"
     })
 class OpenApiBaselineTest {
 
@@ -80,6 +81,29 @@ class OpenApiBaselineTest {
             .as("generated OpenAPI spec differs from the committed baseline; "
                 + "regenerate with -Dopenapi.baseline.update=true after an intentional contract change")
             .isEqualTo(SORTED_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(expected));
+    }
+
+    @Test
+    void servesCustomSwaggerUiPageAtSwaggerUiIndex() {
+        RestClient rest = RestClient.builder()
+            .baseUrl("http://localhost:" + port)
+            .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
+            })
+            .build();
+
+        ResponseEntity<String> page = rest.get().uri("/swagger-ui/index.html")
+            .retrieve().toEntity(String.class);
+        assertThat(page.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(page.getHeaders().getContentType().toString()).startsWith("text/html");
+        assertThat(page.getBody())
+            .contains("id=\"swagger-ui\"")
+            .contains("/v3/api-docs");
+
+        ResponseEntity<String> redirect = rest.get().uri("/swagger-ui.html")
+            .retrieve().toEntity(String.class);
+        assertThat(redirect.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(redirect.getHeaders().getLocation().toString())
+            .endsWith("/swagger-ui/index.html");
     }
 
     /** Normalizes anything environment-dependent out of the generated spec. */
