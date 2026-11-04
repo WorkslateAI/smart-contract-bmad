@@ -1,0 +1,62 @@
+# Workslate PKI — shared OpenSSL configuration.
+#
+# Single source of certificate profile definitions for every script in
+# scripts/. Run all openssl commands from the Workslate-PKI root directory
+# so the .include below resolves (paths are relative to the working
+# directory on OpenSSL 1.1.1).
+
+.include config/san.cnf
+
+[ req ]
+default_bits        = 2048
+default_md          = sha256
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+
+# Default distinguished name. Leaf scripts override with -subj.
+[ dn ]
+O  = Workslate
+OU = Platform Engineering
+CN = Workslate Root CA
+
+# ---------------------------------------------------------------------------
+# Root CA self-sign profile (scripts/generate-ca.sh)
+# ---------------------------------------------------------------------------
+[ v3_ca ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints       = critical, CA:true
+keyUsage               = critical, cRLSign, keyCertSign
+
+# ---------------------------------------------------------------------------
+# CSR extensions: SANs are requested in the server CSR so the requested
+# extensions match the profile applied at signing time.
+# (scripts/generate-server-cert.sh uses -reqexts v3_req)
+# ---------------------------------------------------------------------------
+[ v3_req ]
+subjectAltName = @alt_names
+
+# ---------------------------------------------------------------------------
+# Server leaf profile — TLS server authentication.
+# (scripts/generate-server-cert.sh signs with -extensions server_cert)
+# SANs come from config/san.cnf via @alt_names; never inline them.
+# ---------------------------------------------------------------------------
+[ server_cert ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectAltName         = @alt_names
+
+# ---------------------------------------------------------------------------
+# Client leaf profile — TLS client authentication.
+# (scripts/generate-client-cert.sh signs with -extensions client_cert)
+# ---------------------------------------------------------------------------
+[ client_cert ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth

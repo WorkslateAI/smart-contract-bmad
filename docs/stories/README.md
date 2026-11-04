@@ -49,6 +49,19 @@
 - [Story 3.7: Refactor sweep](epic-03-stories/Story-3.7.md)
 - [Story 3.8: Verify generated workflows in Camunda](epic-03-stories/Story-3.8.md)
 
+## Epic 4: Certificate Management and mTLS
+
+- [Story 4.1: Create the PKI directory structure and OpenSSL configuration](epic-04-stories/Story-4.1.md)
+- [Story 4.2: Generate the self-signed Root CA](epic-04-stories/Story-4.2.md)
+- [Story 4.3: Generate and sign the server certificate](epic-04-stories/Story-4.3.md)
+- [Story 4.4: Generate and sign the client certificate](epic-04-stories/Story-4.4.md)
+- [Story 4.5: Create the PKCS12 keystores](epic-04-stories/Story-4.5.md)
+- [Story 4.6: Create the Java truststores](epic-04-stories/Story-4.6.md)
+- [Story 4.7: Validate certificates, keystores, and truststores](epic-04-stories/Story-4.7.md)
+- [Story 4.8: Document Spring Boot mTLS configuration and handshake testing](epic-04-stories/Story-4.8.md)
+- [Story 4.9: Refactor sweep](epic-04-stories/Story-4.9.md)
+- [Story 4.10: Verify end-to-end mutual TLS between services](epic-04-stories/Story-4.10.md)
+
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from
 requirements and acceptance criteria to design, source, and tests.

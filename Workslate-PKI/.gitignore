@@ -1,0 +1,43 @@
+# Workslate PKI generated artifacts — never commit secrets or store material.
+#
+# Only configuration (config/), scripts (scripts/), and documentation
+# (README.md, this file) are committable. Everything the generation
+# scripts produce stays local or is distributed through the secret manager.
+
+# Private keys
+*.key
+*.pem
+!ca/*.pub
+
+# Certificate signing requests and generated certificates
+*.csr
+*.crt
+*.cer
+*.der
+
+# OpenSSL CA bookkeeping
+*.srl
+index.txt*
+serial*
+*.old
+*.attr*
+
+# Java keystores and truststores (JKS and PKCS12)
+*.jks
+*.p12
+*.pfx
+*.keystore
+*.truststore
+
+# Password and secret material
+*.pass
+*.password
+*.secret
+*-password*
+*-secret*
+secrets/
+
+# Validation output and scratch files
+reports/
+validation-report*.txt
+.pki-*
