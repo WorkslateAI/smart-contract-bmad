@@ -800,3 +800,16 @@ propagate through the facade unchanged and render as RFC 9457
    `gateway.ratelimit.routes`.
 6. Regenerate the OpenAPI baseline (`-Dopenapi.baseline.update=true` on the
    api-gateway tests) and commit the new baseline.
+
+
+### JWTToken
+# API
+TokenSpec (record + builder) — issuer, audience, subject, scopes, ttl, keyId, tokenType
+generateToken(RSAPrivateKey, TokenSpec) — returns the compact signed JWT
+generateKeyPair() — RSA-2048 pair for dev/test
+toPublicJwk(RSAPublicKey, keyId) — public JWK to publish in the issuer's JWKS document
+localJwtDecoder(RSAPublicKey, issuer, audience) — test decoder that applies the identical jwtValidators chain without issuer discovery
+# Note
+For a generated token to pass NimbusJwtDecoder.withIssuerLocation(issuer) in a running deployment,
+the signing key's public half must be published in that issuer's JWKS document — use toPublicJwk 
+to produce it.

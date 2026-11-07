@@ -60,6 +60,9 @@ public class SecurityConfiguration {
     @Value("${spring.profiles.active:}")
     private String activeProfile;
 
+    @Value("${server.ssl.enabled:false}")
+    private boolean sslEnabled;
+
     public SecurityConfiguration(
             JWTDecode jwtDecode,
             ConfigProperties configProperties,
@@ -134,15 +137,19 @@ public class SecurityConfiguration {
                                 "camera=(), microphone=(), geolocation=()"
                         )));
 
+        if (sslEnabled) {
+            http.redirectToHttps(Customizer.withDefaults());
+        }
+        http.addFilterAfter(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
         http.x509(x509 -> x509
                 .subjectPrincipalRegex("CN=(.*?)(?:,|$)")
                 .x509AuthenticationFilter(new ApplicationX509AuthenticationFilter(wrapperTrustManager, configProperties.getSsl().isSslBundleEnabled()))
         );
-        http.addFilterBefore(
+        http.addFilterAfter(
                 new ClientCertificateFilter(auditLogger),
                 BearerTokenAuthenticationFilter.class
         );
-        http.addFilterAfter(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
+
         return http.build();
     }
 

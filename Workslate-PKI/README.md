@@ -82,9 +82,8 @@ bash scripts/generate-ca.sh            # 1. Root CA (CA_DAYS)
 bash scripts/generate-server-cert.sh   # 2. server key/CSR/cert (SERVER_CERT_DAYS)
 bash scripts/generate-client-cert.sh   # 3. client key/CSR/cert (CLIENT_CERT_DAYS)
 
-# Store passwords come from env vars or an interactive prompt:
-export SERVER_KEYSTORE_PASSWORD=...  CLIENT_KEYSTORE_PASSWORD=...
-export SERVER_TRUSTSTORE_PASSWORD=... CLIENT_TRUSTSTORE_PASSWORD=...
+# generate-keystores.sh prompts for each store password on the terminal
+# (interactive TTY required — environment variables are not used):
 bash scripts/generate-keystores.sh     # 4. PKCS12 keystores + JKS/PKCS12 truststores
 
 bash scripts/validate-mtls.sh          # 5. full artifact validation, exit 0/1
@@ -95,8 +94,11 @@ bash scripts/validate-mtls.sh          # 5. full artifact validation, exit 0/1
   previously signed leaf must be reissued (see Rotation).
 - Additional client identities: `bash scripts/generate-client-cert.sh billing`
   → `certificates/client/billing.{key,csr,crt}` with `CN=workslate-billing`.
-- Passwords are read from the env vars above, or prompted with `read -s`
-  on a TTY. Non-interactive runs with unset vars fail fast.
+- `generate-keystores.sh` collects each store password with `read -s`
+  from the terminal — a TTY is required, and env vars are never
+  consulted. `validate-mtls.sh` / `mtls-e2e-test.sh` accept the
+  `*_KEYSTORE_PASSWORD` / `*_TRUSTSTORE_PASSWORD` env vars, prompting
+  only when unset; non-interactive runs with unset vars fail fast.
 
 ## Store inventory
 
@@ -140,9 +142,9 @@ these env vars — map the generated files as follows:
 | `prod` env var | Generated artifact |
 |----------------|--------------------|
 | `SERVER_SSL_KEY_STORE_PATH`     | `keystores/server-keystore.p12` → mount at `/run/secrets/server-keystore.p12` |
-| `SERVER_SSL_KEY_STORE_PASSWORD` | `SERVER_KEYSTORE_PASSWORD` used at generation |
+| `SERVER_SSL_KEY_STORE_PASSWORD` | server-keystore password entered at the generation prompt |
 | `SERVER_SSL_TRUST_STORE_PATH`   | `truststores/client-truststore.p12` → mount at `/run/secrets/client-truststore.p12` |
-| `SERVER_SSL_TRUST_STORE_PASSWORD` | `CLIENT_TRUSTSTORE_PASSWORD` used at generation |
+| `SERVER_SSL_TRUST_STORE_PASSWORD` | client-truststore password entered at the generation prompt |
 | `SERVER_SSL_ENABLED`            | `true` |
 | `SERVER_SSL_CLIENT_AUTH`        | `want` (connector requests a cert; health probes work without one) |
 

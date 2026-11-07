@@ -8,7 +8,7 @@ so that Spring Boot services can load their identities through the standard `ser
 
 - `scripts/generate-keystores.sh` produces `keystores/server-keystore.p12` (server private key plus server certificate and Root CA chain) and `keystores/client-keystore.p12` (client private key plus client certificate and Root CA chain).
 - Both stores are `PKCS12` format with documented, consistent entry aliases.
-- Store passwords are supplied through environment variables or prompted input, never hard-coded in scripts, written to committable files, or printed to logs.
+- The script prompts for the store passwords on the terminal (interactive input); passwords are never hard-coded in scripts, written to committable files, or printed to logs.
 - `keytool -list -storetype PKCS12` confirms each keystore contains a `PrivateKeyEntry` with a certificate chain that terminates at the Root CA.
 - The generated keystores are excluded from source control.
 - The script fails fast with a clear error if a required key or certificate input is missing.

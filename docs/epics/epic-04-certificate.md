@@ -42,7 +42,7 @@ Workslate-PKI/
    S2	Generate self-signed Root CA with CA constraints.	Root CA certificate
    S3	Generate server private key and CSR; sign using Root CA.	Server certificate
    S4	Generate client private key and CSR; sign using Root CA.	Client certificate
-   S5	Create PKCS12 keystores containing private keys and certificate chains.	Server/client keystores
+   S5	Create PKCS12 keystores containing private keys and certificate chains.	Server/client keystores with required password prompt on terminal
    S6	Import Root CA into Java truststores.	Server/client truststores
    S7	Validate certificate signatures, SAN, EKU, expiry and keystore contents.	Validation report
    S8	Document Spring Boot mTLS configuration and handshake testing.	Integration guide

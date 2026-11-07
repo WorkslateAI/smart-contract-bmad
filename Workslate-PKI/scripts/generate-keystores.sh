@@ -7,10 +7,9 @@
 #   truststores/server-truststore.p12 — Root CA (PKCS12 copy for prod mounts)
 #   truststores/client-truststore.p12 — Root CA (PKCS12 copy for prod mounts)
 #
-# Store passwords come from environment variables or an interactive prompt —
-# never hard-coded, logged, or persisted:
-#   SERVER_KEYSTORE_PASSWORD / CLIENT_KEYSTORE_PASSWORD
-#   SERVER_TRUSTSTORE_PASSWORD / CLIENT_TRUSTSTORE_PASSWORD
+# Store passwords are always collected through an interactive terminal
+# prompt (Story 4.5 — required password prompt on terminal) — never
+# hard-coded, logged, persisted, or read from environment variables.
 #
 # Aliases (documented, stable):
 #   keystores:   workslate-server / workslate-client  (PrivateKeyEntry)
@@ -50,11 +49,11 @@ STORES=(
 ensure_absent "${STORES[@]}"
 [[ "$FORCE" -eq 1 ]] && rm -f "${STORES[@]}"
 
-# Resolve every password up front so the script cannot half-generate.
-KS_SERVER_PASS="$(resolve_password SERVER_KEYSTORE_PASSWORD "server keystore")"
-KS_CLIENT_PASS="$(resolve_password CLIENT_KEYSTORE_PASSWORD "client keystore")"
-TS_SERVER_PASS="$(resolve_password SERVER_TRUSTSTORE_PASSWORD "server truststore")"
-TS_CLIENT_PASS="$(resolve_password CLIENT_TRUSTSTORE_PASSWORD "client truststore")"
+# Prompt for every password up front so the script cannot half-generate.
+KS_SERVER_PASS="$(prompt_password "server keystore")"
+KS_CLIENT_PASS="$(prompt_password "client keystore")"
+TS_SERVER_PASS="$(prompt_password "server truststore")"
+TS_CLIENT_PASS="$(prompt_password "client truststore")"
 
 umask 077
 

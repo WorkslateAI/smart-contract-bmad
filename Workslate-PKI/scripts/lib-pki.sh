@@ -67,3 +67,20 @@ resolve_password() {
   [[ -n "$value" ]] || die "$label password must not be empty"
   printf '%s' "$value"
 }
+
+# prompt_password LABEL
+# Echoes the store password to stdout. Always reads it from an interactive
+# terminal prompt (no echo); environment variables are not consulted. Fails
+# fast when no TTY is attached so non-interactive runs cannot silently
+# skip the required prompt (Story 4.5). Never logs or persists the value.
+prompt_password() {
+  local label="$1" value
+  if [[ -t 0 ]]; then
+    read -r -s -p "$label password: " value || true
+    echo >&2
+  else
+    die "$label password requires an interactive terminal prompt — re-run in a TTY"
+  fi
+  [[ -n "$value" ]] || die "$label password must not be empty"
+  printf '%s' "$value"
+}

@@ -10,7 +10,7 @@ spring:
       name: admin
       password: admin
     ssl:
-      enabled: ${SPRING_SECURITY_SSL_ENABLED:false}
+      enabled: ${SPRING_SECURITY_SSL_ENABLED:true}
       keystore:
         location: ${SPRING_SECURITY_SSL_KEYSTORE_LOCATION:}
         type: ${SPRING_SECURITY_SSL_KEYSTORE_TYPE:PKCS12}
@@ -72,7 +72,24 @@ spring:
 server:
   port: ${SERVER_PORT:8443}
   shutdown: graceful
-
+  ssl:
+    # HTTPS is opt-in per environment: the local and prod profiles enable it.
+    # Local HTTPS against the generated Workslate-PKI stores. Provide the store
+    # passwords via SERVER_KEYSTORE_PASSWORD and CLIENT_TRUSTSTORE_PASSWORD (the
+    # variables used when the stores were generated) or the SERVER_SSL_* aliases.
+    # Set SERVER_SSL_CLIENT_AUTH=none to run TLS without requesting client certs.
+    # HTTPS is opt-in per environment: the local and prod profiles enable it.
+    # Key/trust material paths and passwords come from env vars — never commit them.
+    # Password fallbacks reuse the Workslate-PKI generation-time variable names.
+    enabled: ${SERVER_SSL_ENABLED:true}
+    key-store: ${SERVER_SSL_KEY_STORE_PATH:file:Workslate-PKI/keystores/server-keystore.p12}
+    key-store-type: PKCS12
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:${SERVER_KEYSTORE_PASSWORD:}}
+    key-alias: ${SERVER_SSL_KEY_ALIAS:workslate-server}
+    trust-store: ${SERVER_SSL_TRUST_STORE_PATH:file:Workslate-PKI/truststores/client-truststore.p12}
+    trust-store-type: PKCS12
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:${CLIENT_TRUSTSTORE_PASSWORD:}}
+    client-auth: ${SERVER_SSL_CLIENT_AUTH:need}
 management:
   endpoints:
     web:

@@ -13,9 +13,9 @@ so that each side of the mTLS connection trusts only certificates issued by the 
 - The generated truststores are excluded from source control.
 - The truststore-generation step is included in `generate-keystores.sh` or a dedicated script, and the choice is documented.
 
-## Open Decisions
+## Decisions
 
-- The epic specifies JKS truststores, but the security baseline references a PKCS#12 client truststore mount (`/run/secrets/client-truststore.p12`) for the `prod` profile. Reconcile JKS versus PKCS12 for truststores with the Spring Boot configuration in Story 4.8 and record the decision.
+- **Resolved — JKS vs PKCS12 truststores:** The epic specifies JKS truststores, but the security baseline references a PKCS#12 client truststore mount (`/run/secrets/client-truststore.p12`) for the `prod` profile. `generate-keystores.sh` produces both: `.jks` files are the canonical artifacts per the epic layout, and a `.p12` copy of each truststore is exported for the prod secret mounts. Recorded in `Workslate-PKI/README.md` (Truststore format).
 
 ## Dependencies
 
