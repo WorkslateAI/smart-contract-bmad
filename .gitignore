@@ -56,3 +56,5 @@ modules/contracts/src/main/resources/certificate/
 .bmad/
 .bmad-core/
 _bmad/
+.agents/
+.claude/
