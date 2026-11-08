@@ -52,7 +52,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @SpringBootTest(
     properties = {
         "management.health.mongo.enabled=false",
-        "spring.mongodb.uri=mongodb://127.0.0.1:1/health-test?directConnection=true",
+        "spring.mongodb.uri=mongodb://127.0.0.1:27017/health-test?directConnection=true",
         "spring.mongodb.ssl.enabled=false"
     }
 )
