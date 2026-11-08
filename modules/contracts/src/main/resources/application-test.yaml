@@ -26,6 +26,10 @@ spring:
 
 server:
   port: ${SERVER_PORT:0}
+  ssl:
+    # Tests exercise the API over plain HTTP (MockMvc and RANDOM_PORT clients);
+    # TLS/mTLS is covered by the PKI e2e tooling, not the test profile.
+    enabled: ${SERVER_SSL_ENABLED:false}
 
 management:
   health:

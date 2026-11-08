@@ -140,15 +140,15 @@ public class SecurityConfiguration {
         if (sslEnabled) {
             http.redirectToHttps(Customizer.withDefaults());
         }
-        http.addFilterAfter(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
+        http.addFilterBefore(
+                new ClientCertificateFilter(auditLogger),
+                BearerTokenAuthenticationFilter.class
+        );
         http.x509(x509 -> x509
                 .subjectPrincipalRegex("CN=(.*?)(?:,|$)")
                 .x509AuthenticationFilter(new ApplicationX509AuthenticationFilter(wrapperTrustManager, configProperties.getSsl().isSslBundleEnabled()))
         );
-        http.addFilterAfter(
-                new ClientCertificateFilter(auditLogger),
-                BearerTokenAuthenticationFilter.class
-        );
+        http.addFilterAfter(new CipherValidationFilter(), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }
