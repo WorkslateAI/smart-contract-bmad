@@ -107,6 +107,7 @@ services:
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8443
       SERVER_ADDRESS: 0.0.0.0
+      SERVER_SSL_ENABLED: "false"
       MONGODB_URI: mongodb://mongodb:27017/general-contracts?replicaSet=rs0
       MONGODB_DATABASE: general-contracts
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
