@@ -8,7 +8,10 @@ spring:
         jwt:
           # Required — validated by ProductionProfileValidator. No defaults.
           issuer-uri: ${KEYCLOAK_ISSUER_URI:}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
+          # Defaults to the issuer's standard Keycloak JWKS endpoint; set
+          # KEYCLOAK_JWK_SET_URI when the realm's JWK document is reachable at
+          # a different URL than the issuer's front-channel address.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
   data:
     mongodb:
       uri: ${MONGODB_URI:}

@@ -551,6 +551,77 @@ curl -i https://127.0.0.1:8443/api/chain/status \
 
 Expected results mirror `KeycloakOidcSecurityTest`: 401 + challenge for missing/invalid tokens, 403 for missing role, scope, or certificate, 200 only when the required `ROLE_*`/`SCOPE_*` authority and a trusted certificate are present. Record sanitized output (paths, statuses, and bodies only — never token values) when capturing verification evidence.
 
+#### JWK-based signature validation (Story 5.10)
+
+Every profile validates signatures the same way: `NimbusJwtDecoder` resolves
+the token's `kid` against the configured **JWK Set URI**, then the shared
+validator chain checks signature, `exp`/`nbf`, `iss`, `aud`, `sub`, and
+`typ`. The JWK Set URI defaults to the issuer's standard Keycloak endpoint
+(`<issuer>/protocol/openid-connect/certs`) so there is no hardcoded endpoint
+— set `KEYCLOAK_JWK_SET_URI` only when the realm's JWK document is reachable
+at a different URL than its front-channel issuer address.
+
+| Profile | Default JWK Set URI |
+|---|---|
+| `local` / bare launch | `http://localhost:7090/realms/workslate/protocol/openid-connect/certs` |
+| `test` | `https://keycloak.test.invalid/realms/workslate/protocol/openid-connect/certs` (env-overridable) |
+| `prod` | `<KEYCLOAK_ISSUER_URI>/protocol/openid-connect/certs` |
+
+Key rotation works without redeployment: when a token presents a `kid` not in
+the cached set, the decoder refetches the JWK document once, so a realm that
+republishes its keys is honored on the next request. If the JWK endpoint is
+unreachable, token validation fails closed with `401` — the same response as
+any invalid token.
+
+#### Testing without a live Keycloak
+
+Every non-`prod` run mints a ready-to-use development token at startup — no
+Keycloak needed. The token is RS256-signed with a `kid` by an ephemeral RSA
+key pair created for that JVM run, carries every authority the route policy
+checks (`ROLE_USER`, `ROLE_ADMIN`, and all `SCOPE_*` grants), and expires
+after 72 hours. The `prod` profile never mints or accepts these tokens.
+
+1. Start the app on the `local` profile:
+
+   ```bash
+   SPRING_PROFILES_ACTIVE=local ./gradlew --no-daemon :modules:contracts:bootRun
+   ```
+
+   On Windows PowerShell: `$env:SPRING_PROFILES_ACTIVE = "local"`, then
+   `.\gradlew.bat --no-daemon :modules:contracts:bootRun`.
+
+2. Copy the token from the startup log line:
+
+   ```
+   Local development JWT (72h TTL, all protected routes): <token>
+   ```
+
+3. Call protected routes. The mTLS gate still applies, so present the client
+   certificate generated under `Workslate-PKI/`:
+
+   ```bash
+   TOKEN=<pasted-token>
+   curl -i https://127.0.0.1:8443/api/user/profile \
+     --cert client.pem --key client-key.pem --cacert ca.pem \
+     -H "Authorization: Bearer $TOKEN"        # expect: 200
+   curl -i https://127.0.0.1:8443/api/admin/status \
+     --cert client.pem --key client-key.pem --cacert ca.pem \
+     -H "Authorization: Bearer $TOKEN"        # expect: 200 — token also carries ROLE_ADMIN
+   ```
+
+   Omit `--cert`/`--key` to prove the mTLS gate still denies the request with
+   `403`, or drop the `Authorization` header to see the `401` +
+   `WWW-Authenticate` challenge.
+
+The minting utility (`JwtTokenUtility`) backs the unit tests:
+`JwtTokenUtilityTest` covers per-route token specs, the `kid` header, and the
+all-endpoints preset; `JwkSetUriValidationTest` exercises the real
+JWK-set decoder against an in-process JWKS endpoint (valid/forged/rotated
+keys, expired, `nbf`, unsigned, unsupported algorithm, endpoint outage); and
+`KeycloakOidcSecurityTest` covers the full filter chain with a mocked
+decoder. The private key never leaves the JVM — restart the app for a fresh
+token.
+
 ## 11. Getting Started
 
 ### Project Overview

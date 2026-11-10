@@ -60,6 +60,10 @@ public class SecurityConfiguration {
 
     private static final String DEV_TOKEN_SUBJECT = "local-dev-all-endpoints";
 
+    // Key id stamped on the locally-minted development token so it is
+    // resolvable through the same kid-based JWK path as realm tokens.
+    private static final String DEV_TOKEN_KEY_ID = "workslate-local-dev";
+
     private static final String CSP =
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
@@ -290,13 +294,16 @@ public class SecurityConfiguration {
             }
             String token = JwtTokenUtility.generateToken(
                     (RSAPrivateKey) localJwtKeyPair.getPrivate(),
-                    JwtTokenUtility.allEndpointsSpec(issuer, audience, DEV_TOKEN_SUBJECT));
+                    JwtTokenUtility.allEndpointsSpec(issuer, audience, DEV_TOKEN_SUBJECT, DEV_TOKEN_KEY_ID));
             log.info("Local development JWT ({}h TTL, all protected routes): {}",
                     JwtTokenUtility.ALL_ENDPOINTS_TTL.toHours(), token);
         };
     }
 
-    private static NimbusJwtDecoder buildNimbusDecoder(String issuer, String jwkSetUri, String audience) {
+    // Package-private: JwkSetUriValidationTest exercises this exact builder —
+    // jwk-set-uri selection and the shared jwtValidators chain — against an
+    // in-process JWKS endpoint instead of duplicating the wiring.
+    static NimbusJwtDecoder buildNimbusDecoder(String issuer, String jwkSetUri, String audience) {
         NimbusJwtDecoder decoder = jwkSetUri.isBlank()
                 ? NimbusJwtDecoder.withIssuerLocation(issuer).build()
                 : NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();

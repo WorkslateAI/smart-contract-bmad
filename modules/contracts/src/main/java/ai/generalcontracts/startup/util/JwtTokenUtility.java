@@ -61,12 +61,21 @@ public final class JwtTokenUtility {
      * routes, valid for {@link #ALL_ENDPOINTS_TTL} (72 hours).
      */
     public static TokenSpec allEndpointsSpec(String issuer, String audience, String subject) {
+        return allEndpointsSpec(issuer, audience, subject, null);
+    }
+
+    /**
+     * Same preset with a {@code kid} header, matching the JWK-based
+     * validation path where the public key is selected by key id.
+     */
+    public static TokenSpec allEndpointsSpec(String issuer, String audience, String subject, String keyId) {
         return TokenSpec.builder()
                 .issuer(issuer)
                 .audience(audience)
                 .subject(subject)
                 .scopes(ALL_ENDPOINT_SCOPES.toArray(String[]::new))
                 .realmRoles(ALL_ENDPOINT_REALM_ROLES.toArray(String[]::new))
+                .keyId(keyId)
                 .ttl(ALL_ENDPOINTS_TTL)
                 .build();
     }

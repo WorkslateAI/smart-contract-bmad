@@ -73,6 +73,7 @@
 - [Story 5.7: Document the Keycloak integration and secured API usage](epic-05-stories/Story-5.7.md)
 - [Story 5.8: Refactor sweep](epic-05-stories/Story-5.8.md)
 - [Story 5.9: Verify end-to-end authentication and RBAC against a running Keycloak realm](epic-05-stories/Story-5.9.md)
+- [Story 5.10: Implement consistent JWT signing and JWK-based signature validation](epic-05-stories/Story-5.10.md)
 
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from

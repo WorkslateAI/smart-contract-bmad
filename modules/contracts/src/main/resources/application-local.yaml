@@ -10,6 +10,9 @@ spring:
           # with KEYCLOAK_ISSUER_URI, or via KEYCLOAK_SERVER_URL/KEYCLOAK_PORT/
           # KEYCLOAK_REALM which compose the issuer below.
           issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
+          # The realm's standard JWKS endpoint, derived from the issuer above;
+          # tokens are validated by resolving their `kid` against this set.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts?replicaSet=rs0&directConnection=true}

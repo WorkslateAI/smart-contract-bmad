@@ -26,9 +26,11 @@ spring:
           # Signing-key discovery stays lazy: the issuer's OIDC/JWK endpoints
           # are first contacted at token validation time.
           issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
-          # Optional override when the issuer's front-channel URL differs from
-          # the URL this service can reach for the realm's JWK document.
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
+          # Defaults to the issuer's standard Keycloak JWKS endpoint so every
+          # profile resolves signing keys by the token's `kid`. Set
+          # KEYCLOAK_JWK_SET_URI when the issuer's front-channel URL differs
+          # from the URL this service can reach for the JWK document.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
     ssl:
       enabled: ${SPRING_SECURITY_SSL_ENABLED:true}
       keystore:

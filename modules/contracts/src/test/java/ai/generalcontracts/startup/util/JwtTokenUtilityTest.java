@@ -559,6 +559,16 @@ class JwtTokenUtilityTest {
     }
 
     @Test
+    void allEndpointsSpecWithKeyIdStampsTheKidHeader() {
+        String token = JwtTokenUtility.generateToken(privateKey,
+                JwtTokenUtility.allEndpointsSpec(ISSUER, AUDIENCE, SUBJECT, "dev-key-1"));
+
+        assertValidSignature(token);
+        assertThat(decoder.decode(token).getHeaders().get("kid"))
+                .isEqualTo("dev-key-1");
+    }
+
+    @Test
     void allEndpointsSpecRejectsMissingArguments() {
         assertThatThrownBy(() ->
                 JwtTokenUtility.allEndpointsSpec(null, AUDIENCE, SUBJECT))
