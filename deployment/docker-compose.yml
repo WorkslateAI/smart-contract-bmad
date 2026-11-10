@@ -3,13 +3,12 @@ name: smart-contracts
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:latest
-    container_name: my-keycloak
     command: start-dev
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     ports:
-      - "7090:8080" # <Host Port>:<Container Port>
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-7090}:8080" # <Host Port>:<Container Port>
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
       interval: 10s
