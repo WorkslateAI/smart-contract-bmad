@@ -1,0 +1,165 @@
+{
+  "realm": "workslate",
+  "enabled": true,
+  "displayName": "Workslate",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "user",
+        "description": "Application user. Maps to ROLE_USER; grants access to /api/user/** routes."
+      },
+      {
+        "name": "admin",
+        "description": "Application administrator. Maps to ROLE_ADMIN; grants access to /api/admin/** routes."
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "ORDER_READ",
+      "description": "Grants SCOPE_ORDER_READ - required for GET /api/orders.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "ORDER_WRITE",
+      "description": "Grants SCOPE_ORDER_WRITE - required for POST /api/orders.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "CHAIN_STATUS_READ",
+      "description": "Grants SCOPE_CHAIN_STATUS_READ - required for GET /api/chain/status.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "OPS_READ",
+      "description": "Grants SCOPE_OPS_READ - required for non-health /actuator/** endpoints.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "workslate-api",
+      "name": "Workslate API",
+      "description": "Resource server client for the contracts application. Access tokens issued for this client carry the workslate-api audience and the realm/client roles converted to ROLE_* authorities.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "REPLACE_WITH_GENERATED_SECRET",
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "http://localhost:7090"
+      ],
+      "defaultClientScopes": [
+        "ORDER_READ",
+        "ORDER_WRITE",
+        "CHAIN_STATUS_READ"
+      ],
+      "optionalClientScopes": [
+        "OPS_READ"
+      ],
+      "protocolMappers": [
+        {
+          "name": "workslate-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "workslate-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "client-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ],
+      "attributes": {
+        "access.token.lifespan": "300",
+        "client.secret.creation.time": "0",
+        "use.refresh.tokens": "true"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-user",
+      "enabled": true,
+      "realmRoles": [
+        "user"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": true
+        }
+      ]
+    },
+    {
+      "username": "demo-admin",
+      "enabled": true,
+      "realmRoles": [
+        "admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": true
+        }
+      ]
+    }
+  ]
+}
