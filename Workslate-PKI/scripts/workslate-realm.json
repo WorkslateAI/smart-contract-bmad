@@ -1,0 +1,42 @@
+{
+  "realm": "workslate",
+  "clients": [
+    {
+      "clientId": "workslate-api",
+      "secret": "REPLACE_WITH_GENERATED_SECRET",
+      "protocolMappers": [
+        {
+          "name": "audience-workslate-api",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "workslate-api"
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "user"
+      },
+      {
+        "name": "admin"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "ORDER_READ"
+    },
+    {
+      "name": "ORDER_WRITE"
+    },
+    {
+      "name": "CHAIN_STATUS_READ"
+    },
+    {
+      "name": "OPS_READ"
+    }
+  ]
+}

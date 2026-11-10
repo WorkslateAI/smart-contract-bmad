@@ -42,6 +42,3 @@ reports/
 validation-report*.txt
 .pki-*
 
-
-# Realm Keycloak
-Workslate-PKI/scripts/workslate-realm.json
