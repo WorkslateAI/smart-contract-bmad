@@ -30,6 +30,27 @@ class ProfileConfigurationTest {
     }
 
     @Test
+    void bareLaunchResolvesLocalKeycloakIssuer() {
+        try (ConfigurableApplicationContext context = new SpringApplicationBuilder(GeneralContractApplication.class)
+            .bannerMode(Banner.Mode.OFF)
+            .properties(
+                "spring.main.web-application-type=none",
+                // No spring.profiles.active — a bare bootRun/IDE launch. JWT
+                // validation must be configured so dev tokens work.
+                "APP_MESSAGING_ENABLED=false",
+                "app.persistence.initialize=false"
+            )
+            .run()) {
+            assertThat(context.getEnvironment().getProperty(
+                    "spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("http://localhost:7090/realms/workslate");
+            assertThat(context.getEnvironment().getProperty(
+                    "app.security.jwt.audience"))
+                .isEqualTo("workslate-api");
+        }
+    }
+
+    @Test
     void environmentOverridesProfileDefaults() {
         try (ConfigurableApplicationContext context = new SpringApplicationBuilder(GeneralContractApplication.class)
             .bannerMode(Banner.Mode.OFF)

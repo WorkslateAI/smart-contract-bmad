@@ -6,7 +6,11 @@ import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
 import ai.generalcontracts.startup.observability.SecurityAuditLogger;
 import ai.generalcontracts.startup.security.KeycloakJwtAuthenticationConverter;
 import ai.generalcontracts.startup.util.JWTDecode;
+import ai.generalcontracts.startup.util.JwtTokenUtility;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -38,6 +42,9 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.security.KeyPair;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -48,6 +55,10 @@ import static ai.generalcontracts.startup.util.JWTDecode.jwtValidators;
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
+
+    private static final String DEV_TOKEN_SUBJECT = "local-dev-all-endpoints";
 
     private static final String CSP =
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -214,11 +225,23 @@ public class SecurityConfiguration {
         return source;
     }
 
+    /**
+     * RSA pair backing local token minting and validation. Tokens produced by
+     * {@link JwtTokenUtility} with this pair's private half verify against the
+     * same public half in {@link #jwtDecoder} — one signature key for both
+     * generation and validation in the application.
+     */
+    @Bean
+    public KeyPair localJwtKeyPair() {
+        return JwtTokenUtility.generateKeyPair();
+    }
+
     @Bean
     public JwtDecoder jwtDecoder(
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
-            @Value("${app.security.jwt.audience:}") String audience
+            @Value("${app.security.jwt.audience:}") String audience,
+            KeyPair localJwtKeyPair
     ) {
         if (issuer.isBlank() || audience.isBlank()) {
             return token -> {
@@ -230,7 +253,47 @@ public class SecurityConfiguration {
         // without contacting Keycloak's OIDC discovery or JWK endpoints.
         // jwk-set-uri covers deployments where the issuer's front-channel URL
         // differs from the address this service can reach.
-        return new LazyJwtDecoder(() -> buildNimbusDecoder(issuer, jwkSetUri, audience));
+        JwtDecoder realmDecoder =
+                new LazyJwtDecoder(() -> buildNimbusDecoder(issuer, jwkSetUri, audience));
+        if (!isNotProdProfile()) {
+            return realmDecoder;
+        }
+
+        // Non-prod only: tokens minted by JwtTokenUtility with this instance's
+        // key pair verify with the same public key; realm-issued tokens fall
+        // through to the issuer's JWKS document unchanged.
+        JwtDecoder localDecoder = JwtTokenUtility.localJwtDecoder(
+                (RSAPublicKey) localJwtKeyPair.getPublic(), issuer, audience);
+        return token -> {
+            try {
+                return localDecoder.decode(token);
+            } catch (JwtException localFailure) {
+                return realmDecoder.decode(token);
+            }
+        };
+    }
+
+    /**
+     * Non-prod convenience: mints a ready-to-use bearer token signed by the
+     * same {@link #localJwtKeyPair} the decoder validates against, so the
+     * logged token exercises every protected route without a live Keycloak.
+     */
+    @Bean
+    public ApplicationRunner localDevTokenLogger(
+            KeyPair localJwtKeyPair,
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
+            @Value("${app.security.jwt.audience:}") String audience
+    ) {
+        return args -> {
+            if (!isNotProdProfile() || issuer.isBlank() || audience.isBlank()) {
+                return;
+            }
+            String token = JwtTokenUtility.generateToken(
+                    (RSAPrivateKey) localJwtKeyPair.getPrivate(),
+                    JwtTokenUtility.allEndpointsSpec(issuer, audience, DEV_TOKEN_SUBJECT));
+            log.info("Local development JWT ({}h TTL, all protected routes): {}",
+                    JwtTokenUtility.ALL_ENDPOINTS_TTL.toHours(), token);
+        };
     }
 
     private static NimbusJwtDecoder buildNimbusDecoder(String issuer, String jwkSetUri, String audience) {

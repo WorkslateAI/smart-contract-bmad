@@ -19,11 +19,13 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          # No issuer default in the base file. The local profile defaults to
-          # http://localhost:7090/realms/workslate; other environments must set
-          # KEYCLOAK_ISSUER_URI. Signing-key discovery stays lazy: the issuer's
-          # OIDC/JWK endpoints are first contacted at token validation time.
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+          # Defaults to the local Keycloak realm so a bare launch validates
+          # dev tokens; compose parts come from the keycloak.* env vars below.
+          # The prod profile overrides this with ${KEYCLOAK_ISSUER_URI:} which
+          # resolves blank unless the env var is set — keeping prod fail-closed.
+          # Signing-key discovery stays lazy: the issuer's OIDC/JWK endpoints
+          # are first contacted at token validation time.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
           # Optional override when the issuer's front-channel URL differs from
           # the URL this service can reach for the realm's JWK document.
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}

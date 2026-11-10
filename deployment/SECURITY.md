@@ -34,16 +34,6 @@ The application reads keystore/truststore material at startup. Updating mounted 
 
 The deployment/identity operator owns trust-anchor generation, client identity lifecycle, secret distribution, rollout/restart, issuer compromise handling, and incident response. Recovery and rotation verification should be performed in a production-like environment before relying on these procedures.
 
-## Protected TLS smoke test
+## Local smoke test
 
-The repository's Docker Compose smoke test always confirms public health behavior and fail-closed unauthenticated access in local mode. To add an external protected-route test against a production-like HTTPS deployment, provide all of the following when running `bash tests/e2e-smoke.sh`:
-
-- `APP_SECURITY_E2E_URL`: HTTPS base URL for the application, such as `https://api.test.example:8443`
-- `APP_SECURITY_E2E_BEARER_TOKEN`: short-lived test JWT whose issuer/audience are accepted and whose verified `scope` includes `CHAIN_STATUS_READ`
-- `APP_SECURITY_E2E_CLIENT_CERT`, `APP_SECURITY_E2E_CLIENT_KEY`: authorized test client certificate and private key
-- `APP_SECURITY_E2E_UNTRUSTED_CLIENT_CERT`, `APP_SECURITY_E2E_UNTRUSTED_CLIENT_KEY`: test client certificate and key signed by an untrusted CA
-- `APP_SECURITY_E2E_CA`: CA bundle used by curl to validate the application server certificate
-
-The script fails if only part of the protected-test fixture set is supplied. It sends the configured short-lived bearer token to the authorized and missing-certificate cases, uses a fixed deliberately invalid token for the 401 case, and does not print bearer values. The health-response CSP check requires exact directive equality; it will fail if directives are duplicated, broadened, or changed without updating reviewed expectations.
-
-The script verifies the authorized request, requests with no certificate and an untrusted certificate, and a request with an invalid bearer token. It never prints the provided token or key. Do not use production credentials or certificates for this test; store ephemeral test values in the CI secret manager and ensure test JWTs and certificates have narrow scope and short lifetimes.
+The repository's Docker Compose smoke test (`bash tests/e2e-smoke.sh`) confirms public health behavior and fail-closed unauthenticated access in local mode. The health-response CSP check requires exact directive equality; it will fail if directives are duplicated, broadened, or changed without updating reviewed expectations.

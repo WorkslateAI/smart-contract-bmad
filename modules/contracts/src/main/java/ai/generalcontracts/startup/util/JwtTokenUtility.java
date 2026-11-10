@@ -37,7 +37,7 @@ import static ai.generalcontracts.startup.util.JWTDecode.jwtValidators;
 public final class JwtTokenUtility {
 
     private static final int RSA_KEY_SIZE = 2048;
-    private static final Duration DEFAULT_TTL = Duration.ofMinutes(5);
+    private static final Duration DEFAULT_TTL = Duration.ofMinutes(5*60); // 5 hours
     private static final String DEFAULT_TOKEN_TYPE = "at+jwt";
     private static final List<String> SUPPORTED_TOKEN_TYPES = List.of("at+jwt", "JWT");
 
@@ -147,7 +147,7 @@ public final class JwtTokenUtility {
 
     /**
      * Claims needed to mint one token. Issuer, audience and subject are
-     * required; TTL defaults to five minutes and the typ header to
+     * required; TTL defaults to five hours and the typ header to
      * {@code at+jwt} (or {@code JWT}).
      */
     public record TokenSpec(
@@ -171,6 +171,7 @@ public final class JwtTokenUtility {
             clientRoles.forEach((client, roles) ->
                     clientRolesCopy.put(client, List.copyOf(roles)));
             clientRoles = Map.copyOf(clientRolesCopy);
+            Objects.requireNonNull(tokenType, "tokenType");
             if (!SUPPORTED_TOKEN_TYPES.contains(tokenType)) {
                 throw new IllegalArgumentException(
                         "tokenType must be one of " + SUPPORTED_TOKEN_TYPES);
