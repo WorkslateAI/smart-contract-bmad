@@ -33,6 +33,10 @@ public final class ClientCertificateFilter extends OncePerRequestFilter {
             || path.equals("/api/chain/status")
             || path.equals("/api/transfers")
             || path.startsWith("/api/transfers/")
+            || path.equals("/api/user")
+            || path.startsWith("/api/user/")
+            || path.equals("/api/admin")
+            || path.startsWith("/api/admin/")
             || path.equals("/actuator")
             || path.startsWith("/actuator/"));
     }

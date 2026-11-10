@@ -4,6 +4,7 @@ import ai.generalcontracts.startup.config.filters.ApplicationX509AuthenticationF
 import ai.generalcontracts.startup.config.filters.CipherValidationFilter;
 import ai.generalcontracts.startup.config.filters.ClientCertificateFilter;
 import ai.generalcontracts.startup.observability.SecurityAuditLogger;
+import ai.generalcontracts.startup.security.KeycloakJwtAuthenticationConverter;
 import ai.generalcontracts.startup.util.JWTDecode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +20,9 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
@@ -30,7 +33,13 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.util.StringUtils;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static ai.generalcontracts.startup.util.JWTDecode.jwtValidators;
@@ -64,6 +73,9 @@ public class SecurityConfiguration {
     @Value("${server.ssl.enabled:false}")
     private boolean sslEnabled;
 
+    @Value("${keycloak.realm:workslate}")
+    private String keycloakRealm;
+
     public SecurityConfiguration(
             JWTDecode jwtDecode,
             ConfigProperties configProperties,
@@ -81,12 +93,17 @@ public class SecurityConfiguration {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SecurityAuditLogger auditLogger
+            SecurityAuditLogger auditLogger,
+            KeycloakJwtAuthenticationConverter keycloakJwtAuthenticationConverter,
+            CorsConfigurationSource corsConfigurationSource
     ) throws Exception {
         AuthenticationEntryPoint safeEntryPoint = (request, response, exception) -> {
             auditLogger.authenticationDenied(request);
             response.setStatus(401);
             response.setContentType("application/json");
+            // RFC 6750 challenge; carries the realm name only — never token,
+            // key, or exception details.
+            response.setHeader("WWW-Authenticate", "Bearer realm=\"" + keycloakRealm + "\"");
             response.getWriter().write("{\"error\":\"unauthorized\"}");
         };
         AccessDeniedHandler safeDeniedHandler = (request, response, exception) -> {
@@ -105,11 +122,19 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/chain/status").access(jwtDecode.audited("SCOPE_CHAIN_STATUS_READ", auditLogger))
                         .requestMatchers(HttpMethod.POST, "/api/transfers").access(SecurityConfiguration::isJwtPrincipal)
                         .requestMatchers(HttpMethod.GET, "/api/transfers/*").access(SecurityConfiguration::isJwtPrincipal)
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/webjars/**")
+                        // Keycloak role policy: realm or client roles converted
+                        // to ROLE_USER/ROLE_ADMIN by KeycloakJwtAuthenticationConverter.
+                        .requestMatchers("/api/user/**").access(jwtDecode.audited("ROLE_USER", auditLogger))
+                        .requestMatchers("/api/admin/**").access(jwtDecode.audited("ROLE_ADMIN", auditLogger))
+                        .requestMatchers("/v3/api-docs/**", "/api/v3/api-docs/**",
+                                "/swagger-ui.html", "/swagger-ui/**", "/webjars/**")
                         .permitAll()
                         .requestMatchers("/error").denyAll()
+                        // Deny-by-default is kept: new route families get explicit
+                        // matchers above rather than an authenticated fallthrough.
                         .anyRequest().denyAll()
                 )
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -123,7 +148,7 @@ public class SecurityConfiguration {
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .authenticationEntryPoint(safeEntryPoint)
                         .accessDeniedHandler(safeDeniedHandler)
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtDecode.jwtAuthenticationConverter())))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter)))
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
                         .frameOptions(frame -> frame.deny())
@@ -141,7 +166,9 @@ public class SecurityConfiguration {
         if (sslEnabled) {
             http.redirectToHttps(Customizer.withDefaults());
         }
-        http.addFilterBefore(
+        // The mTLS gate runs after bearer authentication so an authenticated
+        // protected request without a TLS-verified client certificate is denied.
+        http.addFilterAfter(
                 new ClientCertificateFilter(auditLogger),
                 BearerTokenAuthenticationFilter.class
         );
@@ -163,8 +190,34 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.security.cors.allowed-origins:}") List<String> allowedOrigins,
+            @Value("${app.security.cors.allowed-methods:GET,POST}") List<String> allowedMethods,
+            @Value("${app.security.cors.allowed-headers:Authorization,Content-Type}") List<String> allowedHeaders,
+            @Value("${app.security.cors.allow-credentials:false}") boolean allowCredentials,
+            @Value("${app.security.cors.max-age-seconds:3600}") long maxAgeSeconds
+    ) {
+        List<String> origins = allowedOrigins.stream().filter(StringUtils::hasText).toList();
+        List<String> headers = allowedHeaders.stream().filter(StringUtils::hasText).toList();
+        if (allowCredentials && (origins.contains("*") || headers.contains("*"))) {
+            throw new IllegalStateException(
+                    "CORS wildcard origins or headers cannot be combined with credentials");
+        }
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(origins);
+        configuration.setAllowedMethods(allowedMethods);
+        configuration.setAllowedHeaders(headers);
+        configuration.setAllowCredentials(allowCredentials);
+        configuration.setMaxAge(maxAgeSeconds);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    @Bean
     public JwtDecoder jwtDecoder(
-            @Value("${app.security.jwt.issuer:}") String issuer,
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
             @Value("${app.security.jwt.audience:}") String audience
     ) {
         if (issuer.isBlank() || audience.isBlank()) {
@@ -173,8 +226,42 @@ public class SecurityConfiguration {
             };
         }
 
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).build();
+        // Deferred until the first token is decoded: the application starts
+        // without contacting Keycloak's OIDC discovery or JWK endpoints.
+        // jwk-set-uri covers deployments where the issuer's front-channel URL
+        // differs from the address this service can reach.
+        return new LazyJwtDecoder(() -> buildNimbusDecoder(issuer, jwkSetUri, audience));
+    }
+
+    private static NimbusJwtDecoder buildNimbusDecoder(String issuer, String jwkSetUri, String audience) {
+        NimbusJwtDecoder decoder = jwkSetUri.isBlank()
+                ? NimbusJwtDecoder.withIssuerLocation(issuer).build()
+                : NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         decoder.setJwtValidator(jwtValidators(issuer, audience));
         return decoder;
+    }
+
+    private static final class LazyJwtDecoder implements JwtDecoder {
+        private final Supplier<NimbusJwtDecoder> decoderSupplier;
+        private final AtomicReference<NimbusJwtDecoder> resolved = new AtomicReference<>();
+
+        private LazyJwtDecoder(Supplier<NimbusJwtDecoder> decoderSupplier) {
+            this.decoderSupplier = decoderSupplier;
+        }
+
+        @Override
+        public Jwt decode(String token) throws JwtException {
+            NimbusJwtDecoder decoder = resolved.get();
+            if (decoder == null) {
+                try {
+                    decoder = decoderSupplier.get();
+                } catch (RuntimeException e) {
+                    throw new BadJwtException("JWT decoder could not be initialized", e);
+                }
+                resolved.compareAndSet(null, decoder);
+                decoder = resolved.get();
+            }
+            return decoder.decode(token);
+        }
     }
 }

@@ -209,7 +209,8 @@ class SecurityConfigurationTest {
             .collect(java.util.stream.Collectors.toSet());
 
         assertThat(routes).containsExactlyInAnyOrder(
-            "/api/orders", "/api/chain/status", "/error",
+            "/api/orders", "/api/chain/status",
+            "/api/user/profile", "/api/admin/status", "/error",
             "/v3/api-docs", "/v3/api-docs.yaml",
             "/swagger-ui.html");
 
@@ -231,10 +232,9 @@ class SecurityConfigurationTest {
         int certificateIndex = indexOf(filters, ClientCertificateFilter.class);
         int authorizationIndex = indexOf(filters, AuthorizationFilter.class);
 
-        assertThat(certificateIndex).isGreaterThanOrEqualTo(0);
-        assertThat(certificateIndex).isLessThan(bearerIndex);
         assertThat(bearerIndex).isGreaterThanOrEqualTo(0);
-        assertThat(cipherIndex).isGreaterThan(bearerIndex);
+        assertThat(certificateIndex).isGreaterThan(bearerIndex);
+        assertThat(cipherIndex).isGreaterThan(certificateIndex);
         assertThat(authorizationIndex).isGreaterThan(cipherIndex);
         assertThat(applicationContext.containsBean("csrfTokenController")).isFalse();
     }

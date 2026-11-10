@@ -2,6 +2,14 @@ spring:
   config:
     activate:
       on-profile: local
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Local Keycloak on http://localhost:7090, realm workslate. Override
+          # with KEYCLOAK_ISSUER_URI, or via KEYCLOAK_SERVER_URL/KEYCLOAK_PORT/
+          # KEYCLOAK_REALM which compose the issuer below.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts?replicaSet=rs0&directConnection=true}

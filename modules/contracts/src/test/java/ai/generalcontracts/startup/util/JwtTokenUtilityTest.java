@@ -1,5 +1,6 @@
 package ai.generalcontracts.startup.util;
 
+import ai.generalcontracts.startup.security.KeycloakJwtAuthenticationConverter;
 import com.nimbusds.jose.jwk.RSAKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,14 +18,19 @@ import java.security.KeyPair;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtTokenUtilityTest {
-    private static final String ISSUER = "https://issuer.example.invalid/";
-    private static final String AUDIENCE = "contracts-api";
-    private static final String SUBJECT = "ops-user@example.com";
+    // Mirrors the real Keycloak fixture: the local workslate realm issuer,
+    // its workslate-api audience/client id, and a Keycloak-style UUID subject.
+    private static final String ISSUER = "http://localhost:7090/realms/workslate";
+    private static final String AUDIENCE = "workslate-api";
+    private static final String CLIENT_ID = "workslate-api";
+    private static final String SUBJECT = "b7d9c2e1-4f3a-4c5b-9d8e-1a2b3c4d5e6f";
 
     private KeyPair keyPair;
     private JwtDecoder decoder;
@@ -77,7 +83,7 @@ class JwtTokenUtilityTest {
         Jwt jwt = decoder.decode(token);
 
         Converter<Jwt, ? extends AbstractAuthenticationToken> converter =
-                new JWTDecode().jwtAuthenticationConverter();
+                new KeycloakJwtAuthenticationConverter(CLIENT_ID);
         AbstractAuthenticationToken authentication = converter.convert(jwt);
 
         assertThat(authentication).isInstanceOf(JwtAuthenticationToken.class);
@@ -88,6 +94,81 @@ class JwtTokenUtilityTest {
         assertThat(authentication.getAuthorities())
                 .contains(new SimpleGrantedAuthority("SCOPE_OPS_READ"),
                         new SimpleGrantedAuthority("SCOPE_ORDER_WRITE"));
+    }
+
+    @Test
+    void realmRolesBecomeRoleAuthoritiesThroughTheKeycloakClaims() {
+        String token = generateToken(
+                (RSAPrivateKey) keyPair.getPrivate(),
+                JwtTokenUtility.TokenSpec.builder()
+                        .issuer(ISSUER)
+                        .audience(AUDIENCE)
+                        .subject(SUBJECT)
+                        .realmRoles("user", "offline_access")
+                        .build());
+        Jwt jwt = decoder.decode(token);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+        assertThat(realmAccess)
+                .isEqualTo(Map.of("roles", List.of("user", "offline_access")));
+
+        AbstractAuthenticationToken authentication =
+                new KeycloakJwtAuthenticationConverter(CLIENT_ID).convert(jwt);
+
+        assertThat(authentication.getAuthorities())
+                .contains(new SimpleGrantedAuthority("ROLE_USER"),
+                        new SimpleGrantedAuthority("ROLE_OFFLINE_ACCESS"));
+    }
+
+    @Test
+    void clientRolesBecomeRoleAuthoritiesThroughTheKeycloakClaims() {
+        String token = generateToken(
+                (RSAPrivateKey) keyPair.getPrivate(),
+                JwtTokenUtility.TokenSpec.builder()
+                        .issuer(ISSUER)
+                        .audience(AUDIENCE)
+                        .subject(SUBJECT)
+                        .clientRoles(CLIENT_ID, "admin")
+                        .clientRoles("other-client", "viewer")
+                        .build());
+        Jwt jwt = decoder.decode(token);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
+        assertThat(resourceAccess)
+                .isEqualTo(Map.of(
+                        CLIENT_ID, Map.of("roles", List.of("admin")),
+                        "other-client", Map.of("roles", List.of("viewer"))));
+
+        // The converter only reads roles for its configured client id.
+        AbstractAuthenticationToken authentication =
+                new KeycloakJwtAuthenticationConverter(CLIENT_ID).convert(jwt);
+
+        assertThat(authentication.getAuthorities())
+                .contains(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                .doesNotContain(new SimpleGrantedAuthority("ROLE_VIEWER"));
+    }
+
+    @Test
+    void tokensWithoutRoleGrantsOmitKeycloakRoleClaims() {
+        String token = generateToken(
+                (RSAPrivateKey) keyPair.getPrivate(),
+                JwtTokenUtility.TokenSpec.builder()
+                        .issuer(ISSUER)
+                        .audience(AUDIENCE)
+                        .subject(SUBJECT)
+                        .build());
+        Jwt jwt = decoder.decode(token);
+
+        assertThat(jwt.hasClaim("realm_access")).isFalse();
+        assertThat(jwt.hasClaim("resource_access")).isFalse();
+
+        AbstractAuthenticationToken authentication =
+                new KeycloakJwtAuthenticationConverter(CLIENT_ID).convert(jwt);
+        assertThat(authentication.getAuthorities())
+                .extracting(a -> a.getAuthority())
+                .noneMatch(a -> a.startsWith("ROLE_"));
     }
 
     @Test
@@ -228,6 +309,8 @@ class JwtTokenUtilityTest {
         assertThat(spec.ttl()).isEqualTo(Duration.ofMinutes(5));
         assertThat(spec.tokenType()).isEqualTo("at+jwt");
         assertThat(spec.scopes()).isEmpty();
+        assertThat(spec.realmRoles()).isEmpty();
+        assertThat(spec.clientRoles()).isEmpty();
         assertThat(spec.keyId()).isNull();
     }
 
@@ -279,7 +362,7 @@ class JwtTokenUtilityTest {
 
         Jwt jwt = decoder.decode(token);
         AbstractAuthenticationToken authentication =
-                new JWTDecode().jwtAuthenticationConverter().convert(jwt);
+                new KeycloakJwtAuthenticationConverter(CLIENT_ID).convert(jwt);
 
         assertThat(jwt.getClaimAsString("scope")).isEmpty();
         assertThat(authentication.getAuthorities())

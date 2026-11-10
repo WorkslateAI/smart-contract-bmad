@@ -12,7 +12,8 @@ Provide these runtime settings from the deployment secret/configuration service:
 | `SERVER_SSL_TRUST_STORE_PATH` / `SERVER_SSL_TRUST_STORE_PASSWORD` | Existing PKCS#12 store containing only approved client trust anchors |
 | `SERVER_SSL_ENABLED` | Must be `true` |
 | `SERVER_SSL_CLIENT_AUTH` | Must be `want`: the connector requests but does not globally require a client certificate |
-| `APP_SECURITY_JWT_ISSUER` / `APP_SECURITY_JWT_AUDIENCE` | Issuer and audience for the OAuth2 JWT resource server |
+| `KEYCLOAK_ISSUER_URI` / `APP_SECURITY_JWT_AUDIENCE` | Issuer URI and audience for the Keycloak-backed OAuth2 JWT resource server (audience defaults to `KEYCLOAK_CLIENT_ID`) |
+| `KEYCLOAK_JWK_SET_URI` | Optional JWK endpoint override when the issuer's front-channel URL differs from the application's internal URL |
 
 The `prod` profile fails startup when these properties are missing, HTTPS is disabled, client-auth is not `want`, or MongoDB TLS/hostname verification is weakened. JWT access tokens must have `typ` set to `at+jwt` or `JWT`. `/actuator/health` and its readiness/liveness descendants are the only unauthenticated routes and clients should omit certificates for them. Every protected route requires a valid JWT and a certificate trusted by the TLS connector. A missing certificate receives a generic `403` after authentication; a presented untrusted/invalid certificate fails the handshake. Other Actuator endpoints additionally require `OPS_READ`.
 

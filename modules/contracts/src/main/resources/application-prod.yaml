@@ -2,6 +2,13 @@ spring:
   config:
     activate:
       on-profile: prod
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Required — validated by ProductionProfileValidator. No defaults.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
   data:
     mongodb:
       uri: ${MONGODB_URI:}
@@ -38,8 +45,9 @@ chain:
 app:
   security:
     jwt:
-      issuer: ${APP_SECURITY_JWT_ISSUER:}
-      audience: ${APP_SECURITY_JWT_AUDIENCE:}
+      # Required — the `aud` claim must contain this value. Defaults to the
+      # Keycloak client id; set APP_SECURITY_JWT_AUDIENCE to override.
+      audience: ${APP_SECURITY_JWT_AUDIENCE:${KEYCLOAK_CLIENT_ID:}}
 
 server:
   ssl:

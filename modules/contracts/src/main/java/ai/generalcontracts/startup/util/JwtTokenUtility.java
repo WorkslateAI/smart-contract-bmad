@@ -10,71 +10,172 @@ import com.nimbusds.jwt.SignedJWT;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
-import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 import static ai.generalcontracts.startup.util.JWTDecode.jwtValidators;
 
 /**
- * Generates RS256-signed JWTs that satisfy every check enforced by
- * {@link SecurityConfiguration}'s resource-server setup and
- * {@link JWTDecode#jwtValidators}:
- * <ul>
- *   <li>{@code iss} matches the configured issuer (JwtIssuerValidator)</li>
- *   <li>{@code aud} contains the configured audience</li>
- *   <li>{@code sub} is non-blank and becomes the principal (principalClaimName = "sub")</li>
- *   <li>{@code iat}/{@code exp} are present and valid (JwtTimestampValidator)</li>
- *   <li>{@code typ} header is {@code at+jwt} or {@code JWT}</li>
- *   <li>{@code scope} entries become {@code SCOPE_*} authorities via the default
- *       JwtGrantedAuthoritiesConverter (e.g. {@code OPS_READ} grants {@code SCOPE_OPS_READ})</li>
- *   <li>Signature verifies against the RSA public key exposed by the issuer's JWKS</li>
- * </ul>
+ * Signs Keycloak-shaped access tokens for local development and tests so a
+ * caller can exercise every protected route without a live realm. The decoder
+ * produced here runs the same validator chain as
+ * {@link SecurityConfiguration}'s Nimbus decoder, so generated tokens pass (or
+ * fail) exactly like realm-issued ones.
  */
-final class JwtTokenUtility {
+public final class JwtTokenUtility {
+
+    private static final int RSA_KEY_SIZE = 2048;
+    private static final Duration DEFAULT_TTL = Duration.ofMinutes(5);
+    private static final String DEFAULT_TOKEN_TYPE = "at+jwt";
+    private static final List<String> SUPPORTED_TOKEN_TYPES = List.of("at+jwt", "JWT");
+
+    /**
+     * Lifetime of the all-endpoints development token.
+     */
+    public static final Duration ALL_ENDPOINTS_TTL = Duration.ofHours(72);
+
+    // Every authority checked by SecurityConfiguration's audited() matchers.
+    private static final List<String> ALL_ENDPOINT_SCOPES =
+            List.of("OPS_READ", "ORDER_READ", "ORDER_WRITE", "CHAIN_STATUS_READ");
+    private static final List<String> ALL_ENDPOINT_REALM_ROLES =
+            List.of("user", "admin");
 
     private JwtTokenUtility() {
     }
 
     /**
-     * Specification for a token to generate.
-     *
-     * @param issuer    required {@code iss} value (must equal app.security.jwt.issuer)
-     * @param audience  required {@code aud} entry (must equal app.security.jwt.audience)
-     * @param subject   required {@code sub} value; used as the authentication principal
-     * @param scopes    entries placed in the space-delimited {@code scope} claim;
-     *                  each is exposed as a {@code SCOPE_<scope>} authority
-     * @param ttl       token lifetime from {@code iat} to {@code exp}
-     * @param keyId     optional {@code kid} header matching the issuer's JWK
-     * @param tokenType {@code typ} header; must be {@code at+jwt} or {@code JWT}
+     * Token specification granting access to every protected route: all
+     * scope-gated matchers plus the {@code ROLE_USER}/{@code ROLE_ADMIN}
+     * routes, valid for {@link #ALL_ENDPOINTS_TTL} (72 hours).
+     */
+    public static TokenSpec allEndpointsSpec(String issuer, String audience, String subject) {
+        return TokenSpec.builder()
+                .issuer(issuer)
+                .audience(audience)
+                .subject(subject)
+                .scopes(ALL_ENDPOINT_SCOPES.toArray(String[]::new))
+                .realmRoles(ALL_ENDPOINT_REALM_ROLES.toArray(String[]::new))
+                .ttl(ALL_ENDPOINTS_TTL)
+                .build();
+    }
+
+    public static KeyPair generateKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(RSA_KEY_SIZE);
+            return generator.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("RSA key pair generation is not supported", e);
+        }
+    }
+
+    /**
+     * Signs an RS256 token carrying the Keycloak claims the
+     * {@code KeycloakJwtAuthenticationConverter} and the decoder validators
+     * inspect: iss/aud/sub, iat/nbf/exp, jti, scope, realm_access and
+     * resource_access.
+     */
+    public static String generateToken(RSAPrivateKey privateKey, TokenSpec spec) {
+        Instant now = Instant.now();
+        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
+                .issuer(spec.issuer())
+                .audience(spec.audience())
+                .subject(spec.subject())
+                .jwtID(UUID.randomUUID().toString())
+                .issueTime(Date.from(now))
+                .notBeforeTime(Date.from(now))
+                .expirationTime(Date.from(now.plus(spec.ttl())))
+                .claim("scope", String.join(" ", spec.scopes()));
+        if (!spec.realmRoles().isEmpty()) {
+            claims.claim("realm_access", Map.of("roles", spec.realmRoles()));
+        }
+        if (!spec.clientRoles().isEmpty()) {
+            Map<String, Object> resourceAccess = new LinkedHashMap<>();
+            spec.clientRoles().forEach((client, roles) ->
+                    resourceAccess.put(client, Map.of("roles", roles)));
+            claims.claim("resource_access", resourceAccess);
+        }
+
+        JWSHeader.Builder header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .type(new JOSEObjectType(spec.tokenType()));
+        if (spec.keyId() != null) {
+            header.keyID(spec.keyId());
+        }
+
+        try {
+            SignedJWT jwt = new SignedJWT(header.build(), claims.build());
+            jwt.sign(new RSASSASigner(privateKey));
+            return jwt.serialize();
+        } catch (com.nimbusds.jose.JOSEException e) {
+            throw new IllegalStateException("Failed to sign JWT", e);
+        }
+    }
+
+    /**
+     * Public half of the signing key as a JWK — safe to expose through a local
+     * JWKS endpoint; never carries private material.
+     */
+    public static RSAKey toPublicJwk(RSAPublicKey publicKey, String keyId) {
+        return new RSAKey.Builder(publicKey)
+                .keyID(keyId)
+                .build()
+                .toPublicJWK();
+    }
+
+    /**
+     * Decoder that verifies signatures against the given key and applies the
+     * same timestamp/issuer/audience/subject/expiry/typ validators the service
+     * enforces in production.
+     */
+    public static JwtDecoder localJwtDecoder(RSAPublicKey publicKey, String issuer, String audience) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
+        decoder.setJwtValidator(jwtValidators(issuer, audience));
+        return decoder;
+    }
+
+    /**
+     * Claims needed to mint one token. Issuer, audience and subject are
+     * required; TTL defaults to five minutes and the typ header to
+     * {@code at+jwt} (or {@code JWT}).
      */
     public record TokenSpec(
             String issuer,
             String audience,
             String subject,
             List<String> scopes,
-            Duration ttl,
+            List<String> realmRoles,
+            Map<String, List<String>> clientRoles,
             String keyId,
-            String tokenType
-    ) {
+            String tokenType,
+            Duration ttl) {
+
         public TokenSpec {
-            Objects.requireNonNull(issuer, "issuer is required");
-            Objects.requireNonNull(audience, "audience is required");
-            Objects.requireNonNull(subject, "subject is required");
-            scopes = scopes == null ? List.of() : List.copyOf(scopes);
-            ttl = ttl == null ? Duration.ofMinutes(5) : ttl;
-            tokenType = tokenType == null ? "at+jwt" : tokenType;
-            if (!"at+jwt".equals(tokenType) && !"JWT".equals(tokenType)) {
-                throw new IllegalArgumentException("tokenType must be 'at+jwt' or 'JWT'");
+            Objects.requireNonNull(issuer, "issuer");
+            Objects.requireNonNull(audience, "audience");
+            Objects.requireNonNull(subject, "subject");
+            scopes = List.copyOf(scopes);
+            realmRoles = List.copyOf(realmRoles);
+            Map<String, List<String>> clientRolesCopy = new LinkedHashMap<>();
+            clientRoles.forEach((client, roles) ->
+                    clientRolesCopy.put(client, List.copyOf(roles)));
+            clientRoles = Map.copyOf(clientRolesCopy);
+            if (!SUPPORTED_TOKEN_TYPES.contains(tokenType)) {
+                throw new IllegalArgumentException(
+                        "tokenType must be one of " + SUPPORTED_TOKEN_TYPES);
             }
+            Objects.requireNonNull(ttl, "ttl");
         }
 
         public static Builder builder() {
@@ -85,10 +186,12 @@ final class JwtTokenUtility {
             private String issuer;
             private String audience;
             private String subject;
-            private List<String> scopes = List.of();
-            private Duration ttl = Duration.ofMinutes(5);
+            private final List<String> scopes = new ArrayList<>();
+            private final List<String> realmRoles = new ArrayList<>();
+            private final Map<String, List<String>> clientRoles = new LinkedHashMap<>();
             private String keyId;
-            private String tokenType = "at+jwt";
+            private String tokenType = DEFAULT_TOKEN_TYPE;
+            private Duration ttl = DEFAULT_TTL;
 
             private Builder() {
             }
@@ -108,18 +211,19 @@ final class JwtTokenUtility {
                 return this;
             }
 
-            public Builder scopes(List<String> scopes) {
-                this.scopes = scopes;
-                return this;
-            }
-
             public Builder scopes(String... scopes) {
-                this.scopes = List.of(scopes);
+                this.scopes.addAll(List.of(scopes));
                 return this;
             }
 
-            public Builder ttl(Duration ttl) {
-                this.ttl = ttl;
+            public Builder realmRoles(String... roles) {
+                this.realmRoles.addAll(List.of(roles));
+                return this;
+            }
+
+            public Builder clientRoles(String clientId, String... roles) {
+                this.clientRoles.computeIfAbsent(clientId, key -> new ArrayList<>())
+                        .addAll(List.of(roles));
                 return this;
             }
 
@@ -133,77 +237,15 @@ final class JwtTokenUtility {
                 return this;
             }
 
+            public Builder ttl(Duration ttl) {
+                this.ttl = ttl;
+                return this;
+            }
+
             public TokenSpec build() {
-                return new TokenSpec(issuer, audience, subject, scopes, ttl, keyId, tokenType);
+                return new TokenSpec(issuer, audience, subject, scopes, realmRoles,
+                        clientRoles, keyId, tokenType, ttl);
             }
         }
-    }
-
-    /**
-     * Signs a JWT with the given RSA private key according to the spec.
-     * The token passes all validators in {@link JWTDecode#jwtValidators} when the
-     * matching public key is published in the issuer's JWKS document.
-     */
-    private static String generateToken(RSAPrivateKey privateKey, TokenSpec spec) {
-        try {
-            Instant now = Instant.now();
-            JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                    .issuer(spec.issuer())
-                    .audience(spec.audience())
-                    .subject(spec.subject())
-                    .jwtID(UUID.randomUUID().toString())
-                    .issueTime(Date.from(now))
-                    .notBeforeTime(Date.from(now))
-                    .expirationTime(Date.from(now.plus(spec.ttl())))
-                    .claim("scope", String.join(" ", spec.scopes()))
-                    .build();
-
-            JWSHeader.Builder header = new JWSHeader.Builder(JWSAlgorithm.RS256)
-                    .type(new JOSEObjectType(spec.tokenType()));
-            if (spec.keyId() != null && !spec.keyId().isBlank()) {
-                header.keyID(spec.keyId());
-            }
-
-            SignedJWT signedJWT = new SignedJWT(header.build(), claims);
-            signedJWT.sign(new RSASSASigner(privateKey));
-            return signedJWT.serialize();
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to sign JWT", e);
-        }
-    }
-
-    /**
-     * Generates a fresh RSA-2048 key pair suitable for development and tests.
-     */
-    private static KeyPair generateKeyPair() {
-        try {
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-            generator.initialize(2048);
-            return generator.generateKeyPair();
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Failed to generate RSA key pair", e);
-        }
-    }
-
-    /**
-     * Builds the public JWK (with {@code kid}) that the issuer must publish in its
-     * JWKS document so {@code NimbusJwtDecoder.withIssuerLocation} can verify tokens.
-     */
-    private static RSAKey toPublicJwk(RSAPublicKey publicKey, String keyId) {
-        return new RSAKey.Builder(publicKey)
-                .algorithm(JWSAlgorithm.RS256)
-                .keyID(keyId)
-                .build();
-    }
-
-    /**
-     * Local {@link JwtDecoder} for tests: verifies the signature against the given
-     * public key and applies the exact validator chain used in production
-     * ({@link JWTDecode#jwtValidators}), instead of resolving keys from the issuer.
-     */
-    private static JwtDecoder localJwtDecoder(RSAPublicKey publicKey, String issuer, String audience) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
-        decoder.setJwtValidator(jwtValidators(issuer, audience));
-        return decoder;
     }
 }

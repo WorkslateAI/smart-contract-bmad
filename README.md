@@ -419,7 +419,7 @@ The application supports three Spring profiles: `local`, `test`, and `prod`.
 
 - `local`: safe developer defaults that point to the local Mongo instance without embedded credentials.
 - `test`: isolated startup settings that avoid live infrastructure and disable Mongo health checks.
-- `prod`: requires externally supplied connection, JWT issuer/audience, and TLS key/trust material; no real secrets are committed in the repository.
+- `prod`: requires externally supplied connection, OIDC issuer/audience, and TLS key/trust material; no real secrets are committed in the repository.
 
 Native local runs bind to `127.0.0.1` and use the local HTTP transport without a default user/password. Health probes remain available, while protected routes fail closed without a valid bearer token and trusted client certificate. The Compose app binds inside its container while its published port remains loopback-only.
 
@@ -428,8 +428,8 @@ Required environment variables for production:
 - `MONGODB_URI`
 - `CHAIN_RPC_URL`
 - `SIGNER_KEY_REF`
-- `APP_SECURITY_JWT_ISSUER`
-- `APP_SECURITY_JWT_AUDIENCE`
+- `KEYCLOAK_ISSUER_URI`
+- `APP_SECURITY_JWT_AUDIENCE` (or `KEYCLOAK_CLIENT_ID`, which it defaults to)
 - `SERVER_SSL_KEY_STORE_PATH`
 - `SERVER_SSL_KEY_STORE_PASSWORD`
 - `SERVER_SSL_TRUST_STORE_PATH`
@@ -450,8 +450,106 @@ Optional environment variables:
 - `CHAIN_CONFIRMATIONS`
 - `ESCROW_ADDRESS`
 - `ASSET_TOKEN_ADDRESS`
+- `KEYCLOAK_SERVER_URL`, `KEYCLOAK_PORT`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` (see Keycloak section below)
+- `KEYCLOAK_JWK_SET_URI` (JWK endpoint override when the issuer's front-channel URL differs from the application's internal URL)
+- `APP_CORS_ALLOWED_ORIGINS`, `APP_CORS_ALLOWED_METHODS`, `APP_CORS_ALLOWED_HEADERS`, `APP_CORS_ALLOW_CREDENTIALS`, `APP_CORS_MAX_AGE_SECONDS`
 
 The app will fail fast in the `prod` profile if required configuration is missing, and the error message only names the property and environment variable rather than exposing secret values.
+
+### Keycloak OIDC authentication
+
+The API authenticates bearer tokens issued by a Keycloak realm through Spring's OAuth2 resource server. Expected defaults:
+
+| Setting | Default |
+|---|---|
+| Keycloak server | `http://localhost:7090` (local profile only) |
+| Realm | `workslate` |
+| Issuer URI | `http://localhost:7090/realms/workslate` (local profile) |
+| Client ID | `workslate-api` |
+| Audience (`aud`) | the client id |
+
+#### Keycloak setup
+
+1. Run Keycloak on port 7090 (any distribution works; the app only needs HTTP access to the realm):
+   `docker run -p 7090:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak start-dev --http-port=8080` — or run an existing instance and set `KEYCLOAK_SERVER_URL`/`KEYCLOAK_ISSUER_URI` instead.
+2. Create the realm `workslate`.
+3. Create the client `workslate-api` (confidential, service accounts enabled for client-credentials, or a public client for the password grant).
+4. Because Keycloak access tokens carry `aud: account` by default, add an audience mapper on `workslate-api` that includes `workslate-api` in `aud`, or set `APP_SECURITY_JWT_AUDIENCE` to an audience your tokens already carry.
+5. Create the realm roles `user` and `admin` (or client roles on `workslate-api` — both are honored) and assign them to users/service accounts.
+
+#### Obtaining a token and calling secured APIs
+
+```bash
+# client-credentials (service account enabled on workslate-api)
+TOKEN=$(curl -s http://localhost:7090/realms/workslate/protocol/openid-connect/token \
+  -d grant_type=client_credentials \
+  -d client_id=workslate-api \
+  -d client_secret=<client-secret> | jq -r .access_token)
+
+curl -s https://localhost:8443/api/user/profile \
+  --cert client.pem --key client-key.pem --cacert ca.pem \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Never commit tokens, client secrets, or credentials; the values above are placeholders.
+
+#### Role mapping and route policy
+
+`realm_access.roles` and `resource_access.workslate-api.roles` are converted to `ROLE_*` authorities (uppercased, prefixed, deduplicated) alongside the existing `SCOPE_*` authorities from the `scope` claim. The enforced table:
+
+| Route | Access |
+|---|---|
+| `GET /actuator/health/**`, `/v3/api-docs/**`, `/api/v3/api-docs/**`, `/swagger-ui*`, `/webjars/**` | Public |
+| `/api/user/**` | `ROLE_USER` |
+| `/api/admin/**` | `ROLE_ADMIN` |
+| `GET /api/orders` | `SCOPE_ORDER_READ` |
+| `POST /api/orders` | `SCOPE_ORDER_WRITE` |
+| `GET /api/chain/status` | `SCOPE_CHAIN_STATUS_READ` |
+| `/api/transfers` (POST, GET /{id}) | Authenticated JWT principal |
+| non-health `/actuator/**` | `SCOPE_OPS_READ` |
+| everything else, including `/error` | Denied |
+
+Protected routes also require the TLS-verified client certificate described in [Security](docs/security.md). Missing or invalid tokens return `401` with a `WWW-Authenticate` challenge; authenticated callers lacking the role/scope/certificate receive `403`.
+
+#### Verifying against a live Keycloak (Story 5.9)
+
+With Keycloak on `http://localhost:7090` (realm `workslate`, client `workslate-api`, roles `user`/`admin` assigned to a user) and the app running on the `local` profile, obtain a token and exercise the policy. Use a test-only client secret — never commit it or captured tokens:
+
+```bash
+# 1. Public routes — no credentials
+curl -i http://127.0.0.1:8443/actuator/health        # expect: 200
+curl -i http://127.0.0.1:8443/v3/api-docs            # expect: 200
+
+# 2. Missing token — expect 401 {"error":"unauthorized"} + WWW-Authenticate: Bearer realm="workslate"
+curl -i https://127.0.0.1:8443/api/user/profile --cacert ca.pem
+
+# 3. Token with the `user` role
+TOKEN=$(curl -s http://localhost:7090/realms/workslate/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=workslate-api \
+  -d client_secret=<client-secret> -d username=<test-user> -d password=<test-password> \
+  | jq -r .access_token)
+
+curl -i https://127.0.0.1:8443/api/user/profile \
+  --cert client.pem --key client-key.pem --cacert ca.pem \
+  -H "Authorization: Bearer $TOKEN"                  # expect: 200 {"subject":...}
+
+curl -i https://127.0.0.1:8443/api/admin/status \
+  --cert client.pem --key client-key.pem --cacert ca.pem \
+  -H "Authorization: Bearer $TOKEN"                  # expect: 403 {"error":"forbidden"}
+
+# 4. Same request without the client certificate — expect 403 (mTLS gate)
+curl -i https://127.0.0.1:8443/api/user/profile --cacert ca.pem \
+  -H "Authorization: Bearer $TOKEN"
+
+# 5. Token with the `admin` client role (resource_access.workslate-api.roles) — /api/admin/** returns 200
+
+# 6. Scope-based routes still enforced alongside roles: a token with scope CHAIN_STATUS_READ
+curl -i https://127.0.0.1:8443/api/chain/status \
+  --cert client.pem --key client-key.pem --cacert ca.pem \
+  -H "Authorization: Bearer $TOKEN"                  # expect: 403 unless scope present
+```
+
+Expected results mirror `KeycloakOidcSecurityTest`: 401 + challenge for missing/invalid tokens, 403 for missing role, scope, or certificate, 200 only when the required `ROLE_*`/`SCOPE_*` authority and a trusted certificate are present. Record sanitized output (paths, statuses, and bodies only — never token values) when capturing verification evidence.
 
 ## 11. Getting Started
 

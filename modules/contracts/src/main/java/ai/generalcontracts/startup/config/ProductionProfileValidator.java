@@ -12,7 +12,7 @@ public class ProductionProfileValidator {
         validateRequired(environment, "spring.data.mongodb.uri", "MONGODB_URI");
         validateRequired(environment, "chain.rpc-url", "CHAIN_RPC_URL");
         validateRequired(environment, "chain.signer.key-ref", "SIGNER_KEY_REF");
-        validateRequired(environment, "app.security.jwt.issuer", "APP_SECURITY_JWT_ISSUER");
+        validateRequired(environment, "spring.security.oauth2.resourceserver.jwt.issuer-uri", "KEYCLOAK_ISSUER_URI");
         validateRequired(environment, "app.security.jwt.audience", "APP_SECURITY_JWT_AUDIENCE");
         validateRequired(environment, "server.ssl.key-store", "SERVER_SSL_KEY_STORE_PATH");
         validateRequired(environment, "server.ssl.key-store-password", "SERVER_SSL_KEY_STORE_PASSWORD");

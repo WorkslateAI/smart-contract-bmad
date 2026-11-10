@@ -67,6 +67,15 @@ public class SecurityAuditLogger {
         if (path.equals("/api/chain/status")) {
             return "chain.status";
         }
+        if (path.equals("/api/transfers") || path.startsWith("/api/transfers/")) {
+            return "transfers";
+        }
+        if (path.equals("/api/user") || path.startsWith("/api/user/")) {
+            return "user";
+        }
+        if (path.equals("/api/admin") || path.startsWith("/api/admin/")) {
+            return "admin";
+        }
         if (path.equals("/actuator") || path.startsWith("/actuator/")) {
             return "actuator";
         }

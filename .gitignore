@@ -23,6 +23,7 @@ coverage/
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
+docs/stories/epic-05-stories/workslate-realm.json
 
 ### Eclipse ###
 .apt_generated

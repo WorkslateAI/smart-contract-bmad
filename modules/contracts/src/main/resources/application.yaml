@@ -1,6 +1,13 @@
 spring:
   application:
     name: smart-contracts-startup
+  autoconfigure:
+    # This is a servlet application; WebFlux is only used for WebClient. Boot's
+    # reactive JWT decoder auto-config fires whenever resourceserver.jwt.*
+    # properties are present — eagerly resolving the issuer at startup and
+    # failing on a blank jwk-set-uri — so it is excluded. The servlet decoder
+    # bean in SecurityConfiguration remains the single authoritative decoder.
+    exclude: org.springframework.boot.security.oauth2.server.resource.autoconfigure.reactive.ReactiveOAuth2ResourceServerAutoConfiguration
   lifecycle:
     timeout-per-shutdown-phase: 20s
   aop:
@@ -9,6 +16,17 @@ spring:
     user:
       name: admin
       password: admin
+    oauth2:
+      resourceserver:
+        jwt:
+          # No issuer default in the base file. The local profile defaults to
+          # http://localhost:7090/realms/workslate; other environments must set
+          # KEYCLOAK_ISSUER_URI. Signing-key discovery stays lazy: the issuer's
+          # OIDC/JWK endpoints are first contacted at token validation time.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+          # Optional override when the issuer's front-channel URL differs from
+          # the URL this service can reach for the realm's JWK document.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
     ssl:
       enabled: ${SPRING_SECURITY_SSL_ENABLED:true}
       keystore:
@@ -123,6 +141,29 @@ chain:
 app:
   messaging:
     enabled: ${APP_MESSAGING_ENABLED:false}
+  security:
+    jwt:
+      # Audience required in the `aud` claim. Defaults to the Keycloak client id
+      # (Story 5.2 decision: add an audience mapper for workslate-api in the
+      # realm, or set APP_SECURITY_JWT_AUDIENCE explicitly).
+      audience: ${APP_SECURITY_JWT_AUDIENCE:${keycloak.client-id}}
+    cors:
+      # Comma-separated values. Blank origins = no cross-origin browser access
+      # (curl/non-browser callers are unaffected). Wildcards are rejected when
+      # credentials are allowed.
+      allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+      allowed-methods: ${APP_CORS_ALLOWED_METHODS:GET,POST}
+      allowed-headers: ${APP_CORS_ALLOWED_HEADERS:Authorization,Content-Type}
+      allow-credentials: ${APP_CORS_ALLOW_CREDENTIALS:false}
+      max-age-seconds: ${APP_CORS_MAX_AGE_SECONDS:3600}
+
+keycloak:
+  # Keycloak connection facts. issuer-uri is composed from server-url/realm in
+  # the local profile; other profiles set KEYCLOAK_ISSUER_URI directly.
+  realm: ${KEYCLOAK_REALM:workslate}
+  client-id: ${KEYCLOAK_CLIENT_ID:workslate-api}
+  server-url: ${KEYCLOAK_SERVER_URL:}
+  port: ${KEYCLOAK_PORT:7090}
 
 gateway:
   logging:

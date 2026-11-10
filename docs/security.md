@@ -4,20 +4,26 @@ This repository provides a local-development foundation, not a production identi
 
 ## Authentication and route policy
 
-The contracts application uses Spring OAuth2 Resource Server JWT validation. Configure `APP_SECURITY_JWT_ISSUER` and `APP_SECURITY_JWT_AUDIENCE` in the production secret/configuration service. The issuer's standard OIDC/JWK discovery endpoint supplies signing keys; the resource server validates the signature, issuer, audience, expiration, and not-before time, requires a non-empty `sub` claim, and accepts only `typ` values `at+jwt` or `JWT`. Missing or unsupported token types are rejected. Keep issuer/JWK availability and signing-key rotation in the identity provider's operational controls. The application does not provision users or issue tokens. Missing issuer or audience configuration makes token validation fail closed; the production profile refuses to start without both values.
+The contracts application uses Spring OAuth2 Resource Server JWT validation against a Keycloak realm (`workslate` on `http://localhost:7090` in the local profile). Configure `KEYCLOAK_ISSUER_URI` and `APP_SECURITY_JWT_AUDIENCE` in the production secret/configuration service; the audience defaults to the configured client id `workslate-api`. The issuer's standard OIDC/JWK discovery endpoint supplies signing keys — resolved lazily at first token validation, so the application never contacts the identity provider at boot. `KEYCLOAK_JWK_SET_URI` overrides the JWK endpoint when the issuer's front-channel URL differs from the application's internal URL. The resource server validates the signature, issuer, audience, expiration, and not-before time, requires a non-empty `sub` claim, and accepts only `typ` values `at+jwt` or `JWT`. Missing or unsupported token types are rejected. Keep issuer/JWK availability and signing-key rotation in the identity provider's operational controls. The application does not provision users or issue tokens. Missing issuer or audience configuration makes token validation fail closed; the production profile refuses to start without both values.
 
-Authorities come only from the verified token's OAuth2 `scope` claim:
+Authorities come from two places on the verified token: the OAuth2 `scope` claim produces `SCOPE_*` authorities, and `KeycloakJwtAuthenticationConverter` converts `realm_access.roles` plus `resource_access.workslate-api.roles` into uppercase `ROLE_*` authorities (prefixed and deduplicated). Malformed or absent role blocks contribute no authorities.
 
-| Request | Required verified scope |
+| Request | Required verified authority |
 | --- | --- |
-| `GET /orders` | `ORDER_READ` |
-| `POST /orders` | `ORDER_WRITE` |
-| `GET /api/chain/status` | `CHAIN_STATUS_READ` |
-| Any non-health `/actuator/**` endpoint | `OPS_READ` |
+| `GET /api/orders` | `SCOPE_ORDER_READ` |
+| `POST /api/orders` | `SCOPE_ORDER_WRITE` |
+| `GET /api/chain/status` | `SCOPE_CHAIN_STATUS_READ` |
+| `POST /api/transfers`, `GET /api/transfers/{id}` | Any authenticated JWT principal |
+| `/api/user/**` | `ROLE_USER` |
+| `/api/admin/**` | `ROLE_ADMIN` |
+| Any non-health `/actuator/**` endpoint | `SCOPE_OPS_READ` |
 | `GET /actuator/health`, `/actuator/health/**` | Public liveness/readiness probes |
+| `/v3/api-docs/**`, `/api/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`, `/webjars/**` | Public API documentation |
 | Any other route or method, including the framework `/error` route | Denied |
 
-No identity, scope, or role is taken from request headers. Browser/API access is stateless: sessions and CSRF are disabled, and the obsolete `/api/security/csrf` endpoint has been removed. Protected requests without a valid token return a generic `401`; authenticated requests without the required scope or certificate receive a generic `403`.
+No identity, scope, or role is taken from request headers. Browser/API access is stateless: sessions and CSRF are disabled, and the obsolete `/api/security/csrf` endpoint has been removed. Protected requests without a valid token return a generic `401` with a `WWW-Authenticate: Bearer realm="<realm>"` challenge and `{"error":"unauthorized"}`; authenticated requests without the required scope, role, or certificate receive a generic `403` with `{"error":"forbidden"}`. Neither response leaks token contents, keys, or internal exception details.
+
+CORS is explicit and fully externalized: `APP_CORS_ALLOWED_ORIGINS`, `APP_CORS_ALLOWED_METHODS`, `APP_CORS_ALLOWED_HEADERS`, `APP_CORS_ALLOW_CREDENTIALS`, and `APP_CORS_MAX_AGE_SECONDS`. An empty origin list denies cross-origin browser requests entirely; wildcard origins or headers combined with credentials fail startup rather than silently weakening the policy.
 
 Asset operations must use `AssetEntitlementGuard` before reading or changing a resource. It compares the requested tenant with the verified JWT `tenant_id` claim and queries the MongoDB `asset_entitlements` registry by verified `sub`, tenant, asset, and `READ`/`WRITE` permission. A tenant mismatch is denied before lookup, so another tenant's asset existence is not disclosed. Business asset routes do not yet exist; tests exercise this guard with synthetic resources. Do not treat a scope as a substitute for an asset entitlement.
 

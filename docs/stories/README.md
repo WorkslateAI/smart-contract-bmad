@@ -62,6 +62,18 @@
 - [Story 4.9: Refactor sweep](epic-04-stories/Story-4.9.md)
 - [Story 4.10: Verify end-to-end mutual TLS between services](epic-04-stories/Story-4.10.md)
 
+## Epic 5: Keycloak OIDC Authentication and Role-Based Access
+
+- [Story 5.1: Externalize the Keycloak OIDC connection configuration](epic-05-stories/Story-5.1.md)
+- [Story 5.2: Validate Keycloak-issued JWTs against the workslate realm](epic-05-stories/Story-5.2.md)
+- [Story 5.3: Map Keycloak realm and client roles to Spring authorities](epic-05-stories/Story-5.3.md)
+- [Story 5.4: Enforce role-based route policy, stateless sessions, and CORS](epic-05-stories/Story-5.4.md)
+- [Story 5.5: Standardize authentication and authorization failure responses](epic-05-stories/Story-5.5.md)
+- [Story 5.6: Cover the OIDC security path with integration tests](epic-05-stories/Story-5.6.md)
+- [Story 5.7: Document the Keycloak integration and secured API usage](epic-05-stories/Story-5.7.md)
+- [Story 5.8: Refactor sweep](epic-05-stories/Story-5.8.md)
+- [Story 5.9: Verify end-to-end authentication and RBAC against a running Keycloak realm](epic-05-stories/Story-5.9.md)
+
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from
 requirements and acceptance criteria to design, source, and tests.

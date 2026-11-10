@@ -2,6 +2,15 @@ spring:
   config:
     activate:
       on-profile: test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Tests replace the JwtDecoder bean (@MockitoBean) or inject JWT
+          # principals with spring-security-test mutators, so this issuer is
+          # never contacted. Override KEYCLOAK_ISSUER_URI for containerized
+          # issuer tests.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://keycloak.test.invalid/realms/workslate}
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://127.0.0.1:1/health-test?directConnection=true}
@@ -43,3 +52,10 @@ app:
     enabled: false
   persistence:
     initialize: false
+  security:
+    jwt:
+      audience: ${APP_SECURITY_JWT_AUDIENCE:workslate-api}
+
+keycloak:
+  realm: ${KEYCLOAK_REALM:workslate}
+  client-id: ${KEYCLOAK_CLIENT_ID:workslate-api}
