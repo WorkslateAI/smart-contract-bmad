@@ -2,9 +2,11 @@ package ai.generalcontracts.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.generalcontracts.contracts.AccessTokenApi;
 import ai.generalcontracts.contracts.ChainStatusApi;
 import ai.generalcontracts.contracts.OrderApi;
 import ai.generalcontracts.contracts.TransferApi;
+import ai.generalcontracts.gateway.controller.AccessTokenFacade;
 import ai.generalcontracts.gateway.controller.ChainStatusFacade;
 import ai.generalcontracts.gateway.controller.OrdersFacade;
 import ai.generalcontracts.gateway.controller.TransfersFacade;
@@ -30,6 +32,7 @@ class ContractParityTest {
 
     static Stream<Arguments> facades() {
         return Stream.of(
+            Arguments.of(AccessTokenApi.class, AccessTokenFacade.class),
             Arguments.of(OrderApi.class, OrdersFacade.class),
             Arguments.of(TransferApi.class, TransfersFacade.class),
             Arguments.of(ChainStatusApi.class, ChainStatusFacade.class)

@@ -20,6 +20,7 @@ dependencies {
     api("org.springframework:spring-web")
     api("jakarta.validation:jakarta.validation-api")
     api("io.swagger.core.v3:swagger-annotations-jakarta:2.2.39")
+    api("com.fasterxml.jackson.core:jackson-annotations")
 
     testImplementation(platform("org.junit:junit-bom:5.9.1"))
     testImplementation("org.junit.jupiter:junit-jupiter")

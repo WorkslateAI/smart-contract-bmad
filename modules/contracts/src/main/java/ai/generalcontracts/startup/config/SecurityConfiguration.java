@@ -144,6 +144,10 @@ public class SecurityConfiguration {
                         .requestMatchers("/v3/api-docs/**", "/api/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/webjars/**")
                         .permitAll()
+                        // Token issuance authenticates clients itself via HTTP
+                        // Basic inside the endpoint; the bearer chain does not
+                        // apply to credential presentation.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/getAccessToken").permitAll()
                         .requestMatchers("/error").denyAll()
                         // Deny-by-default is kept: new route families get explicit
                         // matchers above rather than an authenticated fallthrough.

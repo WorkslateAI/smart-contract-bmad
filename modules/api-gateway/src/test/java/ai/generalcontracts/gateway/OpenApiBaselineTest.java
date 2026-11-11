@@ -64,7 +64,8 @@ class OpenApiBaselineTest {
         assertThat(actual.at("/paths").fieldNames())
             .toIterable()
             .containsExactlyInAnyOrder(
-                "/api/orders", "/api/chain/status", "/api/transfers", "/api/transfers/{instructionId}");
+                "/api/orders", "/api/chain/status", "/api/transfers",
+                "/api/transfers/{instructionId}", "/api/auth/getAccessToken");
 
         if (Boolean.parseBoolean(System.getProperty("openapi.baseline.update", "false"))) {
             Files.createDirectories(BASELINE.getParent());

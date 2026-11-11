@@ -30,6 +30,9 @@ public class GatewayOpenApiConfiguration {
                 .addSecuritySchemes("bearerAuth", new SecurityScheme()
                     .type(SecurityScheme.Type.HTTP)
                     .scheme("bearer")
-                    .bearerFormat("JWT")));
+                    .bearerFormat("JWT"))
+                .addSecuritySchemes("basicAuth", new SecurityScheme()
+                    .type(SecurityScheme.Type.HTTP)
+                    .scheme("basic")));
     }
 }

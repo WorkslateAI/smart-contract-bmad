@@ -2,9 +2,12 @@ package ai.generalcontracts.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.generalcontracts.contracts.AccessTokenApi;
 import ai.generalcontracts.contracts.ChainStatusApi;
 import ai.generalcontracts.contracts.OrderApi;
 import ai.generalcontracts.contracts.TransferApi;
+import ai.generalcontracts.contracts.dto.AccessTokenRequest;
+import ai.generalcontracts.contracts.dto.AccessTokenResponse;
 import ai.generalcontracts.contracts.dto.ChainStatus;
 import ai.generalcontracts.contracts.dto.Orders;
 import ai.generalcontracts.contracts.dto.TransferRequest;
@@ -75,6 +78,9 @@ class GatewayIntegrationTest {
 
     @Autowired
     StubChainStatusApi stubChainStatus;
+
+    @Autowired
+    StubAccessTokenApi stubAccessToken;
 
     @Autowired
     CacheManager cacheManager;
@@ -209,6 +215,20 @@ class GatewayIntegrationTest {
     }
 
     @Test
+    void accessTokenEndpointDelegatesAndRespectsClientIdValidation() {
+        ResponseEntity<String> response = post("/api/auth/getAccessToken",
+            Map.of("clientId", "application-client", "grantType", "client_credentials"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).contains("access_token");
+        assertThat(stubAccessToken.authorization.get()).isNull();
+
+        ResponseEntity<String> invalid = post("/api/auth/getAccessToken",
+            Map.of("clientId", "", "grantType", "client_credentials"));
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void routesOutsideTheContractReturn404() {
         ResponseEntity<String> response = get("/api/legacy/orders/v2");
 
@@ -231,6 +251,11 @@ class GatewayIntegrationTest {
         @Bean
         StubChainStatusApi localChainStatusApi() {
             return new StubChainStatusApi();
+        }
+
+        @Bean
+        StubAccessTokenApi localAccessTokenApi() {
+            return new StubAccessTokenApi();
         }
     }
 
@@ -294,6 +319,16 @@ class GatewayIntegrationTest {
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);
+        }
+    }
+
+    static class StubAccessTokenApi implements AccessTokenApi {
+        final AtomicReference<String> authorization = new AtomicReference<>();
+
+        @Override
+        public AccessTokenResponse getAccessToken(AccessTokenRequest request, String authorization) {
+            this.authorization.set(authorization);
+            return new AccessTokenResponse("stub-signed-jwt", "Bearer", 259200);
         }
     }
 

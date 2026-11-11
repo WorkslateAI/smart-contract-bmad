@@ -622,6 +622,40 @@ keys, expired, `nbf`, unsigned, unsupported algorithm, endpoint outage); and
 decoder. The private key never leaves the JVM — restart the app for a fresh
 token.
 
+#### Issuing tokens via getAccessToken (Story 5.11)
+
+`POST /api/auth/getAccessToken` mints a signed JWT for registered application
+clients. It sits outside the bearer-token route policy (`permitAll`) and
+authenticates callers itself with HTTP Basic — the secret never travels in
+the request body:
+
+```bash
+curl -i https://127.0.0.1:8443/api/auth/getAccessToken \
+  -u application-client:<client-secret> \
+  -H "Content-Type: application/json" \
+  -d '{"clientId":"application-client","grantType":"client_credentials"}'
+# 200 {"access_token":"<signed-jwt>","token_type":"Bearer","expires_in":259200}
+```
+
+`clientId` must match the Basic user name; an optional `"scope"` field
+requests a space-delimited subset of the client's granted scopes. Errors are
+RFC 9457 problem documents carrying an OAuth2 `error` code: `401`
+`invalid_client` (plus a `Basic` challenge) for credential failures, `400`
+`invalid_grant`/`invalid_scope` for grant and scope violations.
+
+Clients are provisioned per environment under
+`app.security.access-token.clients.<client-id>` (`secret`, `scopes`,
+`realm-roles`, `client-roles`); an empty registry fails closed and issues no
+tokens. Issued tokens are RS256-signed by the application's key pair with the
+configured `kid` (`APP_ACCESS_TOKEN_SIGNING_KEY_ID`, default
+`workslate-local-dev`) and validate in `local`/`test` through the app's local
+decoder. In `prod` the resource server validates against the realm JWK Set
+URI, so issued tokens validate only when the signing key's public half is
+published there — `JwtTokenUtility.toPublicJwk` produces the document to
+publish. `AccessTokenServiceTest` covers auth failures, claims, `kid`, and
+JWK validation; `GetAccessTokenApiTest` replays a minted token through the
+real filter chain.
+
 ## 11. Getting Started
 
 ### Project Overview

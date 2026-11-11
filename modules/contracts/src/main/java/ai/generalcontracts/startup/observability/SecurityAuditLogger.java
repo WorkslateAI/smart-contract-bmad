@@ -48,6 +48,23 @@ public class SecurityAuditLogger {
             route(request), correlationId());
     }
 
+    /**
+     * Token-issuance audit for /api/auth/getAccessToken. The route is fixed
+     * (auth.token) so no request is needed — unlike the request-based
+     * methods, this also works when the caller is outside the bearer chain's
+     * audited authorization managers. Records the decision and correlation
+     * id only: no client ids, credentials, or token material.
+     */
+    public void tokenIssuance(boolean issued) {
+        if (issued) {
+            LOGGER.info("security.auth.token decision=issued route=auth.token correlationId={}",
+                correlationId());
+        } else {
+            LOGGER.warn("security.auth.token decision=denied route=auth.token correlationId={}",
+                correlationId());
+        }
+    }
+
     public void assetDecision(boolean allowed, String permission, String reason) {
         String decision = allowed ? "allow" : "deny";
         if (allowed) {
@@ -78,6 +95,9 @@ public class SecurityAuditLogger {
         }
         if (path.equals("/actuator") || path.startsWith("/actuator/")) {
             return "actuator";
+        }
+        if (path.equals("/api/auth") || path.startsWith("/api/auth/")) {
+            return "auth.token";
         }
         return "unmatched";
     }

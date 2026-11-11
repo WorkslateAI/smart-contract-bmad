@@ -20,7 +20,10 @@ public class GatewayExceptionHandler {
 
     @ExceptionHandler(ErrorResponseException.class)
     ResponseEntity<ProblemDetail> errorResponse(ErrorResponseException exception) {
+        // getHeaders() carries any challenge headers the delegate set (e.g.
+        // WWW-Authenticate on client-authentication failures); usually empty.
         return ResponseEntity.status(exception.getStatusCode())
+            .headers(exception.getHeaders())
             .contentType(MediaType.APPLICATION_PROBLEM_JSON)
             .body(exception.getBody());
     }

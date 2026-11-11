@@ -151,6 +151,18 @@ app:
       # (Story 5.2 decision: add an audience mapper for workslate-api in the
       # realm, or set APP_SECURITY_JWT_AUDIENCE explicitly).
       audience: ${APP_SECURITY_JWT_AUDIENCE:${keycloak.client-id}}
+    access-token:
+      # Lifetime of issued tokens; reported back as expires_in (259200s).
+      token-ttl: ${APP_ACCESS_TOKEN_TTL:PT72H}
+      # kid stamped on issued tokens. Must equal the key id under which the
+      # signing key's public half is published in the JWK set the resource
+      # server resolves (JwtTokenUtility.toPublicJwk produces that document).
+      signing-key-id: ${APP_ACCESS_TOKEN_SIGNING_KEY_ID:workslate-local-dev}
+      # Client credentials registry for /api/auth/getAccessToken. Empty by
+      # default = fail closed: no client can mint a token. Provision clients
+      # through profile YAML or an external property source fed by the secret
+      # store:
+      #   clients.<client-id>.secret / .scopes / .realm-roles / .client-roles
     cors:
       # Comma-separated values. Blank origins = no cross-origin browser access
       # (curl/non-browser callers are unaffected). Wildcards are rejected when
@@ -192,6 +204,10 @@ gateway:
     refill-period: 1m
     routes:
       "/api/transfers":
+        capacity: 20
+        refill-tokens: 20
+        refill-period: 1m
+      "/api/auth/**":
         capacity: 20
         refill-tokens: 20
         refill-period: 1m

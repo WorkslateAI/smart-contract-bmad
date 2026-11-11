@@ -209,7 +209,7 @@ class SecurityConfigurationTest {
             .collect(java.util.stream.Collectors.toSet());
 
         assertThat(routes).containsExactlyInAnyOrder(
-            "/api/orders", "/api/chain/status",
+            "/api/orders", "/api/chain/status", "/api/auth/getAccessToken",
             "/api/user/profile", "/api/admin/status", "/error",
             "/v3/api-docs", "/v3/api-docs.yaml",
             "/swagger-ui.html");

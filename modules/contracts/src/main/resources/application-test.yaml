@@ -59,6 +59,15 @@ app:
   security:
     jwt:
       audience: ${APP_SECURITY_JWT_AUDIENCE:workslate-api}
+    access-token:
+      # Dedicated test-only credentials for the token endpoint. The secret is
+      # a non-production fixture; override via APP_ACCESS_TOKEN_* env vars.
+      clients:
+        application-client:
+          secret: ${APP_ACCESS_TOKEN_CLIENT_SECRET:access-token-test-secret}
+          scopes: [ORDER_READ, ORDER_WRITE, CHAIN_STATUS_READ]
+          realm-roles: [user]
+          client-roles: [admin]
 
 keycloak:
   realm: ${KEYCLOAK_REALM:workslate}
