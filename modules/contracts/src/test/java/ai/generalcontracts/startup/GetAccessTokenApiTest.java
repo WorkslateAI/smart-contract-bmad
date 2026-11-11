@@ -10,10 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.generalcontracts.chain.ChainRpcClient;
+import ai.generalcontracts.chain.ChainStatus;
 import ai.generalcontracts.gateway.filter.CorrelationIdFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ai.generalcontracts.startup.repository.AssetEntitlementRepository;
 import ai.generalcontracts.startup.service.OrderService;
+import java.math.BigInteger;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.List;
@@ -70,9 +73,13 @@ class GetAccessTokenApiTest {
     @MockitoBean
     private AssetEntitlementRepository entitlementRepository;
 
+    @MockitoBean
+    private ChainRpcClient chainRpcClient;
+
     @BeforeEach
     void setUp() {
         when(orderService.getAll()).thenReturn(List.of());
+        when(chainRpcClient.status()).thenReturn(new ChainStatus(BigInteger.valueOf(31337L), BigInteger.ONE));
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
             .addFilters(new CorrelationIdFilter())
             .apply(org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity())
