@@ -25,9 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class JwkSetUriProfileResolutionTest {
 
     private static final String JWK_SET_URI =
-            "spring.security.oauth2.resourceserver.jwt.jwk-set-uri";
+            "spring.security.jwt.jwk-set-uri";
     private static final String ISSUER_URI =
-            "spring.security.oauth2.resourceserver.jwt.issuer-uri";
+            "spring.security.jwt.issuer-uri";
 
     private static final String LOCAL_KEYCLOAK =
             "http://localhost:7090/realms/workslate";

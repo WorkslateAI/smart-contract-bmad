@@ -644,7 +644,7 @@ RFC 9457 problem documents carrying an OAuth2 `error` code: `401`
 `invalid_grant`/`invalid_scope` for grant and scope violations.
 
 Clients are provisioned per environment under
-`app.security.access-token.clients.<client-id>` (`secret`, `scopes`,
+`spring.security.jwt.access-token.clients.<client-id>` (`secret`, `scopes`,
 `realm-roles`, `client-roles`); an empty registry fails closed and issues no
 tokens. Issued tokens are RS256-signed by the application's key pair with the
 configured `kid` (`APP_ACCESS_TOKEN_SIGNING_KEY_ID`, default

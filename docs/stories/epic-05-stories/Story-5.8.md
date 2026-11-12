@@ -6,7 +6,7 @@ so that duplicated matchers and divergent security paths do not remain in the se
 
 ## Acceptance Criteria
 
-- Configuration and code from Stories 5.1–5.7 are inspected for duplicated route matchers, redundant properties (for example `app.security.jwt.*` versus `spring.security.oauth2.resourceserver.jwt.*` carrying the same value), inconsistent defaults across profiles, and deferred cleanup.
+- Configuration and code from Stories 5.1–5.7 are inspected for duplicated route matchers, redundant properties (for example `spring.security.jwt.*` versus `spring.security.oauth2.resourceserver.jwt.*` carrying the same value), inconsistent defaults across profiles, and deferred cleanup.
 - Agreed cleanup is completed without weakening signature, issuer, audience, or role validation, and without removing the mTLS, scope-based, or deny-by-default controls from earlier epics.
 - The JWT conversion and validation path has a single authoritative implementation; `JWTDecode` and the Keycloak converter do not drift into two parallel mechanisms.
 - The full test suite, including the Story 5.6 security tests, passes after cleanup.

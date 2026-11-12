@@ -44,8 +44,8 @@ public class AccessTokenService {
     public AccessTokenService(
             AccessTokenProperties properties,
             KeyPair localJwtKeyPair,
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
-            @Value("${app.security.jwt.audience:}") String audience,
+            @Value("${spring.security.jwt.issuer-uri:}") String issuer,
+            @Value("${spring.security.jwt.audience:}") String audience,
             @Value("${keycloak.realm:workslate}") String realm,
             @Value("${keycloak.client-id:workslate-api}") String resourceClientId) {
         this.properties = properties;

@@ -210,11 +210,11 @@ public class SecurityConfiguration {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.security.cors.allowed-origins:}") List<String> allowedOrigins,
-            @Value("${app.security.cors.allowed-methods:GET,POST}") List<String> allowedMethods,
-            @Value("${app.security.cors.allowed-headers:Authorization,Content-Type}") List<String> allowedHeaders,
-            @Value("${app.security.cors.allow-credentials:false}") boolean allowCredentials,
-            @Value("${app.security.cors.max-age-seconds:3600}") long maxAgeSeconds
+            @Value("${spring.security.cors.allowed-origins:}") List<String> allowedOrigins,
+            @Value("${spring.security.cors.allowed-methods:GET,POST}") List<String> allowedMethods,
+            @Value("${spring.security.cors.allowed-headers:Authorization,Content-Type}") List<String> allowedHeaders,
+            @Value("${spring.security.cors.allow-credentials:false}") boolean allowCredentials,
+            @Value("${spring.security.cors.max-age-seconds:3600}") long maxAgeSeconds
     ) {
         List<String> origins = allowedOrigins.stream().filter(StringUtils::hasText).toList();
         List<String> headers = allowedHeaders.stream().filter(StringUtils::hasText).toList();
@@ -246,9 +246,9 @@ public class SecurityConfiguration {
 
     @Bean
     public JwtDecoder jwtDecoder(
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
-            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
-            @Value("${app.security.jwt.audience:}") String audience,
+            @Value("${spring.security.jwt.issuer-uri:}") String issuer,
+            @Value("${spring.security.jwt.jwk-set-uri:}") String jwkSetUri,
+            @Value("${spring.security.jwt.audience:}") String audience,
             KeyPair localJwtKeyPair
     ) {
         if (issuer.isBlank() || audience.isBlank()) {
@@ -289,8 +289,8 @@ public class SecurityConfiguration {
     @Bean
     public ApplicationRunner localDevTokenLogger(
             KeyPair localJwtKeyPair,
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
-            @Value("${app.security.jwt.audience:}") String audience
+            @Value("${spring.security.jwt.issuer-uri:}") String issuer,
+            @Value("${spring.security.jwt.audience:}") String audience
     ) {
         return args -> {
             if (!isNotProdProfile() || issuer.isBlank() || audience.isBlank()) {

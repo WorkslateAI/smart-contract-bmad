@@ -47,8 +47,8 @@ class ProductionProfileValidatorTest {
             Arguments.of("spring.data.mongodb.uri", "MONGODB_URI"),
             Arguments.of("chain.rpc-url", "CHAIN_RPC_URL"),
             Arguments.of("chain.signer.key-ref", "SIGNER_KEY_REF"),
-            Arguments.of("spring.security.oauth2.resourceserver.jwt.issuer-uri", "KEYCLOAK_ISSUER_URI"),
-            Arguments.of("app.security.jwt.audience", "APP_SECURITY_JWT_AUDIENCE"),
+            Arguments.of("spring.security.jwt.issuer-uri", "KEYCLOAK_ISSUER_URI"),
+            Arguments.of("spring.security.jwt.audience", "APP_SECURITY_JWT_AUDIENCE"),
             Arguments.of("server.ssl.key-store", "SERVER_SSL_KEY_STORE_PATH"),
             Arguments.of("server.ssl.key-store-password", "SERVER_SSL_KEY_STORE_PASSWORD"),
             Arguments.of("server.ssl.trust-store", "SERVER_SSL_TRUST_STORE_PATH"),
@@ -61,8 +61,8 @@ class ProductionProfileValidatorTest {
             .withProperty("spring.data.mongodb.uri", "mongodb://example.invalid/db")
             .withProperty("chain.rpc-url", "http://127.0.0.1:8545")
             .withProperty("chain.signer.key-ref", "test-key-reference")
-            .withProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri", "https://issuer.example.invalid/")
-            .withProperty("app.security.jwt.audience", "contracts-api")
+            .withProperty("spring.security.jwt.issuer-uri", "https://issuer.example.invalid/")
+            .withProperty("spring.security.jwt.audience", "contracts-api")
             .withProperty("server.ssl.key-store", "file:/run/secrets/server-keystore.p12")
             .withProperty("server.ssl.key-store-password", "test-key-store-password")
             .withProperty("server.ssl.trust-store", "file:/run/secrets/client-truststore.p12")

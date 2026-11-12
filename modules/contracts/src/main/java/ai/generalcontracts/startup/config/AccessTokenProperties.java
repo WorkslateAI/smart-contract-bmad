@@ -18,7 +18,7 @@ import org.springframework.util.StringUtils;
  * secret store backing them), never through the request payload.
  */
 @Component
-@ConfigurationProperties(prefix = "app.security.access-token")
+@ConfigurationProperties(prefix = "spring.security.jwt.access-token")
 public class AccessTokenProperties {
 
     /** Lifetime of issued tokens; also reported as expires_in. */
@@ -43,11 +43,11 @@ public class AccessTokenProperties {
     void validate() {
         if (!tokenTtl.isPositive()) {
             throw new IllegalStateException(
-                    "app.security.access-token.token-ttl must be positive");
+                    "spring.security.jwt.access-token.token-ttl must be positive");
         }
         if (!StringUtils.hasText(signingKeyId)) {
             throw new IllegalStateException(
-                    "app.security.access-token.signing-key-id must not be blank");
+                    "spring.security.jwt.access-token.signing-key-id must not be blank");
         }
     }
 

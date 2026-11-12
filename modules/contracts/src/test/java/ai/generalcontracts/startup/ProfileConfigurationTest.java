@@ -42,10 +42,10 @@ class ProfileConfigurationTest {
             )
             .run()) {
             assertThat(context.getEnvironment().getProperty(
-                    "spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                    "spring.security.jwt.issuer-uri"))
                 .isEqualTo("http://localhost:7090/realms/workslate");
             assertThat(context.getEnvironment().getProperty(
-                    "app.security.jwt.audience"))
+                    "spring.security.jwt.audience"))
                 .isEqualTo("workslate-api");
         }
     }

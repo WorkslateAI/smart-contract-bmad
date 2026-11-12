@@ -3,19 +3,27 @@ spring:
     activate:
       on-profile: local
   security:
-    oauth2:
-      resourceserver:
-        jwt:
-          # Local Keycloak on http://localhost:7090, realm workslate. Override
-          # with KEYCLOAK_ISSUER_URI, or via KEYCLOAK_SERVER_URL/KEYCLOAK_PORT/
-          # KEYCLOAK_REALM which compose the issuer below.
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
-          # The realm's standard JWKS endpoint, derived from the issuer above;
-          # tokens are validated by resolving their `kid` against this set.
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+      jwt:
+        # Local Keycloak on http://localhost:7090, realm workslate. Override
+        # with KEYCLOAK_ISSUER_URI, or via KEYCLOAK_SERVER_URL/KEYCLOAK_PORT/
+        # KEYCLOAK_REALM which compose the issuer below.
+        issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
+        # The realm's standard JWKS endpoint, derived from the issuer above;
+        # tokens are validated by resolving their `kid` against this set.
+        jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.jwt.issuer-uri}/protocol/openid-connect/certs}
+        audience: ${APP_SECURITY_JWT_AUDIENCE:workslate-api}
+        access-token:
+          # Dedicated test-only credentials for the token endpoint. The secret is
+          # a non-production fixture; override via APP_ACCESS_TOKEN_* env vars.
+          clients:
+            application-client:
+              secret: ${APP_ACCESS_TOKEN_CLIENT_SECRET:access-token-test-secret}
+              scopes: [ ORDER_READ, ORDER_WRITE, CHAIN_STATUS_READ ]
+              realm-roles: [ user ]
+              client-roles: [ admin ]
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts?replicaSet=rs0&directConnection=true}
+      uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts}
       database: ${MONGODB_DATABASE:general-contracts}
       username: ${MONGODB_USERNAME:}
       password: ${MONGODB_PASSWORD:}
@@ -25,7 +33,7 @@ spring:
         invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
         certificate: ${MONGODB_SSL_CERTIFICATE:}
   mongodb:
-    uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts?replicaSet=rs0&directConnection=true}
+    uri: ${MONGODB_URI:mongodb://localhost:27017/general-contracts}
     database: ${MONGODB_DATABASE:general-contracts}
     username: ${MONGODB_USERNAME:}
     password: ${MONGODB_PASSWORD:}
@@ -36,11 +44,20 @@ spring:
       certificate: ${MONGODB_SSL_CERTIFICATE:}
 app:
   messaging:
-    enabled: ${APP_MESSAGING_ENABLED:true}
+    enabled: ${APP_MESSAGING_ENABLED:false}
+  persistence:
+    initialize: false
+
+keycloak:
+  realm: ${KEYCLOAK_REALM:workslate}
+  client-id: ${KEYCLOAK_CLIENT_ID:workslate-api}
 
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8443}
+  shutdown: graceful
   ssl:
+    # HTTPS is opt-in per environment: the local and prod profiles enable it.
     # Local HTTPS against the generated Workslate-PKI stores. Provide the store
     # passwords via SERVER_KEYSTORE_PASSWORD and CLIENT_TRUSTSTORE_PASSWORD (the
     # variables used when the stores were generated) or the SERVER_SSL_* aliases.
@@ -56,4 +73,5 @@ server:
     trust-store: ${SERVER_SSL_TRUST_STORE_PATH:file:Workslate-PKI/truststores/client-truststore.p12}
     trust-store-type: PKCS12
     trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:${CLIENT_TRUSTSTORE_PASSWORD:}}
-    client-auth: ${SERVER_SSL_CLIENT_AUTH:want}
+    client-auth: ${SERVER_SSL_CLIENT_AUTH:need}
+

@@ -16,21 +16,44 @@ spring:
     user:
       name: admin
       password: admin
-    oauth2:
-      resourceserver:
-        jwt:
-          # Defaults to the local Keycloak realm so a bare launch validates
-          # dev tokens; compose parts come from the keycloak.* env vars below.
-          # The prod profile overrides this with ${KEYCLOAK_ISSUER_URI:} which
-          # resolves blank unless the env var is set — keeping prod fail-closed.
-          # Signing-key discovery stays lazy: the issuer's OIDC/JWK endpoints
-          # are first contacted at token validation time.
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
-          # Defaults to the issuer's standard Keycloak JWKS endpoint so every
-          # profile resolves signing keys by the token's `kid`. Set
-          # KEYCLOAK_JWK_SET_URI when the issuer's front-channel URL differs
-          # from the URL this service can reach for the JWK document.
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+    jwt:
+      # Defaults to the local Keycloak realm so a bare launch validates
+      # dev tokens; compose parts come from the keycloak.* env vars below.
+      # The prod profile overrides this with ${KEYCLOAK_ISSUER_URI:} which
+      # resolves blank unless the env var is set — keeping prod fail-closed.
+      # Signing-key discovery stays lazy: the issuer's OIDC/JWK endpoints
+      # are first contacted at token validation time.
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
+      # Defaults to the issuer's standard Keycloak JWKS endpoint so every
+      # profile resolves signing keys by the token's `kid`. Set
+      # KEYCLOAK_JWK_SET_URI when the issuer's front-channel URL differs
+      # from the URL this service can reach for the JWK document.
+      jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.jwt.issuer-uri}/protocol/openid-connect/certs}
+      # Audience required in the `aud` claim. Defaults to the Keycloak client id
+      # (Story 5.2 decision: add an audience mapper for workslate-api in the
+      # realm, or set APP_SECURITY_JWT_AUDIENCE explicitly).
+      audience: ${APP_SECURITY_JWT_AUDIENCE:${keycloak.client-id}}
+      access-token:
+        # Lifetime of issued tokens; reported back as expires_in (259200s).
+        token-ttl: ${APP_ACCESS_TOKEN_TTL:PT72H}
+        # kid stamped on issued tokens. Must equal the key id under which the
+        # signing key's public half is published in the JWK set the resource
+        # server resolves (JwtTokenUtility.toPublicJwk produces that document).
+        signing-key-id: ${APP_ACCESS_TOKEN_SIGNING_KEY_ID:workslate-local-dev}
+        # Client credentials registry for /api/auth/getAccessToken. Empty by
+        # default = fail closed: no client can mint a token. Provision clients
+        # through profile YAML or an external property source fed by the secret
+        # store:
+        #   clients.<client-id>.secret / .scopes / .realm-roles / .client-roles
+    cors:
+      # Comma-separated values. Blank origins = no cross-origin browser access
+      # (curl/non-browser callers are unaffected). Wildcards are rejected when
+      # credentials are allowed.
+      allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+      allowed-methods: ${APP_CORS_ALLOWED_METHODS:GET,POST}
+      allowed-headers: ${APP_CORS_ALLOWED_HEADERS:Authorization,Content-Type}
+      allow-credentials: ${APP_CORS_ALLOW_CREDENTIALS:false}
+      max-age-seconds: ${APP_CORS_MAX_AGE_SECONDS:3600}
     ssl:
       enabled: ${SPRING_SECURITY_SSL_ENABLED:true}
       keystore:
@@ -60,6 +83,16 @@ spring:
         enabled: ${MONGODB_SSL_ENABLED:false}
         invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
         certificate: ${MONGODB_SSL_CERTIFICATE:}
+  mongodb:
+    database: ${MONGODB_DATABASE:general-contracts}
+    auto-index-creation: true
+    uuid-representation: standard
+    authentication-database: ${MONGODB_AUTH_DATABASE:admin}
+    ssl:
+      enabled: ${MONGODB_SSL_ENABLED:false}
+      invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
+      certificate: ${MONGODB_SSL_CERTIFICATE:}
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
@@ -81,15 +114,6 @@ spring:
       properties:
         spring.json.value.default.type: ai.generalcontracts.startup.messaging.PlatformEvent
         spring.json.trusted.packages: ai.generalcontracts.startup.messaging
-  mongodb:
-    database: ${MONGODB_DATABASE:general-contracts}
-    auto-index-creation: true
-    uuid-representation: standard
-    authentication-database: ${MONGODB_AUTH_DATABASE:admin}
-    ssl:
-      enabled: ${MONGODB_SSL_ENABLED:false}
-      invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
-      certificate: ${MONGODB_SSL_CERTIFICATE:}
 
 server:
   port: ${SERVER_PORT:8443}
@@ -145,33 +169,6 @@ chain:
 app:
   messaging:
     enabled: ${APP_MESSAGING_ENABLED:false}
-  security:
-    jwt:
-      # Audience required in the `aud` claim. Defaults to the Keycloak client id
-      # (Story 5.2 decision: add an audience mapper for workslate-api in the
-      # realm, or set APP_SECURITY_JWT_AUDIENCE explicitly).
-      audience: ${APP_SECURITY_JWT_AUDIENCE:${keycloak.client-id}}
-    access-token:
-      # Lifetime of issued tokens; reported back as expires_in (259200s).
-      token-ttl: ${APP_ACCESS_TOKEN_TTL:PT72H}
-      # kid stamped on issued tokens. Must equal the key id under which the
-      # signing key's public half is published in the JWK set the resource
-      # server resolves (JwtTokenUtility.toPublicJwk produces that document).
-      signing-key-id: ${APP_ACCESS_TOKEN_SIGNING_KEY_ID:workslate-local-dev}
-      # Client credentials registry for /api/auth/getAccessToken. Empty by
-      # default = fail closed: no client can mint a token. Provision clients
-      # through profile YAML or an external property source fed by the secret
-      # store:
-      #   clients.<client-id>.secret / .scopes / .realm-roles / .client-roles
-    cors:
-      # Comma-separated values. Blank origins = no cross-origin browser access
-      # (curl/non-browser callers are unaffected). Wildcards are rejected when
-      # credentials are allowed.
-      allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
-      allowed-methods: ${APP_CORS_ALLOWED_METHODS:GET,POST}
-      allowed-headers: ${APP_CORS_ALLOWED_HEADERS:Authorization,Content-Type}
-      allow-credentials: ${APP_CORS_ALLOW_CREDENTIALS:false}
-      max-age-seconds: ${APP_CORS_MAX_AGE_SECONDS:3600}
 
 keycloak:
   # Keycloak connection facts. issuer-uri is composed from server-url/realm in
