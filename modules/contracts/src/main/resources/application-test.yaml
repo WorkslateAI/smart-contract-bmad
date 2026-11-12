@@ -4,12 +4,14 @@ spring:
       on-profile: test
   security:
       jwt:
-        # Local Keycloak on http://localhost:7090, realm workslate. Override
-        # with KEYCLOAK_ISSUER_URI, or via KEYCLOAK_SERVER_URL/KEYCLOAK_PORT/
-        # KEYCLOAK_REALM which compose the issuer below.
-        issuer-uri: ${KEYCLOAK_ISSUER_URI:${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:7090}}/realms/${KEYCLOAK_REALM:workslate}}
-        # The realm's standard JWKS endpoint, derived from the issuer above;
-        # tokens are validated by resolving their `kid` against this set.
+        # Tests mint tokens with the app's own key pair or inject JWT
+        # principals with spring-security-test mutators, so this issuer is
+        # never contacted. The .invalid host keeps accidental realm traffic
+        # impossible; override KEYCLOAK_ISSUER_URI for containerized tests.
+        issuer-uri: ${KEYCLOAK_ISSUER_URI:https://keycloak.test.invalid/realms/workslate}
+        # Derived from the issuer so the test profile exercises the same
+        # JWK-set validation path as local/prod. Override KEYCLOAK_JWK_SET_URI
+        # for containerized issuer tests.
         jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.jwt.issuer-uri}/protocol/openid-connect/certs}
         audience: ${APP_SECURITY_JWT_AUDIENCE:workslate-api}
         access-token:
@@ -24,7 +26,7 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://127.0.0.1:1/health-test?directConnection=true}
-      database: ${MONGODB_DATABASE:general-contracts}
+      database: ${MONGODB_DATABASE:general-contracts-test}
       username: ${MONGODB_USERNAME:}
       password: ${MONGODB_PASSWORD:}
       authentication-database: ${MONGODB_AUTH_DATABASE:admin}
@@ -34,7 +36,7 @@ spring:
         certificate: ${MONGODB_SSL_CERTIFICATE:}
   mongodb:
     uri: ${MONGODB_URI:mongodb://127.0.0.1:1/health-test?directConnection=true}
-    database: ${MONGODB_DATABASE:general-contracts}
+    database: ${MONGODB_DATABASE:general-contracts-test}
     username: ${MONGODB_USERNAME:}
     password: ${MONGODB_PASSWORD:}
     authentication-database: ${MONGODB_AUTH_DATABASE:admin}
@@ -44,7 +46,7 @@ spring:
       certificate: ${MONGODB_SSL_CERTIFICATE:}
 app:
   messaging:
-    enabled: ${APP_MESSAGING_ENABLED:true}
+    enabled: false
   persistence:
     initialize: false
 
@@ -53,25 +55,16 @@ keycloak:
   client-id: ${KEYCLOAK_CLIENT_ID:workslate-api}
 
 server:
-  address: ${SERVER_ADDRESS:127.0.0.1}
-  port: ${SERVER_PORT:8443}
-  shutdown: graceful
+  port: ${SERVER_PORT:0}
   ssl:
-    # HTTPS is opt-in per environment: the local and prod profiles enable it.
-    # Local HTTPS against the generated Workslate-PKI stores. Provide the store
-    # passwords via SERVER_KEYSTORE_PASSWORD and CLIENT_TRUSTSTORE_PASSWORD (the
-    # variables used when the stores were generated) or the SERVER_SSL_* aliases.
-    # Set SERVER_SSL_CLIENT_AUTH=none to run TLS without requesting client certs.
-    # HTTPS is opt-in per environment: the local and prod profiles enable it.
-    # Key/trust material paths and passwords come from env vars — never commit them.
-    # Password fallbacks reuse the Workslate-PKI generation-time variable names.
-    enabled: ${SERVER_SSL_ENABLED:true}
-    key-store: ${SERVER_SSL_KEY_STORE_PATH:file:Workslate-PKI/keystores/server-keystore.p12}
-    key-store-type: PKCS12
-    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:${SERVER_KEYSTORE_PASSWORD:}}
-    key-alias: ${SERVER_SSL_KEY_ALIAS:workslate-server}
-    trust-store: ${SERVER_SSL_TRUST_STORE_PATH:file:Workslate-PKI/truststores/client-truststore.p12}
-    trust-store-type: PKCS12
-    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:${CLIENT_TRUSTSTORE_PASSWORD:}}
-    client-auth: ${SERVER_SSL_CLIENT_AUTH:need}
+    # Tests exercise the API over plain HTTP (MockMvc and RANDOM_PORT clients);
+    # TLS/mTLS is covered by the PKI e2e tooling, not the test profile.
+    enabled: ${SERVER_SSL_ENABLED:false}
+
+management:
+  health:
+    mongo:
+      enabled: false
+    camunda:
+      enabled: false
 
