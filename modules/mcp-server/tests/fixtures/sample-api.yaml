@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Sample Orders API
+  version: 1.0.0
+  description: Representative spec for end-to-end verification (Story 6.14).
+servers:
+  - url: https://internal-api.example.test/v1
+
+security:
+  - apiKey: []
+
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  schemas:
+    Order:
+      type: object
+      required: [id, amount]
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, paid, cancelled]
+        customer:
+          $ref: "#/components/schemas/Customer"
+    Customer:
+      type: object
+      properties:
+        name:
+          type: string
+        referrer:
+          $ref: "#/components/schemas/Customer"
+    OrderCreate:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+        note:
+          type: string
+
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      tags: [orders]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+      security:
+        - apiKey: []
+  /orders/{orderId}:
+    get:
+      operationId: getOrderById
+      summary: Get one order
+      tags: [orders]
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9-]+$"
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Not found
+      security:
+        - apiKey: []
+    delete:
+      operationId: deleteOrder
+      summary: Cancel an order irreversibly
+      tags: [orders, financial]
+      x-irreversible: true
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+      security:
+        - apiKey: []
+  /transfers:
+    post:
+      operationId: createTransfer
+      summary: Submit a funds transfer
+      tags: [transfers, financial]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+      security:
+        - apiKey: []
+  /health:
+    get:
+      summary: Unauthenticated health probe
+      security: []
+      responses:
+        "200":
+          description: OK

@@ -1,0 +1,117 @@
+"""Externalized server configuration (Stories 6.1, 6.6, 6.11, 6.12).
+
+Everything deployment-specific arrives through environment variables prefixed
+``MCP_`` or a ``.env`` file. No API paths, hostnames, or credentials are
+hardcoded anywhere in the module.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from mcp_server.observability.errors import ConfigurationError
+
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class AuthzRule:
+    """Single authorization policy rule (parsed from ``MCP_AUTHZ_POLICY``)."""
+
+    def __init__(self, raw: dict[str, object]) -> None:
+        action = raw.get("action")
+        if action not in ("allow", "deny", "confirm"):
+            raise ConfigurationError(f"Invalid authz rule action: {action!r}")
+        self.action: str = action  # type: ignore[assignment]
+        methods = raw.get("methods", [])
+        self.methods: set[str] = {str(m).upper() for m in methods}  # type: ignore[union-attr]
+        self.paths: list[str] = [str(p) for p in raw.get("paths", [])]  # type: ignore[union-attr]
+        self.tags: set[str] = {str(t) for t in raw.get("tags", [])}  # type: ignore[union-attr]
+
+
+class AuthzPolicy:
+    """Declarative authorization policy (Story 6.8).
+
+    ``default_write`` controls non-safe methods unmatched by rules — ``deny``
+    is the secure default. Rules match on HTTP method sets, glob-style path
+    patterns, and operation tags.
+    """
+
+    def __init__(self, raw: dict[str, object]) -> None:
+        default_write = raw.get("default_write", "deny")
+        if default_write not in ("deny", "allow", "confirm"):
+            raise ConfigurationError(
+                f"Invalid authz default_write: {default_write!r}"
+            )
+        self.default_write: str = default_write  # type: ignore[assignment]
+        rules = raw.get("rules", [])
+        if not isinstance(rules, list):
+            raise ConfigurationError("authz 'rules' must be a list")
+        self.rules: list[AuthzRule] = [AuthzRule(r) for r in rules]  # type: ignore[arg-type]
+
+
+class Settings(BaseSettings):
+    """Runtime configuration resolved from ``MCP_*`` environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MCP_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- spec ingestion (Story 6.2) ---
+    spec_source: str = Field(description="File path or http(s) URL of the OpenAPI document")
+    upstream_base_url: str = Field(description="Base URL of the target REST API")
+    spec_fetch_timeout: float = 30.0
+
+    # --- transport selection (Story 6.11) ---
+    transport: Literal["stdio", "http"] = "stdio"
+    http_host: str = "0.0.0.0"  # noqa: S104 - documented default, override in deployment
+    http_port: int = 8090
+    http_path: str = "/mcp"
+
+    # --- upstream HTTP client (Story 6.6) ---
+    request_timeout: float = 30.0
+    connect_timeout: float = 10.0
+    max_connections: int = 100
+    max_concurrent: int = 50
+    retry_attempts: int = 2
+    retry_backoff: float = 0.5
+
+    # --- upstream auth (Story 6.7) ---
+    bearer_passthrough: bool = False
+
+    # --- authorization policy + confirmation token (Story 6.8) ---
+    authz_policy: AuthzPolicy = Field(default_factory=lambda: AuthzPolicy({}))
+    confirmation_token: SecretStr | None = None
+
+    # --- observability (Story 6.9) ---
+    log_json: bool = True
+    log_level: str = "INFO"
+    otel_enabled: bool = False
+
+    @field_validator("authz_policy", mode="before")
+    @classmethod
+    def _parse_authz_policy(cls, value: object) -> object:
+        if isinstance(value, str):
+            try:
+                return AuthzPolicy(json.loads(value))
+            except json.JSONDecodeError as exc:
+                raise ConfigurationError(
+                    "MCP_AUTHZ_POLICY is not valid JSON"
+                ) from exc
+        if isinstance(value, dict):
+            return AuthzPolicy(value)
+        return value
+
+    @property
+    def server_base_url(self) -> str:
+        return self.upstream_base_url.rstrip("/")
+
+
+def is_safe_method(method: str) -> bool:
+    return method.upper() in _SAFE_METHODS

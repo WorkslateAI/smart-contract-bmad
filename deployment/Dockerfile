@@ -1,7 +1,7 @@
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /workspace
 COPY . .
-RUN chmod +x gradlew && ./gradlew --no-daemon :modules:contracts:bootJar
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && ./gradlew --no-daemon :modules:contracts:bootJar
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
