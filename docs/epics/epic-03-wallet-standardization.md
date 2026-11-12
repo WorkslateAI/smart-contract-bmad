@@ -1,4 +1,4 @@
-# Epic: Standardized BPMN Design and Reusable Workflow Generator
+# Epic03: Standardized BPMN Design and Reusable Workflow Generator
 
 ## Epic Goal
 

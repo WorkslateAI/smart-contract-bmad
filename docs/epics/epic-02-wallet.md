@@ -1,4 +1,4 @@
-# EPIC TOK-03: Wallet-Based Token Movement and Compliance-Orchestrated Settlement
+# EPIC02: Wallet-Based Token Movement and Compliance-Orchestrated Settlement
 
 ## 1. Epic Metadata
 

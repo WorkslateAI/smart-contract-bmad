@@ -1,3 +1,5 @@
+# EPIC04: Certificate Management for Secure Microservices Communication
+
 1. Business Goal
    Establish a self-managed Root CA for Workslate.
    Generate and sign server/client certificates.

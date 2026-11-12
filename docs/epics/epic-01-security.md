@@ -1,4 +1,4 @@
-# EPIC SEC-01: Enterprise API Security and Access Control
+# EPIC01: Enterprise API Security and Access Control
 
 ## 1. Epic Overview
 

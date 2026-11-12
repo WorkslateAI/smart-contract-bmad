@@ -111,6 +111,9 @@ services:
       MONGODB_DATABASE: general-contracts
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       APP_MESSAGING_ENABLED: "true"
+      # Overrides the local profile's app.persistence.initialize=false so the
+      # compose stack creates the MongoDB collections the smoke test asserts.
+      APP_PERSISTENCE_INITIALIZE: "true"
       CHAIN_RPC_URL: http://anvil:8545
       CHAIN_ID: 31337
       SIGNER_MODE: local-dev-only

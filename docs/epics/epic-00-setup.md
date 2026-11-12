@@ -1,9 +1,9 @@
-Epic 0 — Project Foundation & Engineering Setup
+# Epic 00 — Project Foundation & Engineering Setup
 
-Epic Goal:
+# Epic Goal:
 Establish a production-ready development foundation including repository structure, Gradle build, Java/Spring Boot application, Solidity project, local blockchain, database, Kafka, configuration management, testing, Docker, CI/CD, and developer documentation.
 
-Epic Definition of Done:
+# Epic Definition of Done:
 
 Project builds successfully from a clean checkout
 Spring Boot service starts locally
@@ -16,7 +16,7 @@ Docker environment can reproduce the local stack
 CI pipeline performs build and tests
 README contains complete setup instructions
 
-EPIC 0 Steps:
+# EPIC 0 Steps:
 
 Project Foundation
 │
