@@ -1,66 +1,58 @@
 # EPIC06: Dynamic MCP Server Generation from OpenAPI Specifications
 
 ## Epic Goal
+Act as a Senior Enterprise Solution Architect and BMAD Product Manager.
 
-Develop a generic, reusable, and intelligent FastMCP-based solution that automatically generates a fully functional Model Context Protocol (MCP) server from any valid OpenAPI 3.x specification.
+Create a BMAD Epic titled:
 
-The solution will eliminate the need for manually defining MCP tools, resources, and API integrations by dynamically interpreting OpenAPI specifications and converting their API operations into corresponding MCP components.
+**Dynamic OpenAPI to MCP Server Generation Using FastMCP**
 
-The generated MCP server will expose existing REST API capabilities through the standardized MCP protocol, enabling AI models and MCP-compatible clients to discover, understand, and interact with existing enterprise APIs seamlessly.
+**Epic Goal:**
 
-## Business Objective
+Build a reusable Python-based integration framework that automatically converts existing OpenAPI 3.x specifications into a fully functional MCP Server using FastMCP.
 
-Provide a standardized API-to-MCP integration framework that accelerates AI adoption across existing REST API ecosystems without requiring modifications to underlying API implementations.
+The framework must dynamically parse REST API definitions, map API operations and schemas into MCP tools, generate validated tool arguments, register tools with FastMCP, and execute underlying REST operations through an asynchronous HTTPX client.
 
-## Key Capabilities
+**Business Outcome:**
+Enable AI agents and MCP-compatible clients to discover and interact with existing enterprise REST APIs without manually implementing individual MCP tools.
 
-1. **OpenAPI Specification Ingestion**
-    - Accept OpenAPI 3.x specifications in JSON and YAML formats.
-    - Support local files and remote specification URLs.
-    - Parse API metadata, paths, HTTP methods, parameters, request bodies, and response schemas.
+**Technical Requirements:**
+1. OpenAPI JSON/YAML ingestion and validation.
+2. OpenAPI endpoint, operation and schema parsing.
+3. `$ref` resolution and reusable schema mapping.
+4. Dynamic REST operation-to-MCP tool generation.
+5. Pydantic-based request and response validation.
+6. FastMCP dynamic tool registration.
+7. Asynchronous HTTPX REST execution.
+8. JWT, OAuth2 and API key authentication.
+9. Secure credential management and authorization.
+10. Standardized exception handling and observability.
+11. MCP Resources and Prompts where applicable.
+12. STDIO and Streamable HTTP transport support.
+13. Docker deployment.
+14. Automated unit and integration testing.
 
-2. **Dynamic MCP Component Generation**
-    - Automatically convert API operations into MCP tools.
-    - Generate meaningful tool names and descriptions using OpenAPI metadata.
-    - Map API parameters, request bodies, and response schemas to MCP-compatible input/output structures.
-    - Support HTTP methods including GET, POST, PUT, PATCH, and DELETE.
+**Architecture Constraints:**
+- Use Python 3.12+ and the current stable FastMCP API.
+- Follow SOLID principles and clean architecture.
+- Keep the MCP server independent of the existing REST backend.
+- Do not modify existing REST API implementations.
+- Avoid hardcoded API definitions and manually implemented endpoint-specific tools.
+- Generate MCP tools dynamically from OpenAPI metadata.
+- Apply explicit authorization controls to sensitive operations.
+- Never automatically execute irreversible financial operations without appropriate authorization and confirmation.
 
-3. **Intelligent API Invocation**
-    - Dynamically execute underlying REST API operations when an MCP tool is invoked.
-    - Handle path parameters, query parameters, headers, and request payloads.
-    - Support configurable authentication mechanisms.
-    - Process API responses and propagate meaningful errors to MCP clients.
+**BMAD Deliverables:**
+1. Epic description and business value.
+2. Functional and non-functional requirements.
+3. Technical architecture.
+4. Epic acceptance criteria.
+5. Dependency analysis.
+6. Implementation stories with priorities.
+7. Definition of Done.
 
-4. **MCP Server Lifecycle Management**
-    - Automatically initialize and expose the generated MCP server.
-    - Support configurable MCP transports.
-    - Enable dynamic registration of tools without manually implementing individual MCP handlers.
+Break the epic into independently deliverable stories with clear user value, implementation details, test scenarios and measurable acceptance criteria.
 
-5. **Security and Reliability**
-    - Securely manage API credentials and authentication configurations.
-    - Validate tool inputs against OpenAPI schemas.
-    - Implement timeout handling, error mapping, and structured logging.
-    - Prevent unauthorized access to sensitive API operations.
+Before generating stories, inspect the existing repository and identify reusable components, technology constraints and architectural conventions.
 
-6. **Extensibility and Reusability**
-    - Support multiple OpenAPI specifications.
-    - Provide a reusable architecture for integrating different REST API ecosystems.
-    - Allow customization of tool naming, filtering, and operation exposure.
-    - Maintain compatibility with future OpenAPI and MCP specification enhancements.
-
-## Expected Outcome
-
-A production-ready FastMCP framework where providing an OpenAPI specification is sufficient to generate an MCP server that exposes the underlying REST API operations as discoverable and executable MCP tools.
-
-**Target Experience:**
-
-OpenAPI Specification → Specification Parser → Dynamic MCP Component Generator → FastMCP Server → AI Model / MCP Client → Existing REST APIs
-
-## Definition of Epic Success
-
-- No manual MCP tool implementation is required for supported OpenAPI operations.
-- MCP clients can dynamically discover generated tools.
-- AI models can invoke existing REST API endpoints through MCP.
-- API contracts, parameter definitions, and request schemas are preserved.
-- Authentication, validation, and error handling work consistently.
-- The framework is reusable across different OpenAPI specifications.
+Do not implement code during epic creation. Produce the epic and story breakdown first.
