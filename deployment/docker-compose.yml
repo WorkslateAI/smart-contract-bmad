@@ -18,9 +18,9 @@ services:
     networks: [smart-contracts]
 
   mongodb:
-    image: mongo:8
+    image: mongo:latest
     ports:
-      - "127.0.0.1:${MONGODB_HOST_PORT:-27017}:27017"
+      - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
@@ -32,7 +32,7 @@ services:
     networks: [smart-contracts]
 
   mongodb-setup:
-    image: mongo:8
+    image: mongo:latest
     depends_on:
       mongodb:
         condition: service_healthy
