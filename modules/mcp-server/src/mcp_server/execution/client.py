@@ -58,6 +58,7 @@ class RestExecutor:
             base_url=settings.server_base_url,
             timeout=timeout,
             limits=limits,
+            verify=settings.upstream_ssl_context(),
             follow_redirects=True,
         )
         self._semaphore = asyncio.Semaphore(settings.max_concurrent)

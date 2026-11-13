@@ -13,7 +13,8 @@ so that secured backend endpoints can be invoked through generated tools.
 - OAuth2 access tokens are cached and refreshed on expiry; concurrent tool calls share the token lifecycle without duplicate token requests.
 - Bearer/token pass-through mode lets the MCP caller's token be forwarded to the upstream API where the deployment supports it; the mode is explicitly configured, never implicit.
 - All strategy selection is derived from the spec and externalized configuration; no credentials are hardcoded or committed.
-- Tests cover: correct credential injection per scheme, token cache and refresh behavior, missing-credential failure, and per-operation security resolution.
+- Upstream transport security is externalized alongside the auth schemes: `MCP_TLS_CA_BUNDLE` pins a custom CA for server verification, `MCP_TLS_CLIENT_CERT`/`MCP_TLS_CLIENT_KEY` (optional `MCP_TLS_CLIENT_KEY_PASSWORD`) present a client identity for mutual TLS, and `MCP_TLS_INSECURE` is an explicit dev-only escape hatch mutually exclusive with a CA bundle. Invalid combinations — key without cert, insecure mode plus a CA bundle, or unreadable/mismatched PEM files — fail fast at startup with a configuration error; the shared executor presents the client certificate on every upstream call when configured.
+- Tests cover: correct credential injection per scheme, token cache and refresh behavior, missing-credential failure, per-operation security resolution, and the TLS matrix (key-without-cert rejection, insecure/CA-bundle conflict, default verification, insecure context, missing client-cert file, SSL context wiring into the executor).
 
 ## Open Decisions
 
@@ -27,3 +28,4 @@ so that secured backend endpoints can be invoked through generated tools.
 
 - Epic — [Dynamic MCP Server Generation from OpenAPI Specifications](../../epics/epic-06-MCPserver.md), Technical Requirement 8
 - Security guidance — [Security baseline](../../security.md), Secret handling and operations
+- mTLS material — [Workslate-PKI](../../../Workslate-PKI/README.md) (`ca/root-ca.crt`, `certificates/client/client.{crt,key}`)

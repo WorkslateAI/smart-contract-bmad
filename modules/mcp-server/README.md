@@ -64,6 +64,10 @@ pip install -e ".[dev]"
 | `MCP_UPSTREAM_BASE_URL` | yes | — | Base URL of the REST backend the tools call |
 | `MCP_TRANSPORT` | no | `stdio` | `stdio` or `http` (streamable HTTP) |
 | `MCP_HTTP_HOST` / `MCP_HTTP_PORT` / `MCP_HTTP_PATH` | no | `0.0.0.0` / `8090` / `/mcp` | HTTP listener binding |
+| `MCP_TLS_CA_BUNDLE` | no | system CAs | PEM CA bundle used to verify the upstream server certificate |
+| `MCP_TLS_CLIENT_CERT` / `MCP_TLS_CLIENT_KEY` | for mTLS | — | Client identity presented to the upstream (PEM; key required when cert is set) |
+| `MCP_TLS_CLIENT_KEY_PASSWORD` | no | — | Passphrase for an encrypted client key |
+| `MCP_TLS_INSECURE` | no | `false` | Dev-only: disable upstream certificate verification (mutually exclusive with `MCP_TLS_CA_BUNDLE`) |
 | `MCP_REQUEST_TIMEOUT` / `MCP_CONNECT_TIMEOUT` | no | `30` / `10` | Upstream request timeouts (seconds) |
 | `MCP_MAX_CONNECTIONS` / `MCP_MAX_CONCURRENT` | no | `100` / `50` | Pool size / in-flight call bound |
 | `MCP_RETRY_ATTEMPTS` / `MCP_RETRY_BACKOFF` | no | `2` / `0.5` | Retries for idempotent methods + backoff base (s) |

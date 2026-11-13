@@ -8,9 +8,10 @@ hardcoded anywhere in the module.
 from __future__ import annotations
 
 import json
+import ssl
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mcp_server.observability.errors import ConfigurationError
@@ -82,6 +83,13 @@ class Settings(BaseSettings):
     retry_attempts: int = 2
     retry_backoff: float = 0.5
 
+    # --- upstream TLS / mTLS ---
+    tls_ca_bundle: str | None = None
+    tls_insecure: bool = False
+    tls_client_cert: str | None = None
+    tls_client_key: str | None = None
+    tls_client_key_password: SecretStr | None = None
+
     # --- upstream auth (Story 6.7) ---
     bearer_passthrough: bool = False
 
@@ -108,9 +116,52 @@ class Settings(BaseSettings):
             return AuthzPolicy(value)
         return value
 
+    @model_validator(mode="after")
+    def _check_tls(self) -> Settings:
+        if self.tls_client_key is not None and self.tls_client_cert is None:
+            raise ConfigurationError(
+                "MCP_TLS_CLIENT_KEY requires MCP_TLS_CLIENT_CERT"
+            )
+        if self.tls_insecure and self.tls_ca_bundle:
+            raise ConfigurationError(
+                "MCP_TLS_INSECURE and MCP_TLS_CA_BUNDLE are mutually exclusive"
+            )
+        return self
+
     @property
     def server_base_url(self) -> str:
         return self.upstream_base_url.rstrip("/")
+
+    def upstream_ssl_context(self) -> ssl.SSLContext:
+        """Client-side TLS context for upstream calls (mTLS, custom CA, or insecure dev)."""
+        if self.tls_insecure:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+        else:
+            try:
+                context = ssl.create_default_context(cafile=self.tls_ca_bundle)
+            except (OSError, ssl.SSLError) as exc:
+                raise ConfigurationError(
+                    "Invalid MCP_TLS_CA_BUNDLE file."
+                ) from exc
+        if self.tls_client_cert:
+            password = (
+                self.tls_client_key_password.get_secret_value()
+                if self.tls_client_key_password
+                else None
+            )
+            try:
+                context.load_cert_chain(
+                    self.tls_client_cert,
+                    keyfile=self.tls_client_key,
+                    password=password,
+                )
+            except (OSError, ssl.SSLError) as exc:
+                raise ConfigurationError(
+                    "Invalid upstream TLS client certificate/key material."
+                ) from exc
+        return context
 
 
 def is_safe_method(method: str) -> bool:

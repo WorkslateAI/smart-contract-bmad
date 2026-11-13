@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ssl
+
 import httpx
 import pytest
 import respx
@@ -10,6 +12,7 @@ from mcp_server.config.settings import Settings
 from mcp_server.execution.client import RestExecutor
 from mcp_server.execution.request import PreparedRequest, build_request
 from mcp_server.observability.errors import (
+    ConfigurationError,
     UpstreamHttpError,
     UpstreamTransportError,
 )
@@ -126,3 +129,87 @@ async def test_form_body_encoded():
         op, {"a": "1"}, {"a": "a"}, {"a": "body"}
     )
     assert request.form_body == {"a": "1"}
+
+
+# --- upstream TLS / mTLS (Story 6.7 gap) ---
+
+
+def test_tls_key_without_cert_rejected():
+    with pytest.raises(ConfigurationError, match="TLS_CLIENT_CERT"):
+        Settings.model_validate(
+            {
+                "spec_source": "x",
+                "upstream_base_url": "https://api.test",
+                "tls_client_cert": None,
+                "tls_client_key": "client-key.pem",
+            }
+        )
+
+
+def test_tls_insecure_conflicts_with_ca_bundle():
+    with pytest.raises(ConfigurationError, match="TLS_INSECURE"):
+        Settings.model_validate(
+            {
+                "spec_source": "x",
+                "upstream_base_url": "https://api.test",
+                "tls_insecure": True,
+                "tls_ca_bundle": "ca.pem",
+            }
+        )
+
+
+def test_default_context_verifies():
+    ctx = _settings().upstream_ssl_context()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+    assert ctx.check_hostname is True
+
+
+def test_insecure_context_disables_verification():
+    settings = Settings.model_validate(
+        {
+            "spec_source": "x",
+            "upstream_base_url": "https://api.test",
+            "tls_insecure": True,
+            "tls_ca_bundle": None,
+        }
+    )
+    ctx = settings.upstream_ssl_context()
+    assert ctx.verify_mode == ssl.CERT_NONE
+    assert ctx.check_hostname is False
+
+
+def test_missing_client_cert_file_fails_fast(tmp_path):
+    settings = Settings.model_validate(
+        {
+            "spec_source": "x",
+            "upstream_base_url": "https://api.test",
+            "tls_client_cert": str(tmp_path / "absent.pem"),
+            "tls_client_key": None,
+        }
+    )
+    with pytest.raises(ConfigurationError, match="client certificate"):
+        settings.upstream_ssl_context()
+
+
+@pytest.mark.asyncio
+async def test_executor_wires_ssl_context(monkeypatch):
+    captured: dict = {}
+    real_client = httpx.AsyncClient
+
+    def spy(**kwargs):
+        captured.update(kwargs)
+        return real_client(**kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", spy)
+    settings = Settings.model_validate(
+        {
+            "spec_source": "x",
+            "upstream_base_url": "https://api.test",
+            "tls_insecure": True,
+            "tls_ca_bundle": None,
+        }
+    )
+    executor = RestExecutor(settings)
+    assert isinstance(captured["verify"], ssl.SSLContext)
+    assert captured["verify"].verify_mode == ssl.CERT_NONE
+    await executor.aclose()
