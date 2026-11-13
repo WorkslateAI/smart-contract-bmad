@@ -2,7 +2,7 @@
 
 ## Deployment contract
 
-The production application terminates TLS itself on port `8443`; no ingress, TLS proxy, or forwarded-certificate trust is configured in this repository. Clients validate the application server certificate. Configure a secret-mounted PKCS#12 server keystore and client truststore at `/run/secrets/server-keystore.p12` and `/run/secrets/client-truststore.p12`, or override the paths. Never bake either store or its password into the image.
+The production application terminates TLS itself on port `443`; no ingress, TLS proxy, or forwarded-certificate trust is configured in this repository. Clients validate the application server certificate. Configure a secret-mounted PKCS#12 server keystore and client truststore at `/run/secrets/server-keystore.p12` and `/run/secrets/client-truststore.p12`, or override the paths. Never bake either store or its password into the image.
 
 Provide these runtime settings from the deployment secret/configuration service:
 

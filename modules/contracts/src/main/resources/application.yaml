@@ -116,7 +116,7 @@ spring:
         spring.json.trusted.packages: ai.generalcontracts.startup.messaging
 
 server:
-  port: ${SERVER_PORT:8443}
+  port: ${SERVER_PORT:443}
   shutdown: graceful
   ssl:
     # HTTPS is opt-in per environment: the local and prod profiles enable it.

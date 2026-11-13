@@ -486,7 +486,7 @@ TOKEN=$(curl -s http://localhost:7090/realms/workslate/protocol/openid-connect/t
   -d client_id=workslate-api \
   -d client_secret=<client-secret> | jq -r .access_token)
 
-curl -s https://localhost:8443/api/user/profile \
+curl -s https://localhost:443/api/user/profile \
   --cert client.pem --key client-key.pem --cacert ca.pem \
   -H "Authorization: Bearer $TOKEN"
 ```
@@ -517,11 +517,11 @@ With Keycloak on `http://localhost:7090` (realm `workslate`, client `workslate-a
 
 ```bash
 # 1. Public routes — no credentials
-curl -i http://127.0.0.1:8443/actuator/health        # expect: 200
-curl -i http://127.0.0.1:8443/v3/api-docs            # expect: 200
+curl -i http://127.0.0.1:443/actuator/health        # expect: 200
+curl -i http://127.0.0.1:443/v3/api-docs            # expect: 200
 
 # 2. Missing token — expect 401 {"error":"unauthorized"} + WWW-Authenticate: Bearer realm="workslate"
-curl -i https://127.0.0.1:8443/api/user/profile --cacert ca.pem
+curl -i https://127.0.0.1:443/api/user/profile --cacert ca.pem
 
 # 3. Token with the `user` role
 TOKEN=$(curl -s http://localhost:7090/realms/workslate/protocol/openid-connect/token \
@@ -529,22 +529,22 @@ TOKEN=$(curl -s http://localhost:7090/realms/workslate/protocol/openid-connect/t
   -d client_secret=<client-secret> -d username=<test-user> -d password=<test-password> \
   | jq -r .access_token)
 
-curl -i https://127.0.0.1:8443/api/user/profile \
+curl -i https://127.0.0.1:443/api/user/profile \
   --cert client.pem --key client-key.pem --cacert ca.pem \
   -H "Authorization: Bearer $TOKEN"                  # expect: 200 {"subject":...}
 
-curl -i https://127.0.0.1:8443/api/admin/status \
+curl -i https://127.0.0.1:443/api/admin/status \
   --cert client.pem --key client-key.pem --cacert ca.pem \
   -H "Authorization: Bearer $TOKEN"                  # expect: 403 {"error":"forbidden"}
 
 # 4. Same request without the client certificate — expect 403 (mTLS gate)
-curl -i https://127.0.0.1:8443/api/user/profile --cacert ca.pem \
+curl -i https://127.0.0.1:443/api/user/profile --cacert ca.pem \
   -H "Authorization: Bearer $TOKEN"
 
 # 5. Token with the `admin` client role (resource_access.workslate-api.roles) — /api/admin/** returns 200
 
 # 6. Scope-based routes still enforced alongside roles: a token with scope CHAIN_STATUS_READ
-curl -i https://127.0.0.1:8443/api/chain/status \
+curl -i https://127.0.0.1:443/api/chain/status \
   --cert client.pem --key client-key.pem --cacert ca.pem \
   -H "Authorization: Bearer $TOKEN"                  # expect: 403 unless scope present
 ```
@@ -601,10 +601,10 @@ after 72 hours. The `prod` profile never mints or accepts these tokens.
 
    ```bash
    TOKEN=<pasted-token>
-   curl -i https://127.0.0.1:8443/api/user/profile \
+   curl -i https://127.0.0.1:443/api/user/profile \
      --cert client.pem --key client-key.pem --cacert ca.pem \
      -H "Authorization: Bearer $TOKEN"        # expect: 200
-   curl -i https://127.0.0.1:8443/api/admin/status \
+   curl -i https://127.0.0.1:443/api/admin/status \
      --cert client.pem --key client-key.pem --cacert ca.pem \
      -H "Authorization: Bearer $TOKEN"        # expect: 200 — token also carries ROLE_ADMIN
    ```
@@ -630,7 +630,7 @@ authenticates callers itself with HTTP Basic — the secret never travels in
 the request body:
 
 ```bash
-curl -i https://127.0.0.1:8443/api/auth/getAccessToken \
+curl -i https://127.0.0.1:443/api/auth/getAccessToken \
   -u application-client:<client-secret> \
   -H "Content-Type: application/json" \
   -d '{"clientId":"application-client","grantType":"client_credentials"}'
@@ -710,7 +710,7 @@ The default stack contains the application, replica-set MongoDB, Kafka, Kafka UI
 MongoDB runs as a single-node `rs0` replica set. On application startup, the versioned Mongo initializer creates the `processed_events`, `outbox`, and `projection_checkpoints` infrastructure collections, the initial `transaction`, `blockchain_transaction`, `wallet`, `asset`, `token`, and `audit_event` collections, and required indexes. Initialization is idempotent and fails startup with a sanitized error if the database is unavailable.
 
 ```bash
-curl -fsS -u local-dev:local-dev-only http://localhost:8443/actuator/health
+curl -fsS -u local-dev:local-dev-only http://localhost:443/actuator/health
 docker compose -f deployment/docker-compose.yml exec mongodb mongosh --quiet \
   "mongodb://mongodb:27017/general-contracts?replicaSet=rs0" \
   --eval 'db.getCollectionNames()'
@@ -733,7 +733,7 @@ Anvil listens on `http://localhost:8545`, uses chain ID `31337`, pre-funds devel
 curl -s -X POST http://localhost:8545 \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}'
-curl -fsS -u local-dev:local-dev-only http://localhost:8443/api/chain/status
+curl -fsS -u local-dev:local-dev-only http://localhost:443/api/chain/status
 ```
 
 Anvil keys and balances are public test fixtures. Never use them for real funds.
@@ -904,9 +904,9 @@ Use GitHub Flow with `master` as the integration branch:
 ## FINAL URLS
 CAMUNDA_GRPC_ADDRESS: http://localhost:26500
 CAMUNDA_REST_ADDRESS: http://localhost:8080
-OpenAPI JSON: http://localhost:8443/v3/api-docs
-OpenAPI YAML: http://localhost:8443/v3/api-docs.yaml
-Swagger UI: http://localhost:8443/swagger-ui.html
+OpenAPI JSON: http://localhost:443/v3/api-docs
+OpenAPI YAML: http://localhost:443/v3/api-docs.yaml
+Swagger UI: http://localhost:443/swagger-ui.html
 ## API Gateway (`modules/api-gateway`)
 
 A contract-first gateway surface that is the **only public entry point**:
@@ -962,9 +962,9 @@ it with `-Dopenapi.baseline.update=true`.
 Then call the gateway surface:
 
 ```bash
-curl -k https://localhost:8443/api/orders
-curl -k -H "Authorization: Bearer <jwt>" https://localhost:8443/api/transfers/<instructionId>
-curl -k https://localhost:8443/api/chain/status
+curl -k https://localhost:443/api/orders
+curl -k -H "Authorization: Bearer <jwt>" https://localhost:443/api/transfers/<instructionId>
+curl -k https://localhost:443/api/chain/status
 ```
 
 ### Toggles

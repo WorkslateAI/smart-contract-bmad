@@ -28,7 +28,7 @@
 # Store passwords come from the same env vars as generate-keystores.sh:
 #   SERVER_KEYSTORE_PASSWORD, CLIENT_TRUSTSTORE_PASSWORD
 #
-# Env knobs: MTLS_E2E_PORT (default 18443), MTLS_MONGO_PORT (27018),
+# Env knobs: MTLS_E2E_PORT (default 1443), MTLS_MONGO_PORT (27018),
 #            MTLS_APP_TIMEOUT (180s).
 
 cd "$(dirname "$0")/.."
@@ -40,7 +40,7 @@ require_cmd curl
 require_cmd openssl
 command -v cygpath >/dev/null 2>&1 || true  # Git Bash only; absent on Linux
 
-APP_PORT="${MTLS_E2E_PORT:-18443}"
+APP_PORT="${MTLS_E2E_PORT:-1443}"
 MONGO_PORT="${MTLS_MONGO_PORT:-27018}"
 APP_TIMEOUT="${MTLS_APP_TIMEOUT:-180}"
 MONGO_NAME="workslate-mtls-mongo-$$"

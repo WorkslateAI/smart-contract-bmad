@@ -54,7 +54,7 @@ keycloak:
 
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
-  port: ${SERVER_PORT:8443}
+  port: ${SERVER_PORT:443}
   shutdown: graceful
   ssl:
     # HTTPS is opt-in per environment: the local and prod profiles enable it.

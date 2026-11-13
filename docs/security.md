@@ -29,7 +29,7 @@ Asset operations must use `AssetEntitlementGuard` before reading or changing a r
 
 ## TLS and mTLS deployment boundary
 
-In production TLS terminates in the Spring Boot embedded server on the configured application port (`8443` by default); this repository does not define an ingress or proxy. Every protected client connects directly to that HTTPS listener. If a future deployment adds a proxy, it must re-establish TLS to the application, and the proxy must not replace the TLS connector's certificate identity with forwarded headers.
+In production TLS terminates in the Spring Boot embedded server on the configured application port (`443` by default); this repository does not define an ingress or proxy. Every protected client connects directly to that HTTPS listener. If a future deployment adds a proxy, it must re-establish TLS to the application, and the proxy must not replace the TLS connector's certificate identity with forwarded headers.
 
 The `prod` profile loads a PKCS#12 server keystore and client truststore from externally mounted files. The default mount paths are `/run/secrets/server-keystore.p12` and `/run/secrets/client-truststore.p12`; passwords and path overrides are supplied through secret-backed environment variables:
 

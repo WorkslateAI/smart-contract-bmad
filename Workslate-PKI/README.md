@@ -158,28 +158,28 @@ material in the HTTP client (e.g. Java `SSLContext`/`WebClient`
 
 ## Handshake testing
 
-With the service running TLS on `127.0.0.1:8443`:
+With the service running TLS on `127.0.0.1:443`:
 
 ```bash
 # 1. Valid client certificate — handshake completes, HTTP layer reached
-openssl s_client -connect 127.0.0.1:8443 \
+openssl s_client -connect 127.0.0.1:443 \
   -cert certificates/client/client.crt -key certificates/client/client.key \
   -CAfile ca/root-ca.crt -verify_return_error </dev/null
 curl --cacert ca/root-ca.crt \
   --cert certificates/client/client.crt --key certificates/client/client.key \
-  https://127.0.0.1:8443/actuator/health
+  https://127.0.0.1:443/actuator/health
 
 # 2. Missing client certificate — TLS succeeds under `want`, protected
 #    routes deny access (401 without JWT / 403 after authentication);
 #    health probes stay public by design.
-curl --cacert ca/root-ca.crt https://127.0.0.1:8443/actuator/health     # 200
-curl --cacert ca/root-ca.crt https://127.0.0.1:8443/api/chain/status    # 401/403
+curl --cacert ca/root-ca.crt https://127.0.0.1:443/actuator/health     # 200
+curl --cacert ca/root-ca.crt https://127.0.0.1:443/api/chain/status    # 401/403
 
 # 3. Certificate from an unrelated CA — TLS handshake itself fails
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -subj "/O=Untrusted/CN=foreign" -keyout /tmp/f.key -out /tmp/f.crt
 curl --cacert ca/root-ca.crt --cert /tmp/f.crt --key /tmp/f.key \
-  https://127.0.0.1:8443/actuator/health    # SSL certificate problem / handshake failure
+  https://127.0.0.1:443/actuator/health    # SSL certificate problem / handshake failure
 ```
 
 > **TLS 1.3 caveat:** Tomcat/JSSE cannot perform TLS 1.3 post-handshake
