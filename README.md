@@ -804,7 +804,7 @@ CI builds and scans a container image archive but does not deploy it to a produc
 | API | Input validation at the REST controller | Spring MVC test |
 | End-to-end smoke | Compose app, Mongo, Kafka, Anvil health and Kafka event consumption | Docker Compose |
 
-The workflow and reorg/chaos rows describe future test coverage; this foundation does not claim those business-flow tests exist yet.
+Workflow execution is covered by `TransferLifecycleCamundaProcessTest` (`.\gradlew.bat :modules:process-workers:camundaProcessTest`) against a Camunda 8 instance at `localhost:8080`/`26500`. The reorg/chaos row describes future test coverage; this foundation does not claim those business-flow tests exist yet.
 
 ---
 
