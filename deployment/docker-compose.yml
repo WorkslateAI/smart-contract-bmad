@@ -18,7 +18,7 @@ services:
     networks: [smart-contracts]
 
   mongodb:
-    image: mongo:7.0.17
+    image: mongo:8
     ports:
       - "127.0.0.1:${MONGODB_HOST_PORT:-27017}:27017"
     volumes:
@@ -32,13 +32,14 @@ services:
     networks: [smart-contracts]
 
   mongodb-setup:
-    image: mongo:7.0.17
+    image: mongo:8
     depends_on:
       mongodb:
         condition: service_healthy
     volumes:
       - ./init-replica-set.sh:/init-replica-set.sh:ro
-    entrypoint: ["/bin/bash", "/init-replica-set.sh"]
+    # Strip \r so Windows (autocrlf) checkouts cannot break bash on CRLF endings.
+    entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /init-replica-set.sh | /bin/bash"]
     restart: "no"
     networks: [smart-contracts]
 
