@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import sys
 
+from dotenv import load_dotenv
+
 from mcp_server.config.settings import Settings
 from mcp_server.observability.errors import McpServerError
 from mcp_server.observability.logging import configure_logging
@@ -18,6 +20,9 @@ from mcp_server.transport.runner import run
 
 
 async def _amain() -> int:
+    # .env supplies values exactly like exported env vars (real env wins) so
+    # MCP_CRED_* credentials resolved via os.environ see file-supplied values.
+    load_dotenv(".env")
     settings = Settings()  # type: ignore[call-arg] - populated from env
     configure_logging(json_output=settings.log_json, level=settings.log_level)
     built = await build_server(settings)

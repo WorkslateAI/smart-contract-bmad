@@ -71,6 +71,22 @@ class BearerAuth:
         return request
 
 
+class VerbatimAuth:
+    """Injects the configured Authorization value unchanged.
+
+    Used for HTTP basic: the credential env var carries the full header
+    payload (``Basic <base64(client:secret)>``), which must not be wrapped
+    in a ``Bearer`` prefix.
+    """
+
+    def __init__(self, value: SecretStr) -> None:
+        self._value = value
+
+    def apply(self, request: dict[str, Any]) -> dict[str, Any]:
+        request["headers"]["Authorization"] = self._value.get_secret_value()
+        return request
+
+
 class OAuth2ClientCredentials:
     """Client-credentials flow with token caching and single-flight refresh.
 
@@ -198,7 +214,7 @@ class AuthRegistry:
             token = require_secret(
                 env_key_for_scheme(prefix, "TOKEN"), context=f"basic scheme {prefix!r}"
             )
-            return BearerAuth(token)  # caller configures "Basic ..." verbatim
+            return VerbatimAuth(token)  # caller configures "Basic ..." verbatim
 
         if scheme.type == "oauth2":
             provider = self._oauth2_providers.get(scheme.name)
