@@ -53,6 +53,23 @@ def test_bearer_token_injection(monkeypatch):
     assert request["headers"]["Authorization"] == "Bearer tok123"
 
 
+def test_bearer_prefixed_token_used_verbatim(monkeypatch):
+    # Env var carries the full header payload — must not be double-prefixed.
+    monkeypatch.setenv(env_key_for_scheme("auth", "TOKEN"), "Bearer jwt.abc.def")
+    api = _api_with(
+        {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
+    )
+    registry = AuthRegistry(api)
+    op = Operation(
+        name="op", method="GET", path="/x",
+        security=(SecurityRequirement(schemes={"auth": []}),),
+    )
+    request = {"headers": {}, "params": [], "cookies": {}}
+    for s in registry.strategies_for(op):
+        s.apply(request)
+    assert request["headers"]["Authorization"] == "Bearer jwt.abc.def"
+
+
 def test_missing_credential_fails_fast(monkeypatch):
     monkeypatch.delenv(env_key_for_scheme("apiKey", "API_KEY"), raising=False)
     monkeypatch.delenv(env_key_for_scheme("apiKey", "API_KEY_FILE"), raising=False)

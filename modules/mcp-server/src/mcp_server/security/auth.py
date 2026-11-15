@@ -59,15 +59,21 @@ class ApiKeyAuth:
 
 
 class BearerAuth:
-    """Injects ``Authorization: Bearer <token>`` from config or passthrough."""
+    """Injects ``Authorization: Bearer <token>`` from config or passthrough.
+
+    The credential env var may carry either a bare token or the full header
+    payload (``Bearer <token>``). An already scheme-prefixed value is used
+    verbatim — it must not be wrapped in a second ``Bearer`` prefix.
+    """
 
     def __init__(self, token: SecretStr) -> None:
         self._token = token
 
     def apply(self, request: dict[str, Any]) -> dict[str, Any]:
-        request["headers"]["Authorization"] = (
-            f"Bearer {self._token.get_secret_value()}"
-        )
+        value = self._token.get_secret_value()
+        if not value.lower().startswith("bearer "):
+            value = f"Bearer {value}"
+        request["headers"]["Authorization"] = value
         return request
 
 
