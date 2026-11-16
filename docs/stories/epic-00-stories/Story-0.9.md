@@ -5,7 +5,7 @@ I want an independently buildable Solidity project,
 so that contracts can be developed and tested separately from the Java application.
 
 Structure
-smart-contracts/
+smart-contract/
 
 ├── src/
 │   ├── Token.sol

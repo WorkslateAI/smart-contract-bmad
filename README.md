@@ -36,7 +36,7 @@
 4. [End-to-End Flow](#4-end-to-end-flow)
 5. [Technology Stack](#5-technology-stack)
 6. [Architecture](#6-architecture)
-7. [Smart Contracts](#7-smart-contracts)
+7. [Smart Contracts](#7-smart-contract)
 8. [BPMN Process & Workers](#8-bpmn-process--workers)
 9. [Kafka Topics & Contracts](#9-kafka-topics--contracts)
 10. [Project Structure](#10-project-structure)

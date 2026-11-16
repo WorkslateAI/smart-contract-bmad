@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compose=(docker compose -p "smart-contracts-e2e-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yml)
+compose=(docker compose -p "smart-contract-e2e-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yml)
 export APP_HOST_PORT="${APP_HOST_PORT:-2443}"
 export MONGODB_HOST_PORT="${MONGODB_HOST_PORT:-28017}"
 export KAFKA_HOST_PORT="${KAFKA_HOST_PORT:-29092}"

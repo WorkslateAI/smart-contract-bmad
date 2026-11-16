@@ -1,4 +1,4 @@
-rootProject.name = 'smart-contracts-startup'
+rootProject.name = 'smart-contract-startup'
 include 'modules:contracts'
 findProject(':modules:contracts')?.name = 'contracts'
 include 'modules:common-domain'
