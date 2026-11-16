@@ -127,7 +127,7 @@ The local Compose Kafka broker runs as a single-node KRaft cluster; the applicat
 ## 4. Repository and Gradle Structure (BMAD `source-tree.md` shard)
 
 ```
-smart-contracts-bmad/
+smart-contract-bmad/
 ├── build-logic/                       # convention plugins
 │   └── src/main/kotlin/
 │       ├── java-conventions.gradle.kts

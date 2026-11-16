@@ -2,7 +2,7 @@
 ## 4. Repository and Gradle Structure (BMAD `source-tree.md` shard)
 
 ```
-smart-contracts-bmad/
+smart-contract-bmad/
 ├── build-logic/                       # convention plugins
 │   └── src/main/kotlin/
 │       ├── java-conventions.gradle.kts

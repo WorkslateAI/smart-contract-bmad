@@ -370,7 +370,7 @@ contracts/src/*.sol ──forge build──▶ out/*.json (ABI + bytecode)
 
 ## 10. Project Structure
 ```
-smart-contracts-bmad/
+smart-contract-bmad/
 ├── build-logic/                       # convention plugins
 │   └── src/main/kotlin/
 │       ├── java-conventions.gradle.kts
