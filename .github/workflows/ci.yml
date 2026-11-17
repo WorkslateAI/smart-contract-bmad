@@ -103,6 +103,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
       - name: Upload application image
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: smart-contract-app-image
