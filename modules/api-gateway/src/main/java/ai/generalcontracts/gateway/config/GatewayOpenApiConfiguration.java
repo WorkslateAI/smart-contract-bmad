@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * OpenAPI document for the gateway surface. Path scoping to /api/** is set
  * via springdoc.paths-to-match in application.yaml; the contract interfaces
- * carry the operation/tag/schema/response annotations. The bearerAuth scheme
+ * carry the operation/tag/schema/response annotations. The Bearer scheme
  * declared here matches the @SecurityRequirement on each contract interface.
  */
 @Configuration
@@ -27,7 +27,7 @@ public class GatewayOpenApiConfiguration {
                 .description("Contract-first gateway surface for orders, transfers, and chain status"))
             .servers(List.of(new Server().url("/").description("Default server")))
             .components(new Components()
-                .addSecuritySchemes("bearerAuth", new SecurityScheme()
+                .addSecuritySchemes("Bearer", new SecurityScheme()
                     .type(SecurityScheme.Type.HTTP)
                     .scheme("bearer")
                     .bearerFormat("JWT"))

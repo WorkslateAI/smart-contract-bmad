@@ -18,7 +18,7 @@ import org.springframework.web.service.annotation.HttpExchange;
  * only public entry point.
  */
 @Tag(name = "Chain Status", description = "Blockchain status and information endpoints")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "Bearer")
 @HttpExchange("/api/chain")
 public interface ChainStatusApi {
 

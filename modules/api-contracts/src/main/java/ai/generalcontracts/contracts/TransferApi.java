@@ -31,7 +31,7 @@ import org.springframework.web.service.annotation.PostExchange;
  * when disabled the facade is absent and requests fall through to 403/404.
  */
 @Tag(name = "Transfers", description = "Asset transfer and workflow management endpoints")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "Bearer")
 @HttpExchange("/api/transfers")
 public interface TransferApi {
 

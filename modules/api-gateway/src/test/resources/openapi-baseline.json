@@ -102,7 +102,7 @@
           }
         },
         "security" : [ {
-          "bearerAuth" : [ ]
+          "Bearer" : [ ]
         } ]
       }
     },
@@ -148,7 +148,7 @@
           }
         },
         "security" : [ {
-          "bearerAuth" : [ ]
+          "Bearer" : [ ]
         } ]
       },
       "post" : {
@@ -209,7 +209,7 @@
           }
         },
         "security" : [ {
-          "bearerAuth" : [ ]
+          "Bearer" : [ ]
         } ]
       }
     },
@@ -323,7 +323,7 @@
           }
         },
         "security" : [ {
-          "bearerAuth" : [ ]
+          "Bearer" : [ ]
         } ]
       }
     },
@@ -376,7 +376,7 @@
           }
         },
         "security" : [ {
-          "bearerAuth" : [ ]
+          "Bearer" : [ ]
         } ]
       }
     }
@@ -572,7 +572,7 @@
       }
     },
     "securitySchemes" : {
-      "bearerAuth" : {
+      "Bearer" : {
         "type" : "http",
         "scheme" : "bearer",
         "bearerFormat" : "JWT"

@@ -58,7 +58,7 @@ are infrastructure, not contract routes; their security rules are unchanged.
 
 ```
 modules/api-contracts/            (source of truth; spring-web + validation + swagger annotations only)
-  contracts/TransferApi.java      +@ApiResponses(ProblemDetail), @SecurityRequirement(bearerAuth)
+  contracts/TransferApi.java      +@ApiResponses(ProblemDetail), @SecurityRequirement(Bearer)
   contracts/OrderApi.java         +@ApiResponses, @SecurityRequirement
   contracts/ChainStatusApi.java   +@ApiResponses, @SecurityRequirement
   contracts/dto/*.java            unchanged — @Schema + Bean Validation
@@ -69,7 +69,7 @@ modules/api-gateway/
   filter/{RequestLoggingFilter,RateLimitFilter}.java      unchanged
   config/FilterConfiguration.java                         correlation+logging global; rate limit /api/*
   config/GatewayApiConfiguration.java                     javadoc only
-  config/GatewayOpenApiConfiguration.java                 +bearerAuth security scheme
+  config/GatewayOpenApiConfiguration.java                 +Bearer security scheme
   error/GatewayExceptionHandler.java                      +IllegalArgumentException -> 400 invalid_transfer
   test/...GatewayIntegrationTest.java                     paths /api/*, +404 +400 tests
   test/...ContractParityTest.java                         facade path == contract base path

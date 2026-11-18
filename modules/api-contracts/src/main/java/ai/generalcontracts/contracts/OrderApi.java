@@ -21,7 +21,7 @@ import org.springframework.web.service.annotation.PostExchange;
  * only public entry point.
  */
 @Tag(name = "Orders", description = "Order management endpoints")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "Bearer")
 @HttpExchange("/api/orders")
 public interface OrderApi {
 

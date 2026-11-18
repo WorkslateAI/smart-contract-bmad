@@ -63,7 +63,7 @@ class ApiKeyAuth:
         return request
 
 
-class BearerAuth:
+class Bearer:
     """Injects ``Authorization: Bearer <token>`` from config or passthrough.
 
     The credential env var may carry either a bare token or the full header
@@ -252,7 +252,7 @@ class AuthRegistry:
                 # credential source; the env var is an optional fallback only.
                 return BearerPassthroughAuth(prefix, resolve_secret(env_key))
             token = require_secret(env_key, context=f"bearer scheme {prefix!r}")
-            return BearerAuth(token)
+            return Bearer(token)
 
         if scheme.type == "http" and scheme.http_scheme.lower() == "basic":
             # Basic auth: reuse the token env var as a pre-encoded credential.
