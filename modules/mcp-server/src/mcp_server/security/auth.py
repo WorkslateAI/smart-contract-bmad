@@ -19,11 +19,16 @@ import time
 from typing import Any, Protocol
 
 import httpx
+from fastmcp.server.dependencies import get_http_headers
 from pydantic import SecretStr
 
 from mcp_server.observability.errors import UpstreamAuthError
 from mcp_server.parsing.model import Operation, ParsedApi, SecuritySchemeInfo
-from mcp_server.security.credentials import env_key_for_scheme, require_secret
+from mcp_server.security.credentials import (
+    env_key_for_scheme,
+    require_secret,
+    resolve_secret,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +76,37 @@ class BearerAuth:
 
     def apply(self, request: dict[str, Any]) -> dict[str, Any]:
         value = self._token.get_secret_value()
+        if not value.lower().startswith("bearer "):
+            value = f"Bearer {value}"
+        request["headers"]["Authorization"] = value
+        return request
+
+
+class BearerPassthroughAuth:
+    """Forwards the inbound request's ``Authorization`` header upstream.
+
+    Enabled via ``MCP_BEARER_PASSTHROUGH``: the bearer token the MCP client
+    presented on the incoming HTTP request is replayed on the upstream call,
+    so each caller's own credential — not a shared static token — reaches the
+    API. The env credential serves only as an optional fallback for contexts
+    with no inbound header (stdio transport, local development).
+    """
+
+    def __init__(self, scheme_name: str, fallback: SecretStr | None = None) -> None:
+        self._scheme_name = scheme_name
+        self._fallback = fallback
+
+    def apply(self, request: dict[str, Any]) -> dict[str, Any]:
+        # get_http_headers() returns lowercased names and {} outside an
+        # active HTTP request (e.g. stdio transport).
+        value = get_http_headers().get("authorization")
+        if not value and self._fallback is not None:
+            value = self._fallback.get_secret_value()
+        if not value:
+            raise UpstreamAuthError(
+                f"Missing bearer token for {self._scheme_name!r}: the MCP client "
+                "must send an Authorization header."
+            )
         if not value.lower().startswith("bearer "):
             value = f"Bearer {value}"
         request["headers"]["Authorization"] = value
@@ -210,9 +246,12 @@ class AuthRegistry:
             return ApiKeyAuth(scheme.api_key_name, location, value)
 
         if scheme.type == "http" and scheme.http_scheme.lower() == "bearer":
-            token = require_secret(
-                env_key_for_scheme(prefix, "TOKEN"), context=f"bearer scheme {prefix!r}"
-            )
+            env_key = env_key_for_scheme(prefix, "TOKEN")
+            if self._bearer_passthrough:
+                # Dynamic passthrough: the caller's Authorization header is the
+                # credential source; the env var is an optional fallback only.
+                return BearerPassthroughAuth(prefix, resolve_secret(env_key))
+            token = require_secret(env_key, context=f"bearer scheme {prefix!r}")
             return BearerAuth(token)
 
         if scheme.type == "http" and scheme.http_scheme.lower() == "basic":

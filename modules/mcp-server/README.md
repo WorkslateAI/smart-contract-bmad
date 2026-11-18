@@ -75,7 +75,7 @@ pip install -e ".[dev]"
 | `MCP_OTEL_ENABLED` | no | `false` | Reserved OpenTelemetry hook (disabled by default) |
 | `MCP_CONFIRMATION_TOKEN` | for sensitive ops | — | Token callers must pass as `confirmation_token` to run confirm-gated ops |
 | `MCP_AUTHZ_POLICY` | no | `{"default_write": "deny", "rules": []}` | JSON authorization policy document |
-| `MCP_BEARER_PASSTHROUGH` | no | `false` | Forward the configured bearer token verbatim to upstream |
+| `MCP_BEARER_PASSTHROUGH` | no | `false` | Forward the inbound request's `Authorization` header to upstream (`MCP_CRED_<SCHEME>_TOKEN` becomes an optional fallback) |
 
 ### Upstream credentials
 
@@ -83,7 +83,9 @@ Credentials resolve only from environment variables or mounted secret files —
 never from the spec or code. For each `securityScheme` named `<SCHEME>`:
 
 - `apiKey` → `MCP_CRED_<SCHEME>_API_KEY` (or `MCP_CRED_<SCHEME>_API_KEY_FILE`)
-- `http` bearer → `MCP_CRED_<SCHEME>_TOKEN` (or `..._FILE`)
+- `http` bearer → `MCP_CRED_<SCHEME>_TOKEN` (or `..._FILE`); when
+  `MCP_BEARER_PASSTHROUGH=true` the inbound request's `Authorization` header is
+  used instead and the env var is an optional fallback
 - `oauth2` (client credentials) → `MCP_CRED_<SCHEME>_CLIENT_ID`,
   `MCP_CRED_<SCHEME>_CLIENT_SECRET` (or `..._FILE`),
   `MCP_CRED_<SCHEME>_TOKEN_URL` (optional override of the spec's token URL)

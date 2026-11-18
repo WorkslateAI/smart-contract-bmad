@@ -70,6 +70,67 @@ def test_bearer_prefixed_token_used_verbatim(monkeypatch):
     assert request["headers"]["Authorization"] == "Bearer jwt.abc.def"
 
 
+def test_bearer_passthrough_uses_inbound_header(monkeypatch):
+    # Inbound client Authorization header wins over the env credential.
+    monkeypatch.setenv(env_key_for_scheme("auth", "TOKEN"), "static-tok")
+    monkeypatch.setattr(
+        "mcp_server.security.auth.get_http_headers",
+        lambda: {"authorization": "Bearer dynamic.jwt"},
+    )
+    api = _api_with(
+        {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
+    )
+    registry = AuthRegistry(api, bearer_passthrough=True)
+    op = Operation(
+        name="op", method="GET", path="/x",
+        security=(SecurityRequirement(schemes={"auth": []}),),
+    )
+    request = {"headers": {}, "params": [], "cookies": {}}
+    for s in registry.strategies_for(op):
+        s.apply(request)
+    assert request["headers"]["Authorization"] == "Bearer dynamic.jwt"
+
+
+def test_bearer_passthrough_env_fallback(monkeypatch):
+    # No inbound HTTP context (stdio) → optional env credential is the fallback.
+    monkeypatch.setenv(env_key_for_scheme("auth", "TOKEN"), "fallback-tok")
+    monkeypatch.setattr(
+        "mcp_server.security.auth.get_http_headers", lambda: {}
+    )
+    api = _api_with(
+        {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
+    )
+    registry = AuthRegistry(api, bearer_passthrough=True)
+    op = Operation(
+        name="op", method="GET", path="/x",
+        security=(SecurityRequirement(schemes={"auth": []}),),
+    )
+    request = {"headers": {}, "params": [], "cookies": {}}
+    for s in registry.strategies_for(op):
+        s.apply(request)
+    assert request["headers"]["Authorization"] == "Bearer fallback-tok"
+
+
+def test_bearer_passthrough_missing_token_fails(monkeypatch):
+    # Neither inbound header nor env credential → typed error, never silent.
+    monkeypatch.delenv(env_key_for_scheme("auth", "TOKEN"), raising=False)
+    monkeypatch.delenv(env_key_for_scheme("auth", "TOKEN_FILE"), raising=False)
+    monkeypatch.setattr(
+        "mcp_server.security.auth.get_http_headers", lambda: {}
+    )
+    api = _api_with(
+        {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
+    )
+    registry = AuthRegistry(api, bearer_passthrough=True)
+    op = Operation(
+        name="op", method="GET", path="/x",
+        security=(SecurityRequirement(schemes={"auth": []}),),
+    )
+    with pytest.raises(UpstreamAuthError, match="Missing bearer token"):
+        for s in registry.strategies_for(op):
+            s.apply({"headers": {}, "params": [], "cookies": {}})
+
+
 def test_missing_credential_fails_fast(monkeypatch):
     monkeypatch.delenv(env_key_for_scheme("apiKey", "API_KEY"), raising=False)
     monkeypatch.delenv(env_key_for_scheme("apiKey", "API_KEY_FILE"), raising=False)
