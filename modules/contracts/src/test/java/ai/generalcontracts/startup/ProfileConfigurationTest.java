@@ -18,7 +18,7 @@ class ProfileConfigurationTest {
                 "spring.main.web-application-type=none",
                 "spring.profiles.active=local",
                 "APP_MESSAGING_ENABLED=false",
-                "app.persistence.initialize=false"
+                "spring.kafka.persistence.initialize=false"
             )
             .run()) {
             assertThat(context.getEnvironment().getProperty("spring.data.mongodb.uri"))
@@ -38,7 +38,7 @@ class ProfileConfigurationTest {
                 // No spring.profiles.active — a bare bootRun/IDE launch. JWT
                 // validation must be configured so dev tokens work.
                 "APP_MESSAGING_ENABLED=false",
-                "app.persistence.initialize=false"
+                "spring.kafka.persistence.initialize=false"
             )
             .run()) {
             assertThat(context.getEnvironment().getProperty(

@@ -94,12 +94,27 @@ spring:
       certificate: ${MONGODB_SSL_CERTIFICATE:}
 
   kafka:
+    messaging:
+      enabled: ${APP_MESSAGING_ENABLED:false}
+    # Master switch for the contract-init data-exchange module
+    # (modules:dataexchange). Off by default; APP_KAFKA_ENABLED=true registers
+    # its producer/consumer/topic beans and validates the topics.* and
+    # consumer.* keys below at startup. The legacy platform-event messaging
+    # stays gated behind spring.kafka.messaging.enabled.
+    enabled: ${APP_KAFKA_ENABLED:false}
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
       auto-create: ${APP_MESSAGING_ENABLED:false}
+    topics:
+      contract-init: ${APP_KAFKA_CONTRACT_INIT_TOPIC:incoming.message.contracts.init}
+      contract-init-dlt: ${APP_KAFKA_CONTRACT_INIT_DLT_TOPIC:incoming.message.contracts.init.dlt}
     producer:
-      acks: all
-      retries: 3
+      acks: ${APP_KAFKA_PRODUCER_ACKS:all}
+      retries: ${APP_KAFKA_PRODUCER_RETRIES:5}
+      compression-type: ${APP_KAFKA_PRODUCER_COMPRESSION_TYPE:snappy}
+      enable-idempotence: ${APP_KAFKA_PRODUCER_ENABLE_IDEMPOTENCE:true}
+      # Blank = producer transactions disabled; set a prefix to enable them.
+      transactional-id-prefix: ${APP_KAFKA_PRODUCER_TRANSACTIONAL_ID_PREFIX:}
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
@@ -107,13 +122,22 @@ spring:
         delivery.timeout.ms: 10000
         request.timeout.ms: 5000
     consumer:
-      group-id: settlement-platform
-      auto-offset-reset: earliest
+      group-id: ${APP_KAFKA_CONSUMER_GROUP_ID:contract-init}
+      auto-offset-reset: ${APP_KAFKA_CONSUMER_AUTO_OFFSET_RESET:earliest}
+      isolation-level: ${APP_KAFKA_CONSUMER_ISOLATION_LEVEL:read_committed}
+      # Must stay false — offsets are acknowledged manually after processing.
+      enable-auto-commit: ${APP_KAFKA_CONSUMER_ENABLE_AUTO_COMMIT:false}
+      max-poll-records: ${APP_KAFKA_CONSUMER_MAX_POLL_RECORDS:50}
+      concurrency: ${APP_KAFKA_CONSUMER_CONCURRENCY:1}
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.value.default.type: ai.generalcontracts.startup.messaging.PlatformEvent
         spring.json.trusted.packages: ai.generalcontracts.startup.messaging
+    retry:
+      initial-interval-ms: ${APP_KAFKA_RETRY_INITIAL_INTERVAL_MS:1000}
+      multiplier: ${APP_KAFKA_RETRY_MULTIPLIER:2.0}
+      max-attempts: ${APP_KAFKA_RETRY_MAX_ATTEMPTS:3}
 
 server:
   port: ${SERVER_PORT:443}
@@ -165,10 +189,6 @@ chain:
   signer:
     mode: ${SIGNER_MODE:vault}
     key-ref: ${SIGNER_KEY_REF:}
-
-app:
-  messaging:
-    enabled: ${APP_MESSAGING_ENABLED:false}
 
 keycloak:
   # Keycloak connection facts. issuer-uri is composed from server-url/realm in

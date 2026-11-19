@@ -13,7 +13,7 @@ import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.kafka.messaging.enabled", havingValue = "true")
 public class KafkaPlatformEventPublisher implements PlatformEventPublisher {
     private static final Logger LOGGER = LoggerFactory.getLogger(KafkaPlatformEventPublisher.class);
     private static final Pattern LOG_CONTROL_CHARACTERS = Pattern.compile("[\\p{Cntrl}\\p{Zl}\\p{Zp}]");

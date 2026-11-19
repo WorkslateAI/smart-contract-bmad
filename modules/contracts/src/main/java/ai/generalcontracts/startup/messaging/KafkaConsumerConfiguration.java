@@ -15,7 +15,7 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.messaging.enabled", havingValue = "true")
 public class KafkaConsumerConfiguration {
     private static final Logger LOGGER = LoggerFactory.getLogger(KafkaConsumerConfiguration.class);
 

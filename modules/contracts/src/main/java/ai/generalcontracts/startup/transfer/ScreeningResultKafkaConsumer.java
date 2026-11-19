@@ -10,7 +10,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.kafka.messaging.enabled", havingValue = "true")
 public class ScreeningResultKafkaConsumer {
     private final ScreeningResultIngestionService ingestion;
 

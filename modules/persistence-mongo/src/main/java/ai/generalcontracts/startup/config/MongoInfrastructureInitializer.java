@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Profile("!test")
-@ConditionalOnProperty(name = "app.persistence.initialize", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "spring.kafka.persistence.initialize", havingValue = "true", matchIfMissing = true)
 public class MongoInfrastructureInitializer implements ApplicationRunner {
     private final MongoTemplate mongoTemplate;
 

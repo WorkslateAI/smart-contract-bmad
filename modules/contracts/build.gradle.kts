@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":modules:process-workers"))
     implementation(project(":modules:chain-adapter"))
     implementation(project(":modules:persistence-mongo"))
+    implementation(project(":modules:dataexchange"))
     implementation(libs.web3j.core)
     implementation(libs.spring.boot.starter.kafka)
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")

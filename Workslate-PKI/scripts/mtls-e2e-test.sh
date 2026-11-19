@@ -101,7 +101,7 @@ java -jar "$JAR_WIN" \
   --server.ssl.client-auth=want \
   --spring.data.mongodb.uri="mongodb://127.0.0.1:${MONGO_PORT}/general-contracts" \
   --spring.mongodb.uri="mongodb://127.0.0.1:${MONGO_PORT}/general-contracts" \
-  --app.messaging.enabled=false \
+  --spring.kafka.messaging.enabled=false \
   --logging.level.root=WARN \
   > reports/app-mtls-e2e.log 2>&1 &
 APP_PID=$!

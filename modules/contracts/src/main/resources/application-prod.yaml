@@ -34,6 +34,10 @@ spring:
       enabled: ${MONGODB_SSL_ENABLED:true}
       invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
       certificate: ${MONGODB_SSL_CERTIFICATE:}
+  kafka:
+    enabled: ${APP_KAFKA_ENABLED:false}
+    # Required when spring.kafka.enabled=true — no local-broker fallback in prod.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:}
 
 chain:
   rpc-url: ${CHAIN_RPC_URL:}

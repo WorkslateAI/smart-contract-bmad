@@ -44,11 +44,12 @@ spring:
       enabled: ${MONGODB_SSL_ENABLED:false}
       invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
       certificate: ${MONGODB_SSL_CERTIFICATE:}
-app:
-  messaging:
+  kafka:
+    messaging:
+      enabled: false
+    persistence:
+      initialize: false
     enabled: false
-  persistence:
-    initialize: false
 
 keycloak:
   realm: ${KEYCLOAK_REALM:workslate}

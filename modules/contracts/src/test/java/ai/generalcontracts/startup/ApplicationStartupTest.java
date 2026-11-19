@@ -127,6 +127,6 @@ class ApplicationStartupTest {
     void configuresGracefulShutdownAndBasicLogging() {
         assertEquals("graceful", environment.getProperty("server.shutdown"));
         assertEquals("INFO", environment.getProperty("logging.level.root"));
-        assertEquals(false, environment.getRequiredProperty("app.messaging.enabled", Boolean.class));
+        assertEquals(false, environment.getRequiredProperty("spring.kafka.messaging.enabled", Boolean.class));
     }
 }

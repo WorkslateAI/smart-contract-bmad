@@ -13,7 +13,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.kafka.messaging.enabled", havingValue = "true")
 public class PlatformEventConsumer {
     private static final Logger LOGGER = LoggerFactory.getLogger(PlatformEventConsumer.class);
     private static final Pattern CONTROL_CHARACTERS = Pattern.compile("[\\p{Cntrl}\\p{Zl}\\p{Zp}]");

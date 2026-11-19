@@ -42,9 +42,12 @@ spring:
       enabled: ${MONGODB_SSL_ENABLED:false}
       invalid-hostname-allowed: ${MONGODB_SSL_INVALID_HOSTNAME_ALLOWED:false}
       certificate: ${MONGODB_SSL_CERTIFICATE:}
-app:
-  messaging:
-    enabled: ${APP_MESSAGING_ENABLED:false}
+  kafka:
+    messaging:
+      enabled: ${APP_MESSAGING_ENABLED:true}
+    # Contract-init data-exchange module; opt-in even locally.
+    enabled: ${APP_KAFKA_ENABLED:true}
+
   persistence:
     initialize: false
 

@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
 @Configuration
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.kafka.messaging.enabled", havingValue = "true")
 public class PlatformTopics {
     public static final String CHAIN_EVENTS_RAW = "chain.events.raw";
     public static final String CHAIN_TX_SUBMITTED = "chain.tx.submitted";
@@ -44,6 +44,8 @@ public class PlatformTopics {
     @Bean NewTopic transferEventsDltTopic() { return topic(TRANSFER_EVENTS + ".dlt"); }
     @Bean NewTopic complianceEventsDltTopic() { return topic(COMPLIANCE_EVENTS + ".dlt"); }
     @Bean NewTopic blockchainEventsDltTopic() { return topic(BLOCKCHAIN_EVENTS + ".dlt"); }
+    @Bean NewTopic screeningRequestsDltTopic() { return topic(SCREENING_REQUESTS + ".dlt"); }
+    @Bean NewTopic screeningResultsDltTopic() { return topic(SCREENING_RESULTS + ".dlt"); }
 
     private NewTopic topic(String name) {
         return TopicBuilder.name(name).partitions(1).replicas(1).build();

@@ -10,7 +10,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.kafka.messaging.enabled", havingValue = "true")
 public class KafkaScreeningRequestPublisher implements ScreeningRequestPublisher {
     private final KafkaTemplate<String, ScreeningRequestMessage> kafkaTemplate;
 

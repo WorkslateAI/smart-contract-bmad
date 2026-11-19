@@ -92,6 +92,21 @@
 - [Story 6.13: Refactor sweep](epic-06-stories/Story-6.13.md)
 - [Story 6.14: End-to-end verification against a live REST API](epic-06-stories/Story-6.14.md)
 
+## Epic 7: Kafka Integration – Reliable Contract Message Consumption
+
+- [Story 7.1: Externalize Kafka configuration and provision topics](epic-07-stories/Story-7.1.md) — 3 points
+- [Story 7.2: Contract initialization message model and serialization](epic-07-stories/Story-7.2.md) — 3 points
+- [Story 7.3: Configure the shared KafkaTemplate producer](epic-07-stories/Story-7.3.md) — 3 points
+- [Story 7.4: Contract initialization consumer with manual acknowledgment](epic-07-stories/Story-7.4.md) — 5 points
+- [Story 7.5: Database-backed inbox idempotency](epic-07-stories/Story-7.5.md) — 5 points
+- [Story 7.6: Transactional contract processing flow](epic-07-stories/Story-7.6.md) — 5 points
+- [Story 7.7: Exponential retry and exception classification](epic-07-stories/Story-7.7.md) — 3 points
+- [Story 7.8: Dead letter topic publishing and recovery](epic-07-stories/Story-7.8.md) — 3 points
+- [Story 7.9: Structured logging and messaging metrics](epic-07-stories/Story-7.9.md) — 3 points
+- [Story 7.10: Testcontainers integration suite for delivery guarantees](epic-07-stories/Story-7.10.md) — 5 points
+- [Story 7.11: Refactor sweep](epic-07-stories/Story-7.11.md) — 2 points
+- [Story 7.12: End-to-end fault-tolerance verification](epic-07-stories/Story-7.12.md) — 5 points
+
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from
 requirements and acceptance criteria to design, source, and tests.
