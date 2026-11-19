@@ -97,7 +97,7 @@ c) Cross-cutting concerns, each independently toggleable by property
 ## CONSTRAINTS
 - Zero changes to existing controllers, services, or the modules/contracts
   application module
-- Java [21], Spring Boot [4.x], constructor injection; Lombok IS already in
+- Java [25], Spring Boot [4.x], constructor injection; Lombok IS already in
   use via the root subprojects block — follow existing style
 - No hard-coded URLs or secrets; all configuration lives in application.yml
   with sensible defaults

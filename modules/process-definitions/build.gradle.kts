@@ -29,6 +29,7 @@ sourceSets.named("main") {
 val generateBpmnWorkflows by tasks.registering(JavaExec::class) {
     group = "build"
     description = "Validates and generates the transfer lifecycle BPMN process set."
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
     dependsOn(tasks.named("compileJava"))
     classpath = files(sourceSets.main.get().output.classesDirs, configurations.runtimeClasspath)
     mainClass.set("ai.generalcontracts.startup.workflow.BpmnWorkflowGenerator")

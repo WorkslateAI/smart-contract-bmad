@@ -2,7 +2,7 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language/Runtime | Java 21 | Virtual threads optional for IO-bound workers |
+| Language/Runtime | java 25 | Virtual threads optional for IO-bound workers |
 | Framework | spring boot 4.x | |
 | Build | Gradle 8.x, Kotlin DSL, version catalog, convention plugins | |
 | Orchestration | Camunda 8 (Zeebe) + Spring Zeebe SDK | Verify current client artifact for your Camunda version |

@@ -86,7 +86,7 @@ gateway.cache.enabled, gateway.ratelimit.enabled):
    Spring Security matchers, CORS config).
 
 ## CONSTRAINTS
-- Java [21], Spring Boot [4.x], constructor injection, no Lombok unless
+- Java [25], Spring Boot [4.x], constructor injection, no Lombok unless
   already used.
 - No hard-coded URLs or secrets; configuration in application.yml with defaults.
 - Preserve external behavior: same paths, methods, status codes, payloads

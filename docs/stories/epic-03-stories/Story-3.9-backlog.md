@@ -1,7 +1,7 @@
 # TASK: Integrate OpenAPI (Code-First) into the `contracts` module
 
 ## Context
-- Framework: Spring Boot 4.x (Spring Framework 7, Jakarta EE 11, Java 21+)
+- Framework: Spring Boot 4.x (Spring Framework 7, Jakarta EE 11, java 25+)
 - Library: **springdoc-openapi 3.x** (the 3.x line is the one built for Spring Boot 4; 2.x will not work)
 - Approach: **Code-First**. The OpenAPI spec is generated at runtime from the code
   (controllers, DTOs, annotations). Do NOT hand-write or commit an openapi.yaml/json as the source of truth.

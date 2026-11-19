@@ -9,7 +9,7 @@
 | **Status** | Draft v0.1 |
 | **Method** | BMAD (Breakthrough Method for Agile AI-Driven Development) |
 | **Domain (reference)** | Tokenized asset transfer with escrowed settlement |
-| **Runtime** | Java 21, spring boot 4.x |
+| **Runtime** | java 25, spring boot 4.x |
 
 ![Animated BMAD workflow from project brief through API spec, PRD, architecture, and implementation, with the settlement flow and collaborating agents](docs/assets/bmad-enterprise-blockchain-flow.gif)
 
@@ -80,7 +80,7 @@
 | A2 | Camunda 8 (Zeebe) with external job workers | Camunda 7: use embedded engine and Java delegates; MongoDB still holds domain data only |
 | A3 | Camunda keeps its own process-state store (Zeebe + Elasticsearch/OpenSearch). MongoDB is **not** the engine's persistence layer | n/a (Camunda does not support MongoDB as engine DB) |
 | A4 | Chain is the source of truth for ownership/settlement; MongoDB is a projection plus workflow data | If chain is only an audit log, relax the reconciliation rules in 6.4 |
-| A5 | Java 21, spring boot 4.x | Quarkus / Micronaut: adjust modules only |
+| A5 | java 25, spring boot 4.x | Quarkus / Micronaut: adjust modules only |
 
 ---
 
@@ -181,7 +181,7 @@ PENDING → VALIDATED → [AWAITING_APPROVAL] → SUBMITTED → CONFIRMING → S
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Language / Runtime | Java 21, spring boot 4.x | Virtual threads enabled for I/O-heavy workers |
+| Language / Runtime | java 25, spring boot 4.x | Virtual threads enabled for I/O-heavy workers |
 | Orchestration | Camunda 8 (Zeebe), Spring Zeebe SDK (`@JobWorker`) | BPMN 2.0 + DMN; Operate/Tasklist for ops |
 | Messaging | Apache Kafka, Spring Kafka | Idempotent producer, DLT per topic |
 | Blockchain client | Web3j 4.x | Generated Java wrappers from ABI/BIN |
@@ -660,7 +660,7 @@ real filter chain.
 
 ### Project Overview
 
-This repository provides a Java 21 Spring Boot foundation for a blockchain-backed settlement platform. The local setup demonstrates infrastructure connectivity and intentionally does not implement production settlement or custody.
+This repository provides a java 25 Spring Boot foundation for a blockchain-backed settlement platform. The local setup demonstrates infrastructure connectivity and intentionally does not implement production settlement or custody.
 
 ### Architecture
 
