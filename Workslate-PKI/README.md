@@ -16,7 +16,7 @@ into Java keystores/truststores for mutual TLS between Spring Boot services.
   OpenSSL `-subj` DNs intact)
 - **OpenSSL ≥ 1.1.1** (verified on 1.1.1k; uses `.include`, `-CAcreateserial`,
   `x509 -checkend`, `-reqexts`)
-- **keytool from JDK ≥ 11** (verified on JDK 21; uses `-storepass:env`)
+- **keytool from JDK ≥ 11** (verified on JDK 25; uses `-storepass:env`)
 - **curl** (handshake testing only)
 
 Run every command from this directory — `config/openssl.cnf` includes

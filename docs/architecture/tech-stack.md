@@ -4,7 +4,7 @@
 |---|---|---|
 | Language/Runtime | java 25 | Virtual threads optional for IO-bound workers |
 | Framework | spring boot 4.x | |
-| Build | Gradle 8.x, Kotlin DSL, version catalog, convention plugins | |
+| Build | Gradle 9.x, Kotlin DSL, version catalog, convention plugins | |
 | Orchestration | Camunda 8 (Zeebe) + Spring Zeebe SDK | Verify current client artifact for your Camunda version |
 | Persistence | MongoDB 7.x (replica set required for transactions) | Spring Data MongoDB |
 | Blockchain client | Web3j (+ Gradle web3j plugin for contract wrappers) | |

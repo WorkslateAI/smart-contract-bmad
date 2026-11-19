@@ -668,12 +668,12 @@ See [Architecture](docs/architecture.md) for service boundaries and [Security](d
 
 ### Prerequisites
 
-- JDK 21
+- JDK 25
 - Node.js 22 and npm
 - Docker with the Compose plugin (for the local stack and end-to-end tests)
 - Bash (Git Bash or WSL on Windows)
 
-The Gradle Wrapper pins Gradle 8.14.7. Solidity compilation uses the pinned Hardhat toolchain and downloads Solidity 0.8.30 on first use. No separate Foundry or Web3j CLI installation is needed.
+The Gradle Wrapper pins Gradle 9.9.2. Solidity compilation uses the pinned Hardhat toolchain and downloads Solidity 0.8.30 on first use. No separate Foundry or Web3j CLI installation is needed.
 
 ### Build
 

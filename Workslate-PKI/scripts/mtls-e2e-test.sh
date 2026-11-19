@@ -21,7 +21,7 @@
 # want-mode behavior a TLS 1.2 client experiences in prod.
 #   4. writes a sanitized evidence report to reports/mtls-e2e-<ts>.txt
 #
-# Prerequisites: docker, java (JDK 21), curl, openssl; the full PKI tree
+# Prerequisites: docker, java (JDK 25), curl, openssl; the full PKI tree
 # generated (generate-*.sh) and the bootJar built:
 #   .\gradlew.bat :modules:contracts:bootJar --no-daemon
 #
