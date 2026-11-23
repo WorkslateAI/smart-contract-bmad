@@ -211,6 +211,7 @@ class SecurityConfigurationTest {
         assertThat(routes).containsExactlyInAnyOrder(
             "/api/orders", "/api/chain/status", "/api/auth/getAccessToken",
             "/api/user/profile", "/api/admin/status", "/error",
+            "/api/transfers", "/api/transfers/{instructionId}",
             "/v3/api-docs", "/v3/api-docs.yaml",
             "/swagger-ui.html");
 
@@ -242,7 +243,7 @@ class SecurityConfigurationTest {
     @Test
     void enforcesTenantEntitlementsBeforeSyntheticAssetOperations() {
         when(entitlementRepository.existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
-            "user-a", "tenant-a", "asset-a", AssetPermission.READ
+            "user-a", "tenant-a", "asset-a", AssetPermission.ASSET_READ
         )).thenReturn(true);
         SecurityContextHolder.getContext().setAuthentication(jwtAuthentication("user-a", "tenant-a"));
         try {
@@ -301,7 +302,7 @@ class SecurityConfigurationTest {
         }
 
         String read(String tenantId, String assetId) {
-            guard.requirePermission(tenantId, assetId, AssetPermission.READ);
+            guard.requirePermission(tenantId, assetId, AssetPermission.ASSET_READ);
             return assetId;
         }
     }

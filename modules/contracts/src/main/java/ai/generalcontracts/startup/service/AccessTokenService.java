@@ -3,6 +3,7 @@ package ai.generalcontracts.startup.service;
 import ai.generalcontracts.contracts.dto.AccessTokenRequest;
 import ai.generalcontracts.contracts.dto.AccessTokenResponse;
 import ai.generalcontracts.startup.config.AccessTokenProperties;
+import ai.generalcontracts.startup.security.AssetPermission;
 import ai.generalcontracts.startup.util.JwtTokenUtility;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
@@ -31,6 +32,7 @@ public class AccessTokenService {
 
     private static final String GRANT_TYPE = "client_credentials";
     private static final String TOKEN_TYPE = "Bearer";
+    private static final String TENANT_ID_CLAIM = "tenant_id";
     private static final String BASIC_PREFIX = "Basic ";
     private static final String UNKNOWN_CLIENT_SECRET = "unregistered-client-placeholder";
 
@@ -90,7 +92,12 @@ public class AccessTokenService {
                 .issuer(issuer)
                 .audience(audience)
                 .subject(credentials.clientId())
+                // Every issued token carries tenant_id — the transfer routes
+                // and entitlement checks read it. A configured tenant wins;
+                // otherwise the client id is the default tenant.
+                .claim(TENANT_ID_CLAIM, resolveTenantId(grant, credentials.clientId()))
                 .scopes(scopes.toArray(String[]::new))
+                .scopes(AssetPermission.ASSET_WRITE.name(), AssetPermission.ASSET_READ.name())
                 .realmRoles(grant.getRealmRoles().toArray(String[]::new))
                 .keyId(properties.getSigningKeyId())
                 .ttl(properties.getTokenTtl());
@@ -131,6 +138,15 @@ public class AccessTokenService {
             return null;
         }
         return new ClientCredentials(decoded.substring(0, separator), decoded.substring(separator + 1));
+    }
+
+    /**
+     * The tenant stamped on the token: the grant's configured tenant when
+     * present, otherwise the client id so every issued token resolves a
+     * tenant for the entitlement checks downstream.
+     */
+    private static String resolveTenantId(AccessTokenProperties.ClientGrant grant, String clientId) {
+        return StringUtils.hasText(grant.getTenantId()) ? grant.getTenantId() : clientId;
     }
 
     /**
