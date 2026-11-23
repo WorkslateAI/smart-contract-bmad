@@ -107,6 +107,11 @@ public final class JwtTokenUtility {
                 .notBeforeTime(Date.from(now))
                 .expirationTime(Date.from(now.plus(spec.ttl())))
                 .claim("scope", String.join(" ", spec.scopes()));
+        // Caller-supplied claims first would let spec.claims() shadow the
+        // registered claims above; applied here they can only add to, not
+        // override, iss/aud/sub/scope — collisions on realm_access or
+        // resource_access are still overwritten by the blocks below.
+        spec.claims().forEach(claims::claim);
         if (!spec.realmRoles().isEmpty()) {
             claims.claim("realm_access", Map.of("roles", spec.realmRoles()));
         }
@@ -166,6 +171,7 @@ public final class JwtTokenUtility {
             List<String> scopes,
             List<String> realmRoles,
             Map<String, List<String>> clientRoles,
+            Map<String, Object> claims,
             String keyId,
             String tokenType,
             Duration ttl) {
@@ -180,6 +186,8 @@ public final class JwtTokenUtility {
             clientRoles.forEach((client, roles) ->
                     clientRolesCopy.put(client, List.copyOf(roles)));
             clientRoles = Map.copyOf(clientRolesCopy);
+            // Arbitrary extra claims (e.g. tenant_id) copied defensively.
+            claims = Map.copyOf(claims);
             Objects.requireNonNull(tokenType, "tokenType");
             if (!SUPPORTED_TOKEN_TYPES.contains(tokenType)) {
                 throw new IllegalArgumentException(
@@ -199,6 +207,7 @@ public final class JwtTokenUtility {
             private final List<String> scopes = new ArrayList<>();
             private final List<String> realmRoles = new ArrayList<>();
             private final Map<String, List<String>> clientRoles = new LinkedHashMap<>();
+            private final Map<String, Object> claims = new LinkedHashMap<>();
             private String keyId;
             private String tokenType = DEFAULT_TOKEN_TYPE;
             private Duration ttl = DEFAULT_TTL;
@@ -237,6 +246,21 @@ public final class JwtTokenUtility {
                 return this;
             }
 
+            /**
+             * Adds one arbitrary claim (e.g. {@code tenant_id}). Values must
+             * be JSON-serializable by Nimbus (String, Number, Boolean, Map,
+             * List, Date).
+             */
+            public Builder claim(String name, Object value) {
+                this.claims.put(Objects.requireNonNull(name, "claim name"), value);
+                return this;
+            }
+
+            public Builder claims(Map<String, Object> claims) {
+                this.claims.putAll(claims);
+                return this;
+            }
+
             public Builder keyId(String keyId) {
                 this.keyId = keyId;
                 return this;
@@ -254,7 +278,7 @@ public final class JwtTokenUtility {
 
             public TokenSpec build() {
                 return new TokenSpec(issuer, audience, subject, scopes, realmRoles,
-                        clientRoles, keyId, tokenType, ttl);
+                        clientRoles, claims, keyId, tokenType, ttl);
             }
         }
     }

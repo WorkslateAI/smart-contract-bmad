@@ -29,7 +29,8 @@ class WorkslateRealmConsistencyTest {
     private static final String EXPECTED_CLIENT = "workslate-api";
     private static final List<String> EXPECTED_ROLES = List.of("user", "admin");
     private static final List<String> REQUIRED_SCOPES =
-            List.of("ORDER_READ", "ORDER_WRITE", "CHAIN_STATUS_READ", "OPS_READ");
+            List.of("ORDER_READ", "ORDER_WRITE", "CHAIN_STATUS_READ", "OPS_READ",
+                    "ASSET_READ", "ASSET_WRITE");
 
     @Test
     void realmExportExistsAndMatchesTheEnforcedPolicy() throws IOException {

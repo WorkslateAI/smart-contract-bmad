@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -122,7 +121,7 @@ class TransferRouteSecurityTest {
 
     @Test
     void createsAndReadsInstructionForEntitledJwtPrincipalWithoutIdentityData() throws Exception {
-        for (AssetPermission permission : new AssetPermission[] {AssetPermission.READ, AssetPermission.WRITE}) {
+        for (AssetPermission permission : new AssetPermission[] {AssetPermission.ASSET_READ, AssetPermission.ASSET_WRITE}) {
             when(entitlementRepository.existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
                 "principal-1", "tenant-1", WALLET, permission)).thenReturn(true);
         }

@@ -39,6 +39,12 @@ spring:
     # Required when spring.kafka.enabled=true — no local-broker fallback in prod.
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:}
 
+app:
+  transfer:
+    api:
+      # /api/transfers facade stays off in prod unless explicitly enabled.
+      enabled: ${APP_TRANSFER_API_ENABLED:false}
+
 chain:
   rpc-url: ${CHAIN_RPC_URL:}
   chain-id: ${CHAIN_ID:1}

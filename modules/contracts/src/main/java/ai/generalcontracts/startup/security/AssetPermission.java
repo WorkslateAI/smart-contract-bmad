@@ -1,6 +1,6 @@
 package ai.generalcontracts.startup.security;
 
 public enum AssetPermission {
-    READ,
-    WRITE
+    ASSET_READ,
+    ASSET_WRITE
 }

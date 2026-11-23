@@ -91,7 +91,23 @@ class AccessTokenServiceTest {
         assertThat(jwt.getHeaders().get("kid")).isEqualTo(KEY_ID);
         assertThat(jwt.getHeaders().get("typ")).isEqualTo("at+jwt");
         assertThat(jwt.getClaimAsString("scope"))
-                .isEqualTo("ORDER_READ ORDER_WRITE CHAIN_STATUS_READ");
+                .isEqualTo("ORDER_READ ORDER_WRITE CHAIN_STATUS_READ ASSET_WRITE ASSET_READ");
+        // No tenant configured on the grant: the client id is the default tenant.
+        assertThat(jwt.getClaimAsString("tenant_id")).isEqualTo(CLIENT_ID);
+    }
+
+    @Test
+    void configuredTenantIdOverridesClientIdDefault() {
+        AccessTokenProperties.ClientGrant tenantBound = testClient();
+        tenantBound.setTenantId("tenant-1");
+        AccessTokenService tenantAware = new AccessTokenService(
+                properties(tenantBound), keyPair, ISSUER, AUDIENCE, REALM, AUDIENCE);
+
+        AccessTokenResponse response = tenantAware.issue(
+                basic(CLIENT_ID, CLIENT_SECRET), request(CLIENT_ID, "client_credentials", null));
+
+        Jwt jwt = decoder.decode(response.accessToken());
+        assertThat(jwt.getClaimAsString("tenant_id")).isEqualTo("tenant-1");
     }
 
     @Test
@@ -115,7 +131,8 @@ class AccessTokenServiceTest {
                 request(CLIENT_ID, "client_credentials", "ORDER_READ CHAIN_STATUS_READ"));
 
         Jwt jwt = decoder.decode(response.accessToken());
-        assertThat(jwt.getClaimAsString("scope")).isEqualTo("ORDER_READ CHAIN_STATUS_READ");
+        assertThat(jwt.getClaimAsString("scope"))
+                .isEqualTo("ORDER_READ CHAIN_STATUS_READ ASSET_WRITE ASSET_READ");
     }
 
     @Test
@@ -130,7 +147,7 @@ class AccessTokenServiceTest {
                 basic(CLIENT_ID, CLIENT_SECRET), request(CLIENT_ID, "client_credentials", null));
 
         Jwt jwt = decoder.decode(response.accessToken());
-        assertThat(jwt.getClaimAsString("scope")).isEqualTo("ORDER_READ");
+        assertThat(jwt.getClaimAsString("scope")).isEqualTo("ORDER_READ ASSET_WRITE ASSET_READ");
         assertThat(jwt.getClaims())
                 .doesNotContainKeys("realm_access", "resource_access");
     }
@@ -141,7 +158,7 @@ class AccessTokenServiceTest {
                 request(CLIENT_ID, "client_credentials", "ORDER_READ ORDER_READ"));
 
         Jwt jwt = decoder.decode(response.accessToken());
-        assertThat(jwt.getClaimAsString("scope")).isEqualTo("ORDER_READ");
+        assertThat(jwt.getClaimAsString("scope")).isEqualTo("ORDER_READ ASSET_WRITE ASSET_READ");
     }
 
     @Test

@@ -84,6 +84,11 @@ public class AccessTokenProperties {
         private List<String> scopes = new ArrayList<>();
         private List<String> realmRoles = new ArrayList<>();
         private List<String> clientRoles = new ArrayList<>();
+        /**
+         * Tenant stamped as the {@code tenant_id} claim on issued tokens.
+         * Blank falls back to the client id so tokens always carry a tenant.
+         */
+        private String tenantId;
 
         public String getSecret() {
             return secret;
@@ -115,6 +120,14 @@ public class AccessTokenProperties {
 
         public void setClientRoles(List<String> clientRoles) {
             this.clientRoles = clientRoles;
+        }
+
+        public String getTenantId() {
+            return tenantId;
+        }
+
+        public void setTenantId(String tenantId) {
+            this.tenantId = tenantId;
         }
     }
 }

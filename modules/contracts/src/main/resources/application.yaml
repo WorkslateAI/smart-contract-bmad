@@ -45,6 +45,7 @@ spring:
         # through profile YAML or an external property source fed by the secret
         # store:
         #   clients.<client-id>.secret / .scopes / .realm-roles / .client-roles
+        #   / .tenant-id (tenant_id claim; defaults to the client id when blank)
     cors:
       # Comma-separated values. Blank origins = no cross-origin browser access
       # (curl/non-browser callers are unaffected). Wildcards are rejected when
@@ -197,6 +198,15 @@ keycloak:
   client-id: ${KEYCLOAK_CLIENT_ID:workslate-api}
   server-url: ${KEYCLOAK_SERVER_URL:}
   port: ${KEYCLOAK_PORT:7090}
+
+app:
+  transfer:
+    api:
+      # Master switch for the /api/transfers facade (TransfersFacade). Off by
+      # default = fail closed: the controller bean is not registered and
+      # requests fall through to the deny-all rules. The local and test
+      # profiles enable it; prod enables it explicitly via env var.
+      enabled: ${APP_TRANSFER_API_ENABLED:false}
 
 gateway:
   logging:

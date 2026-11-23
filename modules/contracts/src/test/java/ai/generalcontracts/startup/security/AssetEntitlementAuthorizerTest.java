@@ -32,18 +32,18 @@ class AssetEntitlementAuthorizerTest {
     @Test
     void authorizesOnlyTheVerifiedPrincipalTenantAssetAndPermissionTuple() {
         when(entitlements.existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
-            "principal-a", "tenant-a", "asset-a", AssetPermission.READ
+            "principal-a", "tenant-a", "asset-a", AssetPermission.ASSET_READ
         )).thenReturn(true);
 
         assertThat(authorizer.hasPermission(
             authentication("principal-a", "tenant-a"),
             "tenant-a",
             "asset-a",
-            AssetPermission.READ
+            AssetPermission.ASSET_READ
         )).isTrue();
 
         verify(entitlements).existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
-            "principal-a", "tenant-a", "asset-a", AssetPermission.READ
+            "principal-a", "tenant-a", "asset-a", AssetPermission.ASSET_READ
         );
     }
 
@@ -53,25 +53,25 @@ class AssetEntitlementAuthorizerTest {
             authentication("principal-a", "tenant-a"),
             "tenant-b",
             "asset-a",
-            AssetPermission.READ
+            AssetPermission.ASSET_READ
         )).isFalse();
 
         verify(entitlements, never()).existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
-            "principal-a", "tenant-b", "asset-a", AssetPermission.READ
+            "principal-a", "tenant-b", "asset-a", AssetPermission.ASSET_READ
         );
     }
 
     @Test
     void deniesMissingEntitlementsAndUnauthenticatedPrincipals() {
         when(entitlements.existsByPrincipalIdAndTenantIdAndAssetIdAndPermission(
-            "principal-a", "tenant-a", "asset-missing", AssetPermission.WRITE
+            "principal-a", "tenant-a", "asset-missing", AssetPermission.ASSET_WRITE
         )).thenReturn(false);
 
         assertThat(authorizer.hasPermission(
             authentication("principal-a", "tenant-a"),
             "tenant-a",
             "asset-missing",
-            AssetPermission.WRITE
+            AssetPermission.ASSET_WRITE
         )).isFalse();
         assertThat(authorizer.hasPermission(
             new AnonymousAuthenticationToken(
@@ -81,7 +81,7 @@ class AssetEntitlementAuthorizerTest {
             ),
             "tenant-a",
             "asset-a",
-            AssetPermission.READ
+            AssetPermission.ASSET_READ
         )).isFalse();
     }
 

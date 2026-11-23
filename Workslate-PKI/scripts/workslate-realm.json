@@ -53,6 +53,24 @@
         "include.in.token.scope": "true",
         "display.on.consent.screen": "false"
       }
+    },
+    {
+      "name": "ASSET_READ",
+      "description": "Grants SCOPE_ASSET_READ - mirrors AssetPermission.ASSET_READ; asset entitlement reads (e.g. GET /api/transfers/{id}).",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "ASSET_WRITE",
+      "description": "Grants SCOPE_ASSET_WRITE - mirrors AssetPermission.ASSET_WRITE; asset entitlement writes (e.g. POST /api/transfers).",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clients": [
@@ -78,7 +96,9 @@
       "defaultClientScopes": [
         "ORDER_READ",
         "ORDER_WRITE",
-        "CHAIN_STATUS_READ"
+        "CHAIN_STATUS_READ",
+        "ASSET_READ",
+        "ASSET_WRITE"
       ],
       "optionalClientScopes": [
         "OPS_READ"

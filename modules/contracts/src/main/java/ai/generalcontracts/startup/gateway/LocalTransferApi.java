@@ -54,7 +54,7 @@ public class LocalTransferApi implements TransferApi {
         if (!StringUtils.hasText(principal) || !StringUtils.hasText(tenant)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A verified tenant principal is required");
         }
-        entitlementGuard.requirePermission(tenant, request.sourceWallet(), AssetPermission.WRITE);
+        entitlementGuard.requirePermission(tenant, request.sourceWallet(), AssetPermission.ASSET_WRITE);
         TransferInstruction created = lifecycle.create(new TransferCreateCommand(
             request.sourceWallet(),
             request.destinationWallet(),
@@ -79,7 +79,7 @@ public class LocalTransferApi implements TransferApi {
             || !instruction.getTenantId().equals(tenant)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transfer instruction not found");
         }
-        entitlementGuard.requirePermission(tenant, instruction.getSourceWallet(), AssetPermission.READ);
+        entitlementGuard.requirePermission(tenant, instruction.getSourceWallet(), AssetPermission.ASSET_READ);
         return ContractApiMapper.toContract(instruction);
     }
 

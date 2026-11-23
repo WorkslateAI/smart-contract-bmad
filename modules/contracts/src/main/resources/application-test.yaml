@@ -20,9 +20,12 @@ spring:
           clients:
             application-client:
               secret: ${APP_ACCESS_TOKEN_CLIENT_SECRET:access-token-test-secret}
-              scopes: [ ORDER_READ, ORDER_WRITE, CHAIN_STATUS_READ ]
+              scopes: [ ORDER_READ, ORDER_WRITE, CHAIN_STATUS_READ, ASSET_READ, ASSET_WRITE ]
               realm-roles: [ user ]
               client-roles: [ admin ]
+              # tenant_id claim stamped on minted tokens; matches the tenant
+              # fixtures used by the transfer entitlement tests.
+              tenant-id: ${APP_ACCESS_TOKEN_TENANT_ID:tenant-1}
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://127.0.0.1:1/health-test?directConnection=true}
@@ -50,6 +53,12 @@ spring:
     persistence:
       initialize: false
     enabled: false
+
+app:
+  transfer:
+    api:
+      # /api/transfers facade enabled in tests by default.
+      enabled: ${APP_TRANSFER_API_ENABLED:true}
 
 keycloak:
   realm: ${KEYCLOAK_REALM:workslate}

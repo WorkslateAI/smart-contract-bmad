@@ -53,7 +53,7 @@ class LocalTransferApiTest {
 
         assertEquals(202, response.getStatusCode().value());
         assertEquals("transfer-1", response.getBody().instructionId());
-        verify(entitlementGuard).requirePermission("tenant-1", instruction.getSourceWallet(), AssetPermission.WRITE);
+        verify(entitlementGuard).requirePermission("tenant-1", instruction.getSourceWallet(), AssetPermission.ASSET_WRITE);
         verify(lifecycle).startWorkflow("transfer-1", workflowStarter);
     }
 
@@ -93,7 +93,7 @@ class LocalTransferApiTest {
         assertEquals(TransferStatus.RECEIVED,
             ai.generalcontracts.startup.transfer.TransferStatus.valueOf(
                 api.get("transfer-1", "Bearer test-token").status().name()));
-        verify(entitlementGuard).requirePermission("tenant-1", instruction.getSourceWallet(), AssetPermission.READ);
+        verify(entitlementGuard).requirePermission("tenant-1", instruction.getSourceWallet(), AssetPermission.ASSET_READ);
 
         instruction.setInitiatingPrincipal("someone-else");
         assertThrows(ResponseStatusException.class, () -> api.get("transfer-1", "Bearer test-token"));
