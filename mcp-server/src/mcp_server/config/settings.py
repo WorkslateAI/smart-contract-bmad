@@ -69,6 +69,24 @@ class Settings(BaseSettings):
     upstream_base_url: str = Field(description="Base URL of the target REST API")
     spec_fetch_timeout: float = 30.0
 
+    # --- spec fetch egress policy ---
+    spec_allow_insecure_http: bool = False
+    spec_allowed_hosts: str = ""  # comma-separated; empty = any public host
+    spec_block_private_ips: bool = True
+    spec_max_bytes: int = 10 * 1024 * 1024
+    spec_sha256: str | None = None
+    spec_max_redirects: int = 3
+
+    # --- parser / model-generation bounds ---
+    spec_max_ref_depth: int = 32
+    spec_max_resolved_nodes: int = 50_000
+    spec_max_doc_depth: int = 64
+    spec_max_operations: int = 500
+    spec_max_enum_values: int = 256
+    spec_max_string_length: int = 1_000_000
+    spec_max_items: int = 10_000
+    spec_max_properties: int = 1_000
+
     # --- transport selection (Story 6.11) ---
     transport: Literal["stdio", "http"] = "stdio"
     http_host: str = "0.0.0.0"  # noqa: S104 - documented default, override in deployment
@@ -82,6 +100,9 @@ class Settings(BaseSettings):
     max_concurrent: int = 50
     retry_attempts: int = 2
     retry_backoff: float = 0.5
+    max_response_bytes: int = 8 * 1024 * 1024
+    max_request_bytes: int = 8 * 1024 * 1024
+    upstream_max_redirects: int = 5
 
     # --- upstream TLS / mTLS ---
     tls_ca_bundle: str | None = None
@@ -92,6 +113,12 @@ class Settings(BaseSettings):
 
     # --- upstream auth (Story 6.7) ---
     bearer_passthrough: bool = False
+    oauth2_allowed_token_hosts: str = ""  # comma-separated; empty = any https host
+
+    # --- inbound MCP client authentication ---
+    require_inbound_auth: bool = False
+    inbound_token: SecretStr | None = None
+    metrics_public: bool = False
 
     # --- authorization policy + confirmation token (Story 6.8) ---
     authz_policy: AuthzPolicy = Field(default_factory=lambda: AuthzPolicy({}))
@@ -101,6 +128,10 @@ class Settings(BaseSettings):
     log_json: bool = True
     log_level: str = "INFO"
     otel_enabled: bool = False
+
+    # --- hardening switches ---
+    security_strict: bool = False
+    sanitize_external_urls: bool = False
 
     @field_validator("authz_policy", mode="before")
     @classmethod
@@ -126,7 +157,58 @@ class Settings(BaseSettings):
             raise ConfigurationError(
                 "MCP_TLS_INSECURE and MCP_TLS_CA_BUNDLE are mutually exclusive"
             )
+        if self.require_inbound_auth and self.inbound_token is None:
+            raise ConfigurationError(
+                "MCP_REQUIRE_INBOUND_AUTH requires MCP_INBOUND_TOKEN"
+            )
         return self
+
+    @property
+    def spec_allowed_host_set(self) -> frozenset[str]:
+        """Normalized host allowlist for spec fetch (empty = any public host)."""
+        return frozenset(
+            h.strip().lower()
+            for h in self.spec_allowed_hosts.split(",")
+            if h.strip()
+        )
+
+    @property
+    def oauth2_allowed_token_host_set(self) -> frozenset[str]:
+        """Normalized host allowlist for OAuth2 token endpoints."""
+        return frozenset(
+            h.strip().lower()
+            for h in self.oauth2_allowed_token_hosts.split(",")
+            if h.strip()
+        )
+
+    def security_warnings(self) -> list[str]:
+        """Insecure combinations that warn at startup (or fail under strict)."""
+        warnings: list[str] = []
+        if self.tls_insecure:
+            warnings.append("MCP_TLS_INSECURE disables upstream certificate verification")
+        if self.upstream_base_url.startswith("http://"):
+            warnings.append("MCP_UPSTREAM_BASE_URL uses plaintext http")
+        if self.spec_source.startswith(("http://", "https://")) and not self.spec_source.startswith("https://"):
+            warnings.append("MCP_SPEC_SOURCE uses plaintext http")
+        if (
+            self.transport == "http"
+            and not self.require_inbound_auth
+            and self.http_host in ("0.0.0.0", "::")
+        ):
+            warnings.append(
+                "HTTP transport bound to all interfaces without inbound authentication"
+            )
+        if self.authz_policy.default_write == "allow":
+            warnings.append("authz default_write=allow permits all write operations")
+        return warnings
+
+    def enforce_security_policy(self) -> None:
+        """Strict mode: any warning becomes a startup failure."""
+        warnings = self.security_warnings()
+        if self.security_strict and warnings:
+            raise ConfigurationError(
+                f"MCP_SECURITY_STRICT rejected configuration: {'; '.join(warnings)}"
+            )
 
     @property
     def server_base_url(self) -> str:

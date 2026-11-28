@@ -24,10 +24,32 @@ from mcp_server.generation.arguments import ArgumentSpec
 logger = logging.getLogger(__name__)
 
 
-def sanitize_spec(raw: dict[str, Any]) -> dict[str, Any]:
+def _strip_external_urls(node: Any) -> None:
+    """Remove ``externalDocs`` blocks and info contact/license URLs (iterative)."""
+    stack: list[Any] = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            current.pop("externalDocs", None)
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+
+
+def sanitize_spec(
+    raw: dict[str, Any], *, strip_external: bool = False
+) -> dict[str, Any]:
     """Strip deployment-sensitive fields from the raw spec for exposure."""
     sanitized = json.loads(json.dumps(raw, default=str))
     sanitized.pop("servers", None)
+    if strip_external:
+        info = sanitized.get("info")
+        if isinstance(info, dict):
+            for key in ("contact", "license"):
+                sub = info.get(key)
+                if isinstance(sub, dict):
+                    sub.pop("url", None)
+        _strip_external_urls(sanitized)
     components = sanitized.get("components")
     if isinstance(components, dict) and "securitySchemes" in components:
         components["securitySchemes"] = {

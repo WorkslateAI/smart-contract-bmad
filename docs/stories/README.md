@@ -107,6 +107,21 @@
 - [Story 7.11: Refactor sweep](epic-07-stories/Story-7.11.md) — 2 points
 - [Story 7.12: End-to-end fault-tolerance verification](epic-07-stories/Story-7.12.md) — 5 points
 
+## Epic 8: OWASP Security Hardening for the Generated MCP Server
+
+- [Story 8.1: Threat model and OWASP control baseline](epic-08-stories/Story-8.1.md) — 2 points
+- [Story 8.2: Harden remote spec fetch against SSRF](epic-08-stories/Story-8.2.md) — 5 points
+- [Story 8.3: Bound spec parsing and $ref resolution](epic-08-stories/Story-8.3.md) — 3 points
+- [Story 8.4: Constrain dynamic model generation](epic-08-stories/Story-8.4.md) — 3 points
+- [Story 8.5: Bound upstream responses and redirect credential safety](epic-08-stories/Story-8.5.md) — 5 points
+- [Story 8.6: Inbound authentication for streamable-HTTP transport](epic-08-stories/Story-8.6.md) — 5 points
+- [Story 8.7: Harden credential handling and OAuth2 token endpoint validation](epic-08-stories/Story-8.7.md) — 3 points
+- [Story 8.8: Secure configuration warnings and strict mode](epic-08-stories/Story-8.8.md) — 3 points
+- [Story 8.9: Dependency and static security gates](epic-08-stories/Story-8.9.md) — 2 points
+- [Story 8.10: Secret and data-leakage redaction sweep](epic-08-stories/Story-8.10.md) — 3 points
+- [Story 8.11: Refactor sweep](epic-08-stories/Story-8.11.md) — 2 points
+- [Story 8.12: End-to-end OWASP verification against the hostile corpus](epic-08-stories/Story-8.12.md) — 5 points
+
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from
 requirements and acceptance criteria to design, source, and tests.

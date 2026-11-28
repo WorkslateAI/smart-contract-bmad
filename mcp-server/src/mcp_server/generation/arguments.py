@@ -23,10 +23,13 @@ from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, create_model
 
+from mcp_server.observability.errors import SpecLoadError
+from mcp_server.parsing.guards import SchemaGuards
 from mcp_server.parsing.model import Operation, Parameter
 from mcp_server.parsing.resolver import CIRCULAR_MARKER
 
 _IDENT_SAFE = re.compile(r"[^a-zA-Z0-9_]")
+_MAX_MODEL_DEPTH = 64
 _FORMATS_STRING = {"date-time", "date", "time", "duration", "uuid", "email", "uri", "hostname", "ipv4", "ipv6", "byte", "password", "binary"}
 
 
@@ -59,15 +62,20 @@ def _allof_merge(schemas: list[dict[str, Any]]) -> dict[str, Any] | None:
     return merged
 
 
-def _schema_to_annotation(schema: dict[str, Any], name_hint: str) -> Any:
+def _schema_to_annotation(
+    schema: dict[str, Any], name_hint: str, _depth: int = 0
+) -> Any:
     """Map a resolved JSON Schema node to a Python/Pydantic annotation."""
+    if _depth > _MAX_MODEL_DEPTH:
+        raise SpecLoadError("A schema exceeds the model-generation depth ceiling.")
     if CIRCULAR_MARKER in schema:
         return dict[str, Any]
 
     for combiner in ("oneOf", "anyOf"):
         if combiner in schema and isinstance(schema[combiner], list):
             options = [
-                _schema_to_annotation(sub, name_hint) for sub in schema[combiner]
+                _schema_to_annotation(sub, name_hint, _depth + 1)
+                for sub in schema[combiner]
             ]
             return Union[tuple(options)] if options else Any
 
@@ -77,7 +85,8 @@ def _schema_to_annotation(schema: dict[str, Any], name_hint: str) -> Any:
             schema = {**merged, **{k: v for k, v in schema.items() if k != "allOf"}}
         else:
             options = [
-                _schema_to_annotation(sub, name_hint) for sub in schema["allOf"]
+                _schema_to_annotation(sub, name_hint, _depth + 1)
+                for sub in schema["allOf"]
             ]
             return Union[tuple(options)] if options else Any
 
@@ -91,7 +100,11 @@ def _schema_to_annotation(schema: dict[str, Any], name_hint: str) -> Any:
     schema_type = schema.get("type")
     if isinstance(schema_type, list):  # e.g. ["string", "null"]
         non_null = [t for t in schema_type if t != "null"]
-        inner = _schema_to_annotation({**schema, "type": non_null[0] if non_null else "string"}, name_hint)
+        inner = _schema_to_annotation(
+            {**schema, "type": non_null[0] if non_null else "string"},
+            name_hint,
+            _depth + 1,
+        )
         return Union[inner, None]
 
     if schema_type == "string" or schema_type is None:
@@ -132,7 +145,7 @@ def _schema_to_annotation(schema: dict[str, Any], name_hint: str) -> Any:
 
     if schema_type == "array":
         item_schema = schema.get("items") or {}
-        item_type = _schema_to_annotation(item_schema, f"{name_hint}_item")
+        item_type = _schema_to_annotation(item_schema, f"{name_hint}_item", _depth + 1)
         meta = {}
         if "minItems" in schema:
             meta["min_length"] = schema["minItems"]
@@ -143,12 +156,14 @@ def _schema_to_annotation(schema: dict[str, Any], name_hint: str) -> Any:
         )
 
     if schema_type == "object" or "properties" in schema:
-        return _build_object_model(schema, name_hint)
+        return _build_object_model(schema, name_hint, _depth + 1)
 
     return Any
 
 
-def _build_object_model(schema: dict[str, Any], name_hint: str) -> Any:
+def _build_object_model(
+    schema: dict[str, Any], name_hint: str, _depth: int = 0
+) -> Any:
     """Create a nested Pydantic model for an inline object schema."""
     properties = schema.get("properties") or {}
     required = set(schema.get("required") or [])
@@ -167,6 +182,7 @@ def _build_object_model(schema: dict[str, Any], name_hint: str) -> Any:
         annotation = _schema_to_annotation(
             prop_schema if isinstance(prop_schema, dict) else {},
             f"{name_hint}_{field_name}",
+            _depth + 1,
         )
         kwargs: dict[str, Any] = {"alias": str(prop_name)}
         if isinstance(prop_schema, dict) and prop_schema.get("description"):
@@ -195,8 +211,20 @@ class ArgumentSpec:
     confirmation_gated: bool
 
 
-def build_argument_spec(operation: Operation, *, gated: bool) -> ArgumentSpec:
-    """Build the dynamic argument model for one normalized operation."""
+def build_argument_spec(
+    operation: Operation, *, gated: bool, guards: SchemaGuards | None = None
+) -> ArgumentSpec:
+    """Build the dynamic argument model for one normalized operation.
+
+    Defensive pass: schemas are re-vetted even though the parser already
+    vetted them — ``Operation`` objects may be constructed programmatically.
+    """
+    active = guards or SchemaGuards()
+    for param in operation.parameters:
+        active.vet_schema(param.schema_)
+    if operation.request_body is not None:
+        for body_schema in operation.request_body.media_types.values():
+            active.vet_schema(body_schema)
     used: set[str] = set()
     fields: dict[str, Any] = {}
     wire_names: dict[str, str] = {}

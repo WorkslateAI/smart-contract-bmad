@@ -3,6 +3,12 @@
 The same generated server serves either transport — selected purely by
 ``MCP_TRANSPORT``. HTTP mode also publishes ``/health/live``,
 ``/health/ready``, and ``/metrics`` routes for the compose healthcheck.
+
+HTTP requests run under inbound bearer authentication when
+``MCP_REQUIRE_INBOUND_AUTH`` is set: the ASGI app is wrapped in
+:class:`InboundAuthMiddleware` and served via uvicorn so the gate applies
+identically in tests and production. ``/health/*`` stays open for probes;
+``/metrics`` follows ``MCP_METRICS_PUBLIC``.
 """
 
 from __future__ import annotations
@@ -10,12 +16,14 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import uvicorn
 from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from mcp_server.config.settings import Settings
 from mcp_server.observability.metrics import MetricsRegistry
+from mcp_server.transport.auth import InboundAuthMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -47,17 +55,37 @@ async def run(mcp: FastMCP, settings: Settings) -> None:
             settings.http_port,
             settings.http_path,
         )
-        await mcp.run_async(
-            transport="http",
-            host=settings.http_host,
-            port=settings.http_port,
-            path=settings.http_path,
+        if not settings.require_inbound_auth:
+            logger.warning(
+                "HTTP transport has no inbound authentication — development only",
+                extra={"event": "insecure_config", "control": "inbound_auth"},
+            )
+        app = build_http_app(mcp, settings)
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app,
+                host=settings.http_host,
+                port=settings.http_port,
+                log_level=settings.log_level.lower(),
+            )
         )
+        await server.serve()
     else:
         logger.info("Starting STDIO transport")
         await mcp.run_async(transport="stdio")
 
 
 def build_http_app(mcp: FastMCP, settings: Settings) -> Any:
-    """ASGI app for the streamable-HTTP transport (used by tests/uvicorn)."""
-    return mcp.http_app(path=settings.http_path)
+    """ASGI app for the streamable-HTTP transport (used by tests/uvicorn).
+
+    The inbound-auth gate wraps the app only when required — STDIO callers
+    never reach this path.
+    """
+    app = mcp.http_app(path=settings.http_path)
+    if settings.require_inbound_auth and settings.inbound_token is not None:
+        app = InboundAuthMiddleware(
+            app,
+            token=settings.inbound_token,
+            metrics_public=settings.metrics_public,
+        )
+    return app

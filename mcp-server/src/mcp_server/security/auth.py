@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from typing import Any, Protocol
+from urllib.parse import urlparse
 
 import httpx
 from fastmcp.server.dependencies import get_http_headers
@@ -153,7 +155,7 @@ class OAuth2ClientCredentials:
         self._scopes = scopes
         self._client = http_client
         self._lock = asyncio.Lock()
-        self._cached_token: str | None = None
+        self._cached_token: SecretStr | None = None
         self._expires_at = 0.0
 
     async def _fetch_token(self) -> str:
@@ -182,18 +184,18 @@ class OAuth2ClientCredentials:
             expires_in = float(payload.get("expires_in", 3600))
         except (ValueError, KeyError, TypeError) as exc:
             raise UpstreamAuthError("OAuth2 token response was malformed.") from exc
-        self._cached_token = str(token)
+        self._cached_token = SecretStr(str(token))
         self._expires_at = time.monotonic() + expires_in - self._EXPIRY_SKEW
-        return self._cached_token
+        return self._cached_token.get_secret_value()
 
     async def token(self) -> str:
         """Return a valid access token, refreshing on expiry (single flight)."""
         if self._cached_token and time.monotonic() < self._expires_at:
-            return self._cached_token
+            return self._cached_token.get_secret_value()
         async with self._lock:
             # Re-check inside the lock — another call may have refreshed.
             if self._cached_token and time.monotonic() < self._expires_at:
-                return self._cached_token
+                return self._cached_token.get_secret_value()
             return await self._fetch_token()
 
 
@@ -205,7 +207,12 @@ class _OAuth2RequestAuth:
 
     def apply(self, request: dict[str, Any]) -> dict[str, Any]:
         # Token resolution is async; the executor awaits token() before apply.
-        request["headers"]["Authorization"] = f"Bearer {self._provider._cached_token}"
+        cached = self._provider._cached_token
+        if cached is None:
+            raise UpstreamAuthError("OAuth2 access token is unavailable.")
+        request["headers"]["Authorization"] = (
+            f"Bearer {cached.get_secret_value()}"
+        )
         return request
 
 
@@ -224,11 +231,26 @@ class AuthRegistry:
         *,
         bearer_passthrough: bool = False,
         http_client: httpx.AsyncClient | None = None,
+        allowed_token_hosts: frozenset[str] = frozenset(),
     ) -> None:
         self._api = api
         self._bearer_passthrough = bearer_passthrough
         self._http_client = http_client
+        self._allowed_token_hosts = allowed_token_hosts
         self._oauth2_providers: dict[str, OAuth2ClientCredentials] = {}
+
+    def _check_token_url(self, url: str, *, enforce_hosts: bool) -> None:
+        """Validate a resolved token endpoint: HTTPS always, allowlist for spec URLs."""
+        parsed = urlparse(url)
+        if parsed.scheme != "https":
+            raise UpstreamAuthError(
+                "OAuth2 token endpoint must use https."
+            )
+        host = (parsed.hostname or "").lower()
+        if enforce_hosts and self._allowed_token_hosts and host not in self._allowed_token_hosts:
+            raise UpstreamAuthError(
+                "OAuth2 token endpoint is not in the allowed hosts list."
+            )
 
     def _build_strategy(
         self, scheme: SecuritySchemeInfo, scopes: list[str]
@@ -266,16 +288,17 @@ class AuthRegistry:
             if provider is None:
                 if self._http_client is None:
                     raise UpstreamAuthError("OAuth2 requires an HTTP client.")
-                token_url = scheme.token_url
-                import os
-
-                token_url = os.environ.get(
-                    env_key_for_scheme(prefix, "TOKEN_URL"), token_url
+                override = os.environ.get(
+                    env_key_for_scheme(prefix, "TOKEN_URL")
                 )
+                token_url = override or scheme.token_url
                 if not token_url:
                     raise UpstreamAuthError(
                         f"OAuth2 scheme {prefix!r} has no token URL."
                     )
+                # Spec-supplied URLs get the allowlist; env overrides are
+                # operator-trusted but still must be HTTPS.
+                self._check_token_url(token_url, enforce_hosts=override is None)
                 client_id_secret = require_secret(
                     env_key_for_scheme(prefix, "CLIENT_ID"),
                     context=f"oauth2 scheme {prefix!r}",

@@ -8,6 +8,7 @@ transport.
 from __future__ import annotations
 
 import asyncio
+import logging
 import sys
 
 from dotenv import load_dotenv
@@ -18,6 +19,8 @@ from mcp_server.observability.logging import configure_logging
 from mcp_server.server import build_server
 from mcp_server.transport.runner import run
 
+logger = logging.getLogger(__name__)
+
 
 async def _amain() -> int:
     # .env supplies values exactly like exported env vars (real env wins) so
@@ -25,6 +28,9 @@ async def _amain() -> int:
     load_dotenv(".env")
     settings = Settings()  # type: ignore[call-arg] - populated from env
     configure_logging(json_output=settings.log_json, level=settings.log_level)
+    for warning in settings.security_warnings():
+        logger.warning(warning, extra={"event": "insecure_config"})
+    settings.enforce_security_policy()
     built = await build_server(settings)
     try:
         await run(built.mcp, settings)

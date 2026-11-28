@@ -40,7 +40,15 @@ def resolve_secret(env_name: str) -> SecretStr | None:
     file_path = os.environ.get(f"{env_name}_FILE")
     if file_path:
         try:
-            content = Path(file_path).read_text(encoding="utf-8").strip()
+            path = Path(file_path)
+            if os.name == "posix" and path.stat().st_mode & 0o077:
+                # Warn, never fail — the operator may intentionally rely on
+                # group-readable mounts; only the env var name is logged.
+                logger.warning(
+                    "credential file is group/world-readable",
+                    extra={"event": "insecure_credential_file", "env": env_name},
+                )
+            content = path.read_text(encoding="utf-8").strip()
         except OSError as exc:
             raise UpstreamAuthError(
                 f"Credential file for {env_name} is unreadable."

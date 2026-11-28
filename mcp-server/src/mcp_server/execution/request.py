@@ -8,6 +8,7 @@ substitution, query/header/cookie serialization, and body encoding for
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -22,6 +23,7 @@ _PATH_PARAM = re.compile(r"\{([^}]+)\}")
 _JSON_MEDIA = "application/json"
 _FORM_MEDIA = "application/x-www-form-urlencoded"
 _MULTIPART_MEDIA = "multipart/form-data"
+_DEFAULT_MAX_BODY_BYTES = 8 * 1024 * 1024
 
 
 @dataclass
@@ -47,6 +49,31 @@ def _serialize_value(value: Any) -> str:
     return str(value)
 
 
+def _serialized_header_value(value: Any, location: str) -> str:
+    """Serialize a header/cookie value; CR/LF smuggling is rejected outright."""
+    serialized = _serialize_value(value)
+    if "\r" in serialized or "\n" in serialized:
+        raise ToolValidationError(
+            f"A {location} argument contains a CR/LF character."
+        )
+    return serialized
+
+
+def _body_size(request: PreparedRequest) -> int:
+    """Best-effort serialized size of the request body in bytes."""
+    if request.json_body is not None:
+        try:
+            return len(json.dumps(request.json_body, default=str).encode("utf-8"))
+        except (TypeError, ValueError):
+            return len(str(request.json_body).encode("utf-8"))
+    if request.form_body is not None:
+        total = 0
+        for key, value in request.form_body.items():
+            total += len(str(key)) + len(_serialize_value(value))
+        return total
+    return 0
+
+
 def _explode_query(params: list[tuple[str, str]], name: str, value: Any) -> None:
     """Serialize a query parameter (form style, exploded for arrays/objects)."""
     if isinstance(value, list):
@@ -65,6 +92,8 @@ def build_request(
     arguments: dict[str, Any],
     wire_names: dict[str, str],
     locations: dict[str, str],
+    *,
+    max_body_bytes: int = _DEFAULT_MAX_BODY_BYTES,
 ) -> PreparedRequest:
     """Render a :class:`PreparedRequest` from validated tool arguments.
 
@@ -88,10 +117,10 @@ def build_request(
                 _explode_query(request.params, wire, value)
         elif location == "header":
             if value is not None:
-                request.headers[wire] = _serialize_value(value)
+                request.headers[wire] = _serialized_header_value(value, "header")
         elif location == "cookie":
             if value is not None:
-                request.cookies[wire] = _serialize_value(value)
+                request.cookies[wire] = _serialized_header_value(value, "cookie")
         elif location == "body":
             body_fields[wire] = value
         elif location == "raw_body":
@@ -128,4 +157,8 @@ def build_request(
             # Unmapped media type: send raw JSON — documented pass-through.
             request.json_body = body_fields.get("__raw__", body_fields)
             request.headers.setdefault("Content-Type", _JSON_MEDIA)
+        if _body_size(request) > max_body_bytes:
+            raise ToolValidationError(
+                "The request body exceeds the configured byte ceiling."
+            )
     return request

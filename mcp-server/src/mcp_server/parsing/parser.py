@@ -12,6 +12,7 @@ import logging
 import re
 from typing import Any
 
+from mcp_server.parsing.guards import SchemaGuards
 from mcp_server.parsing.model import (
     Operation,
     Parameter,
@@ -69,8 +70,25 @@ def _resolve_or_none(resolver: RefResolver, node: Any, context: str) -> Any:
         return None
 
 
+def _check_doc_depth(node: Any, max_depth: int) -> None:
+    """Iterative depth check on the raw document — never recurses."""
+    stack: list[tuple[Any, int]] = [(node, 1)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > max_depth:
+            raise SpecLoadError("Spec exceeds the document nesting-depth ceiling.")
+        if isinstance(current, dict):
+            stack.extend((v, depth + 1) for v in current.values())
+        elif isinstance(current, list):
+            stack.extend((v, depth + 1) for v in current)
+
+
 def _parse_parameters(
-    resolver: RefResolver, op_node: dict[str, Any], path_node: dict[str, Any], context: str
+    resolver: RefResolver,
+    guards: SchemaGuards,
+    op_node: dict[str, Any],
+    path_node: dict[str, Any],
+    context: str,
 ) -> tuple[Parameter, ...]:
     """Merge path-level + operation-level parameters (operation wins on name+in)."""
     merged: dict[tuple[str, str], Parameter] = {}
@@ -88,6 +106,8 @@ def _parse_parameters(
                 logger.warning("Skipping parameter with invalid name/in at %s", context)
                 continue
             schema = resolved.get("schema") or {}
+            if isinstance(schema, dict):
+                guards.vet_schema(schema)
             merged[(name, location)] = Parameter(
                 name=name,
                 location=location,  # type: ignore[arg-type]
@@ -99,7 +119,10 @@ def _parse_parameters(
 
 
 def _parse_request_body(
-    resolver: RefResolver, op_node: dict[str, Any], context: str
+    resolver: RefResolver,
+    guards: SchemaGuards,
+    op_node: dict[str, Any],
+    context: str,
 ) -> RequestBody | None:
     raw = op_node.get("requestBody")
     if raw is None:
@@ -111,6 +134,8 @@ def _parse_request_body(
     for media_type, media_obj in (resolved.get("content") or {}).items():
         if isinstance(media_obj, dict):
             schema = media_obj.get("schema") or {}
+            if isinstance(schema, dict):
+                guards.vet_schema(schema)
             media_types[str(media_type)] = schema if isinstance(schema, dict) else {}
     if not media_types:
         return None
@@ -122,7 +147,10 @@ def _parse_request_body(
 
 
 def _parse_responses(
-    resolver: RefResolver, op_node: dict[str, Any], context: str
+    resolver: RefResolver,
+    guards: SchemaGuards,
+    op_node: dict[str, Any],
+    context: str,
 ) -> dict[str, ResponseInfo]:
     out: dict[str, ResponseInfo] = {}
     for status, raw in (op_node.get("responses") or {}).items():
@@ -133,6 +161,8 @@ def _parse_responses(
         for media_type, media_obj in (resolved.get("content") or {}).items():
             if isinstance(media_obj, dict):
                 schema = media_obj.get("schema") or {}
+                if isinstance(schema, dict):
+                    guards.vet_schema(schema)
                 media_types[str(media_type)] = schema if isinstance(schema, dict) else {}
         out[str(status)] = ResponseInfo(
             description=str(resolved.get("description") or ""),
@@ -193,10 +223,35 @@ def _parse_security_schemes(
 
 
 class SpecParser:
-    """Produces the normalized :class:`ParsedApi` from a validated document."""
+    """Produces the normalized :class:`ParsedApi` from a validated document.
+
+    Bounded by construction: document depth, ``$ref`` chain/node budgets, and
+    operation count are configurable; every schema the spec supplies is vetted
+    through :class:`SchemaGuards` before it reaches the normalized model.
+    """
+
+    def __init__(
+        self,
+        *,
+        max_ref_depth: int = 32,
+        max_resolved_nodes: int = 50_000,
+        max_doc_depth: int = 64,
+        max_operations: int = 500,
+        guards: SchemaGuards | None = None,
+    ) -> None:
+        self._max_ref_depth = max_ref_depth
+        self._max_resolved_nodes = max_resolved_nodes
+        self._max_doc_depth = max_doc_depth
+        self._max_operations = max_operations
+        self._guards = guards or SchemaGuards(max_depth=max_doc_depth)
 
     def parse(self, document: dict[str, Any]) -> ParsedApi:
-        resolver = RefResolver(document)
+        _check_doc_depth(document, self._max_doc_depth)
+        resolver = RefResolver(
+            document,
+            max_depth=self._max_ref_depth,
+            max_nodes=self._max_resolved_nodes,
+        )
         info = document.get("info") or {}
         global_security = _parse_security(document.get("security"))
         security_schemes = _parse_security_schemes(resolver, document)
@@ -234,6 +289,10 @@ class SpecParser:
                 extensions = {
                     k: v for k, v in op_node.items() if k.startswith("x-")
                 }
+                if len(operations) >= self._max_operations:
+                    raise SpecLoadError(
+                        "Spec exceeds the operation-count ceiling."
+                    )
                 operations.append(
                     Operation(
                         name=name,
@@ -244,9 +303,15 @@ class SpecParser:
                         tags=tuple(
                             str(t) for t in (op_node.get("tags") or []) if isinstance(t, str)
                         ),
-                        parameters=_parse_parameters(resolver, op_node, path_node, context),
-                        request_body=_parse_request_body(resolver, op_node, context),
-                        responses=_parse_responses(resolver, op_node, context),
+                        parameters=_parse_parameters(
+                            resolver, self._guards, op_node, path_node, context
+                        ),
+                        request_body=_parse_request_body(
+                            resolver, self._guards, op_node, context
+                        ),
+                        responses=_parse_responses(
+                            resolver, self._guards, op_node, context
+                        ),
                         security=security,
                         idempotent=bool(extensions.get("x-idempotent")),
                         irreversible=bool(extensions.get("x-irreversible")),

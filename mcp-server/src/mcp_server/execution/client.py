@@ -9,6 +9,11 @@ Non-2xx responses become :class:`UpstreamHttpError` with a truncated, sanitized
 body excerpt. Transport failures become :class:`UpstreamTransportError`.
 Responses are validated against the declared response schema (via
 ``jsonschema``); undeclared responses pass through — documented behavior.
+
+Response bodies are read through a streamed byte ceiling — an oversized
+response aborts rather than materializing in memory. Redirects are followed
+manually, bounded, and never carry credentials across origins: a redirect
+that changes scheme/host/port is rejected outright.
 """
 
 from __future__ import annotations
@@ -33,6 +38,7 @@ logger = logging.getLogger(__name__)
 
 _BODY_EXCERPT_LIMIT = 300
 _IDEMPOTENT_METHODS = {"PUT", "DELETE"}
+_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
 
 def _sanitize_excerpt(body: bytes) -> str:
@@ -59,7 +65,7 @@ class RestExecutor:
             timeout=timeout,
             limits=limits,
             verify=settings.upstream_ssl_context(),
-            follow_redirects=True,
+            follow_redirects=False,
         )
         self._semaphore = asyncio.Semaphore(settings.max_concurrent)
 
@@ -70,6 +76,75 @@ class RestExecutor:
     async def aclose(self) -> None:
         if self._owns_client:
             await self._client.aclose()
+
+    async def _read_capped(self, response: httpx.Response) -> bytes:
+        """Stream the response body, aborting past the configured ceiling."""
+        content_length = response.headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > self._settings.max_response_bytes:
+                    raise UpstreamTransportError(
+                        "Upstream response exceeds the configured byte ceiling."
+                    )
+            except ValueError:
+                pass  # unparseable header → fall through to streamed counting
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in response.aiter_bytes():
+            total += len(chunk)
+            if total > self._settings.max_response_bytes:
+                raise UpstreamTransportError(
+                    "Upstream response exceeds the configured byte ceiling."
+                )
+            chunks.append(chunk)
+        return b"".join(chunks)
+
+    @staticmethod
+    def _same_origin(a: httpx.URL, b: httpx.URL) -> bool:
+        """Origin equality: scheme + host + effective port."""
+        return (a.scheme, a.host, a.port) == (b.scheme, b.host, b.port)
+
+    async def _request(self, request: PreparedRequest) -> httpx.Response:
+        """Send with a bounded, credential-safe redirect loop.
+
+        Redirects stay same-origin only — a hop to a different scheme/host/port
+        is rejected rather than forwarding injected Authorization/Cookie
+        headers to a new origin.
+        """
+        url: str | httpx.URL = request.path
+        method = request.method
+        kwargs = self._build(request)
+        for _ in range(self._settings.upstream_max_redirects + 1):
+            wire = self._client.build_request(method, url, **kwargs)
+            response = await self._client.send(wire, stream=True)
+            if response.status_code not in _REDIRECT_STATUSES:
+                try:
+                    body = await self._read_capped(response)
+                finally:
+                    await response.aclose()
+                return httpx.Response(
+                    response.status_code,
+                    headers=response.headers,
+                    content=body,
+                    request=wire,
+                )
+            location = response.headers.get("location")
+            await response.aclose()
+            if not location:
+                raise UpstreamTransportError(
+                    "Upstream returned a redirect without a Location header."
+                )
+            target = wire.url.join(location)
+            if not self._same_origin(wire.url, target):
+                raise UpstreamTransportError(
+                    "Upstream redirect crossed origins — refused."
+                )
+            if response.status_code == 303 and method not in ("GET", "HEAD"):
+                method = "GET"
+                kwargs = {"params": request.params, "headers": request.headers,
+                          "cookies": request.cookies}
+            url = target
+        raise UpstreamTransportError("Upstream redirect limit exceeded.")
 
     def _retryable(self, operation: Operation) -> bool:
         if is_safe_method(operation.method):
@@ -132,9 +207,7 @@ class RestExecutor:
         async with self._semaphore:
             for attempt in range(1, attempts + 1):
                 try:
-                    response = await self._client.request(
-                        request.method, request.path, **self._build(request)
-                    )
+                    response = await self._request(request)
                 except httpx.TimeoutException as exc:
                     last_error = UpstreamTransportError(
                         f"Upstream request timed out ({request.method} {request.path})."

@@ -1,17 +1,28 @@
-"""OpenAPI document ingestion and validation (Story 6.2).
+"""OpenAPI document ingestion and validation.
 
 Loads OpenAPI 3.x JSON or YAML from a file path or HTTP(S) URL — supplied via
 ``MCP_SPEC_SOURCE`` — and validates the document before it reaches the parser.
 Any failure raises :class:`SpecLoadError` and aborts startup; the server never
 exposes a partial tool surface from an invalid spec.
+
+Remote fetches run under an egress policy (:class:`SpecFetchPolicy`): HTTPS is
+required unless explicitly opted out, an optional host allowlist applies,
+private/loopback/reserved addresses resolved after DNS are blocked on every
+redirect hop, redirects are bounded, the body-size cap is enforced while
+streaming, and an optional SHA-256 pin verifies document integrity.
 """
 
 from __future__ import annotations
 
+import hashlib
+import ipaddress
 import json
 import logging
+import socket
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 import httpx
 import yaml
@@ -22,7 +33,134 @@ from mcp_server.observability.errors import SpecLoadError
 
 logger = logging.getLogger(__name__)
 
-_MAX_SPEC_BYTES = 10 * 1024 * 1024  # 10 MiB guard against accidental huge files
+_DEFAULT_MAX_SPEC_BYTES = 10 * 1024 * 1024  # 10 MiB
+_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+
+
+@dataclass(frozen=True)
+class SpecFetchPolicy:
+    """Egress policy for remote spec fetches.
+
+    ``allowed_hosts`` empty means any public host is permitted.
+    ``block_private_ips`` rejects loopback/private/link-local/reserved/
+    multicast/unspecified addresses after DNS resolution on every hop.
+    ``sha256`` pins the fetched document (hex digest, case-insensitive).
+    """
+
+    allowed_hosts: frozenset[str] = field(default_factory=frozenset)
+    block_private_ips: bool = True
+    allow_insecure_http: bool = False
+    max_bytes: int = _DEFAULT_MAX_SPEC_BYTES
+    sha256: str | None = None
+    max_redirects: int = 3
+
+
+def _deny(reason: str) -> SpecLoadError:
+    """Log a structured denial and return the typed error."""
+    logger.warning(
+        "spec fetch denied", extra={"event": "spec_fetch_denied", "reason": reason}
+    )
+    return SpecLoadError(f"Spec fetch denied: {reason}.")
+
+
+def _resolve_ips(host: str) -> list[str]:
+    """Resolve a hostname to IP strings (monkeypatchable in tests)."""
+    return sorted({info[4][0] for info in socket.getaddrinfo(host, None)})
+
+
+def _is_blocked_ip(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return True
+    return (
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_reserved
+        or addr.is_multicast
+        or addr.is_unspecified
+    )
+
+
+def _check_url_allowed(url: str, policy: SpecFetchPolicy) -> None:
+    """Raise :class:`SpecLoadError` if ``url`` violates the egress policy."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise _deny("only http(s) spec sources are supported")
+    if parsed.scheme == "http" and not policy.allow_insecure_http:
+        raise _deny("http spec sources require an explicit insecure opt-in")
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise _deny("spec URL has no host")
+    if policy.allowed_hosts and host not in policy.allowed_hosts:
+        raise _deny("spec host is not in the allowlist")
+    if policy.block_private_ips:
+        try:
+            ips = _resolve_ips(host)
+        except OSError:
+            raise _deny("spec host does not resolve") from None
+        if not ips or any(_is_blocked_ip(ip) for ip in ips):
+            raise _deny("spec host resolves to a non-public address")
+
+
+async def _read_capped(response: httpx.Response, max_bytes: int, source: str) -> bytes:
+    """Read a streamed response body, aborting once the cap is exceeded."""
+    content_length = response.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > max_bytes:
+                raise SpecLoadError(f"Spec at {source} exceeds {max_bytes} bytes.")
+        except ValueError:
+            pass  # unparseable Content-Length → fall through to streaming count
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in response.aiter_bytes():
+        total += len(chunk)
+        if total > max_bytes:
+            raise SpecLoadError(f"Spec at {source} exceeds {max_bytes} bytes.")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+async def _fetch_remote(source: str, timeout: float, policy: SpecFetchPolicy) -> bytes:
+    """Fetch a remote spec under the egress policy with a bounded redirect loop."""
+    url = source
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+        for _ in range(policy.max_redirects + 1):
+            _check_url_allowed(url, policy)
+            try:
+                response = await client.send(
+                    client.build_request("GET", url), stream=True
+                )
+            except httpx.HTTPError as exc:
+                raise SpecLoadError(
+                    f"Could not fetch spec from {source}: {exc.__class__.__name__}."
+                ) from exc
+            try:
+                if response.status_code in _REDIRECT_STATUSES:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise SpecLoadError(
+                            f"Spec URL {source} returned HTTP {response.status_code} "
+                            "without a Location header."
+                        )
+                    url = urljoin(url, location)
+                    continue
+                if response.status_code != 200:
+                    raise SpecLoadError(
+                        f"Spec URL {source} returned HTTP {response.status_code}."
+                    )
+                return await _read_capped(response, policy.max_bytes, source)
+            finally:
+                await response.aclose()
+    raise SpecLoadError(f"Spec URL {source} exceeded {policy.max_redirects} redirects.")
+
+
+def _verify_sha256(content: bytes, expected: str, source: str) -> None:
+    digest = hashlib.sha256(content).hexdigest()
+    if digest.lower() != expected.strip().lower():
+        raise SpecLoadError(f"Spec at {source} failed SHA-256 integrity check.")
 
 
 def _parse_document(content: bytes, source: str) -> dict[str, Any]:
@@ -56,31 +194,26 @@ def _check_openapi_version(doc: dict[str, Any], source: str) -> None:
         )
 
 
-async def load_spec(source: str, *, timeout: float = 30.0) -> dict[str, Any]:
+async def load_spec(
+    source: str,
+    *,
+    timeout: float = 30.0,
+    policy: SpecFetchPolicy | None = None,
+) -> dict[str, Any]:
     """Fetch and return the raw spec mapping from a file path or URL."""
+    effective = policy or SpecFetchPolicy()
     if source.startswith(("http://", "https://")):
-        try:
-            async with httpx.AsyncClient(
-                timeout=timeout, follow_redirects=True
-            ) as client:
-                response = await client.get(source)
-        except httpx.HTTPError as exc:
-            raise SpecLoadError(
-                f"Could not fetch spec from {source}: {exc.__class__.__name__}."
-            ) from exc
-        if response.status_code != 200:
-            raise SpecLoadError(
-                f"Spec URL {source} returned HTTP {response.status_code}."
-            )
-        content = response.content
+        content = await _fetch_remote(source, timeout, effective)
     else:
         path = Path(source)
         try:
             content = path.read_bytes()
         except OSError as exc:
             raise SpecLoadError(f"Could not read spec file {source}.") from exc
-    if len(content) > _MAX_SPEC_BYTES:
-        raise SpecLoadError(f"Spec at {source} exceeds {_MAX_SPEC_BYTES} bytes.")
+        if len(content) > effective.max_bytes:
+            raise SpecLoadError(f"Spec at {source} exceeds {effective.max_bytes} bytes.")
+    if effective.sha256:
+        _verify_sha256(content, effective.sha256, source)
     return _parse_document(content, source)
 
 
@@ -103,7 +236,12 @@ def validate_spec(doc: dict[str, Any], source: str) -> dict[str, Any]:
     return doc
 
 
-async def load_validated_spec(source: str, *, timeout: float = 30.0) -> dict[str, Any]:
+async def load_validated_spec(
+    source: str,
+    *,
+    timeout: float = 30.0,
+    policy: SpecFetchPolicy | None = None,
+) -> dict[str, Any]:
     """Load + validate in one call. Raises SpecLoadError on any failure."""
-    doc = await load_spec(source, timeout=timeout)
+    doc = await load_spec(source, timeout=timeout, policy=policy)
     return validate_spec(doc, source)

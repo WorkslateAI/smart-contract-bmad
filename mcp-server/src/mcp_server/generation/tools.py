@@ -35,11 +35,20 @@ from mcp_server.observability.errors import (
 )
 from mcp_server.observability.logging import new_correlation_id
 from mcp_server.observability.metrics import MetricsRegistry, timed_call
+from mcp_server.parsing.guards import SchemaGuards
 from mcp_server.parsing.model import Operation, ParsedApi
 from mcp_server.security.auth import AuthRegistry
 from mcp_server.security.policy import Authorizer, Decision
 
 logger = logging.getLogger(__name__)
+
+
+def _scrub_errors(exc: ValidationError) -> list[dict[str, Any]]:
+    """Pydantic errors minus caller-supplied values (never echoed to clients)."""
+    return [
+        {k: e[k] for k in ("type", "loc", "msg") if k in e}
+        for e in exc.errors(include_url=False)
+    ]
 
 
 def _describe(operation: Operation, spec: ArgumentSpec, authorizer: Authorizer) -> str:
@@ -124,6 +133,9 @@ class ToolFactory:
         auth: AuthRegistry,
         authorizer: Authorizer,
         metrics: MetricsRegistry,
+        *,
+        max_body_bytes: int = 8 * 1024 * 1024,
+        guards: SchemaGuards | None = None,
     ) -> None:
         self._mcp = mcp
         self._api = api
@@ -131,6 +143,8 @@ class ToolFactory:
         self._auth = auth
         self._authorizer = authorizer
         self._metrics = metrics
+        self._max_body_bytes = max_body_bytes
+        self._guards = guards
         self.argument_specs: dict[str, ArgumentSpec] = {}
 
     def _build_handler(
@@ -145,12 +159,16 @@ class ToolFactory:
                         args = spec.model(**kwargs)
                     except ValidationError as exc:
                         raise ToolError(
-                            f"validation_error: {exc.errors(include_url=False)}"
+                            f"validation_error: {_scrub_errors(exc)}"
                         ) from exc
                     self._authorizer.enforce(operation, confirmation)
                     values = args.model_dump(mode="json", by_alias=False)
                     request: PreparedRequest = build_request(
-                        operation, values, spec.wire_names, spec.locations
+                        operation,
+                        values,
+                        spec.wire_names,
+                        spec.locations,
+                        max_body_bytes=self._max_body_bytes,
                     )
                     prepared = {
                         "headers": request.headers,
@@ -199,7 +217,9 @@ class ToolFactory:
                 or self._authorizer.evaluate(operation).decision
                 is Decision.REQUIRE_CONFIRMATION
             )
-            spec = build_argument_spec(operation, gated=gated)
+            spec = build_argument_spec(
+                operation, gated=gated, guards=self._guards
+            )
             handler = self._build_handler(operation, spec)
             description = _describe(operation, spec, self._authorizer)
             self._mcp.add_tool(

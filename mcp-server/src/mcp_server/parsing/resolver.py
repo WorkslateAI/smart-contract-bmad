@@ -20,10 +20,23 @@ CIRCULAR_MARKER = "x-circular-ref"
 
 
 class RefResolver:
-    """Resolves local ``$ref`` pointers inside a single OpenAPI document."""
+    """Resolves local ``$ref`` pointers inside a single OpenAPI document.
 
-    def __init__(self, document: dict[str, Any]) -> None:
+    ``max_depth`` bounds the live ``$ref`` chain length; ``max_nodes`` bounds
+    the total number of dict/list nodes visited while resolving. Exceeding
+    either budget raises :class:`SpecLoadError` — never ``RecursionError``.
+    """
+
+    def __init__(
+        self,
+        document: dict[str, Any],
+        *,
+        max_depth: int = 32,
+        max_nodes: int = 50_000,
+    ) -> None:
         self._document = document
+        self._max_depth = max_depth
+        self._nodes_remaining = max_nodes
 
     def _lookup(self, pointer: str) -> Any:
         """Resolve a ``#/a/b/c`` JSON pointer to the referenced node."""
@@ -42,6 +55,12 @@ class RefResolver:
                 )
         return node
 
+    def _budget(self) -> None:
+        """Charge one visited node against the resolution budget."""
+        self._nodes_remaining -= 1
+        if self._nodes_remaining < 0:
+            raise SpecLoadError("Spec resolution exceeded the resolved-node budget.")
+
     def resolve(self, node: Any, _stack: frozenset[str] = frozenset()) -> Any:
         """Deep-resolve ``node``, replacing ``$ref`` objects with their targets.
 
@@ -49,15 +68,21 @@ class RefResolver:
         target (OpenAPI 3.1 semantics; harmless on 3.0 specs).
         """
         if isinstance(node, list):
+            self._budget()
             return [self.resolve(item, _stack) for item in node]
         if not isinstance(node, dict):
             return node
+        self._budget()
 
         ref = node.get("$ref")
         if isinstance(ref, str):
             if ref in _stack:
                 logger.warning("Circular $ref detected at %s — using marker node", ref)
                 return {CIRCULAR_MARKER: ref}
+            if len(_stack) >= self._max_depth:
+                raise SpecLoadError(
+                    f"$ref chain exceeds the depth budget at {ref!r}."
+                )
             target = self._lookup(ref)
             resolved = self.resolve(target, _stack | {ref})
             siblings = {k: v for k, v in node.items() if k != "$ref"}
