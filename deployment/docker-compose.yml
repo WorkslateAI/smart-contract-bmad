@@ -152,7 +152,7 @@ services:
     networks: [smart-contract]
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
     profiles: [workflow]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -172,7 +172,7 @@ services:
     networks: [smart-contract]
 
   zeebe:
-    image: camunda/zeebe:8.9.11
+    image: camunda/zeebe:8.9.0
     profiles: [workflow]
     restart: unless-stopped
     stop_grace_period: 30s
@@ -208,7 +208,7 @@ services:
     networks: [smart-contract]
 
   operate:
-    image: camunda/operate:8.9.11
+    image: camunda/operate:8.9.0
     profiles: [workflow]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -235,7 +235,7 @@ services:
     networks: [smart-contract]
 
   tasklist:
-    image: camunda/tasklist:8.9.11
+    image: camunda/tasklist:8.9.0
     profiles: [workflow]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
