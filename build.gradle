@@ -58,7 +58,7 @@ subprojects { project ->
 	}
 	dependencies {
 		// Dependencies every module needs (like logging or testing tools)
-		testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+		testImplementation 'org.junit.jupiter:junit-jupiter:5.14.5'
 
 		// Inherited from parent
 		implementation 'org.springframework.boot:spring-boot-starter-web'
