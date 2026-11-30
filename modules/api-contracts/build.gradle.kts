@@ -16,7 +16,7 @@ java {
 }
 
 dependencies {
-    api(platform("org.springframework.boot:spring-boot-dependencies:4.1.0"))
+    api(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     api("org.springframework:spring-web")
     api("jakarta.validation:jakarta.validation-api")
     api("io.swagger.core.v3:swagger-annotations-jakarta:2.2.39")
