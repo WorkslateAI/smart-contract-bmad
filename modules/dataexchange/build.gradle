@@ -12,7 +12,7 @@ repositories {
 dependencies {
     implementation 'org.springframework.kafka:spring-kafka'
     // Snappy codec for producer compression.type=snappy
-    implementation 'org.xerial.snappy:snappy-java:1.1.10.8'
+    implementation 'org.xerial.snappy:snappy-java:1.1.10.9'
 
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
