@@ -23,7 +23,7 @@ spring-boot-configuration-processor = { module = "org.springframework.boot:sprin
 spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 
 # Camunda
-camunda-spring-boot-starter = { module = "io.camunda:camunda-spring-boot-starter", version = "8.10.12" }
+camunda-spring-boot-starter = { module = "io.camunda:camunda-spring-boot-starter", version = "8.9.0" }
 
 # Resilience4j
 resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4", version = "2.4.0" }

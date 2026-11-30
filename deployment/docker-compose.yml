@@ -72,7 +72,7 @@ services:
     volumes:
       - kafka_kraft_data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD", "bash", "-c", "cub kafka-ready -b kafka:29092 1 20"]
+      test: ["CMD", "bash", "-c", "kafka-broker-api-versions --bootstrap-server kafka:29092 >/dev/null 2>&1"]
       interval: 10s
       timeout: 25s
       retries: 10
@@ -168,7 +168,8 @@ services:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
       interval: 10s
       timeout: 5s
-      retries: 15
+      retries: 90
+      start_period: 120s
     networks: [smart-contract]
 
   zeebe:

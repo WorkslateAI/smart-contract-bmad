@@ -11,7 +11,7 @@ repositories {
 
 dependencies {
 //  implementation("io.camunda:zeebe-bpmn-model:8.9.0")
-    implementation(platform("io.camunda:zeebe-bom:8.10.12"))
+    implementation(platform("io.camunda:zeebe-bom:8.9.0"))
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
 }

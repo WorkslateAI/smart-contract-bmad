@@ -1,13 +1,13 @@
 package ai.generalcontracts.startup.transfer;
 
 import ai.generalcontracts.startup.transfer.TransferInstruction;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import java.util.Map;
 
 public final class CamundaTransferWorkflowStarter implements TransferWorkflowStarter {
-    private final ZeebeClient client;
+    private final CamundaClient client;
 
-    public CamundaTransferWorkflowStarter(ZeebeClient client) {
+    public CamundaTransferWorkflowStarter(CamundaClient client) {
         this.client = client;
     }
 

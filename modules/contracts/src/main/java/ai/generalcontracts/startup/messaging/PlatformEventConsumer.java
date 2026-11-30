@@ -1,6 +1,6 @@
 package ai.generalcontracts.startup.messaging;
 
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import java.time.Duration;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
 public class PlatformEventConsumer {
     private static final Logger LOGGER = LoggerFactory.getLogger(PlatformEventConsumer.class);
     private static final Pattern CONTROL_CHARACTERS = Pattern.compile("[\\p{Cntrl}\\p{Zl}\\p{Zp}]");
-    private final ZeebeClient client;
+    private final CamundaClient client;
 
-    public PlatformEventConsumer(ZeebeClient client) {
+    public PlatformEventConsumer(CamundaClient client) {
         this.client = client;
     }
 

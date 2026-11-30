@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -33,7 +33,7 @@ class PlatformEventConsumerTest {
         appender.start();
         logger.addAppender(appender);
         try {
-            ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+            CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
             var command = client.newPublishMessageCommand()
                 .messageName("TransferTransactionResult")
                 .correlationKey("transfer-1")
@@ -84,7 +84,7 @@ class PlatformEventConsumerTest {
 
     @Test
     void publishesAllChainTransactionOutcomesToTheWorkflow() {
-        ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+        CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
         PlatformEventConsumer consumer = new PlatformEventConsumer(client);
         List<String> topics = List.of(
             PlatformTopics.CHAIN_TX_SUBMITTED,
@@ -140,7 +140,7 @@ class PlatformEventConsumerTest {
 
     @Test
     void rejectsChainEventsWithoutCorrelationOrTransactionIdentity() {
-        ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+        CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
         PlatformEventConsumer consumer = new PlatformEventConsumer(client);
         PlatformEvent event = new PlatformEvent(
             "event-1", "ChainTxConfirmed", " ", Instant.EPOCH, 31337L, "0xabc", 1L, 1, Map.of()

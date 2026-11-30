@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import ai.generalcontracts.startup.workflow.ScreeningDecision;
 import ai.generalcontracts.startup.workflow.ScreeningResult;
 import ai.generalcontracts.startup.workflow.ScreeningType;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -19,7 +19,7 @@ import org.mockito.ArgumentCaptor;
 class CamundaWorkflowCorrelationTest {
     @Test
     void startsByInstructionIdWithOnlyInstructionAndScreeningCorrelationKeys() {
-        ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+        CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
         TransferInstruction instruction = new TransferInstruction();
         instruction.setInstructionId("transfer-1");
         instruction.setCorrelationId("unrelated-correlation");
@@ -46,7 +46,7 @@ class CamundaWorkflowCorrelationTest {
 
     @Test
     void correlatesScreeningResultsUsingInstructionAndTypeWithoutAddingWorkflowData() {
-        ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+        CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
         ScreeningResult result = new ScreeningResult(
             "provider-1",
             "message-1",
@@ -71,7 +71,7 @@ class CamundaWorkflowCorrelationTest {
 
     @Test
     void correlatesEachKycResultByItsUniqueScreeningRequest() {
-        ZeebeClient client = mock(ZeebeClient.class, RETURNS_DEEP_STUBS);
+        CamundaClient client = mock(CamundaClient.class, RETURNS_DEEP_STUBS);
         var command = client.newPublishMessageCommand()
             .messageName("KycScreeningResult")
             .correlationKey("transfer-1:KYC:subject-b")

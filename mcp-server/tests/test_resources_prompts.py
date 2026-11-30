@@ -20,6 +20,7 @@ def env_setup(monkeypatch, tmp_path: Path, sample_spec) -> Path:
     monkeypatch.setenv("MCP_SPEC_SOURCE", str(spec_file))
     monkeypatch.setenv("MCP_UPSTREAM_BASE_URL", "https://api.test")
     monkeypatch.setenv("MCP_CRED_APIKEY_API_KEY", "test-key")
+    monkeypatch.setenv("MCP_CONFIRMATION_TOKEN", "confirm-me")
     return spec_file
 
 

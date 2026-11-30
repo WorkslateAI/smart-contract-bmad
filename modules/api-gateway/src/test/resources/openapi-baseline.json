@@ -408,7 +408,8 @@
           },
           "networkId" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "exclusiveMinimum" : 0
           },
           "idempotencyKey" : {
             "type" : "string",
@@ -502,7 +503,8 @@
           },
           "amount" : {
             "type" : "number",
-            "format" : "double"
+            "format" : "double",
+            "exclusiveMinimum" : 0
           },
           "status" : {
             "type" : "string",

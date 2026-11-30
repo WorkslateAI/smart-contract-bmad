@@ -10,6 +10,7 @@ import yaml
 
 from mcp_server.observability.errors import SpecLoadError
 from mcp_server.parsing.loader import (
+    SpecFetchPolicy,
     load_spec,
     load_validated_spec,
     validate_spec,
@@ -64,8 +65,9 @@ async def test_rejects_missing_file(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_rejects_unreachable_url():
+    policy = SpecFetchPolicy(allow_insecure_http=True, block_private_ips=False)
     with pytest.raises(SpecLoadError, match="Could not fetch"):
-        await load_spec("http://127.0.0.1:1/spec.yaml", timeout=2.0)
+        await load_spec("http://127.0.0.1:1/spec.yaml", timeout=2.0, policy=policy)
 
 
 def test_rejects_invalid_openapi_structure(sample_spec):

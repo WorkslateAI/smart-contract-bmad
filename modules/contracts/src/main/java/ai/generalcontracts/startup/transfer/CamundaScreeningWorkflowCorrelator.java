@@ -2,14 +2,14 @@ package ai.generalcontracts.startup.transfer;
 
 import ai.generalcontracts.startup.workflow.ScreeningResult;
 import ai.generalcontracts.startup.workflow.ScreeningType;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import java.time.Duration;
 import java.util.Map;
 
 public class CamundaScreeningWorkflowCorrelator implements ScreeningWorkflowCorrelator {
-    private final ZeebeClient client;
+    private final CamundaClient client;
 
-    public CamundaScreeningWorkflowCorrelator(ZeebeClient client) {
+    public CamundaScreeningWorkflowCorrelator(CamundaClient client) {
         this.client = client;
     }
 

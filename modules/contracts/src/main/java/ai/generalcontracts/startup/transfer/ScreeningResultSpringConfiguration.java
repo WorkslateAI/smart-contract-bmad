@@ -4,7 +4,7 @@ import ai.generalcontracts.startup.workflow.HmacScreeningResultAuthenticator;
 import ai.generalcontracts.startup.workflow.ProviderSecretResolver;
 import ai.generalcontracts.startup.workflow.ScreeningResultAuthenticator;
 import ai.generalcontracts.startup.workflow.ScreeningResultValidator;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -23,8 +23,8 @@ public class ScreeningResultSpringConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(ZeebeClient.class)
-    ScreeningWorkflowCorrelator camundaScreeningWorkflowCorrelator(ZeebeClient client) {
+    @ConditionalOnBean(CamundaClient.class)
+    ScreeningWorkflowCorrelator camundaScreeningWorkflowCorrelator(CamundaClient client) {
         return new CamundaScreeningWorkflowCorrelator(client);
     }
 
@@ -37,8 +37,8 @@ public class ScreeningResultSpringConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(ZeebeClient.class)
-    TransferWorkflowStarter camundaTransferWorkflowStarter(ZeebeClient client) {
+    @ConditionalOnBean(CamundaClient.class)
+    TransferWorkflowStarter camundaTransferWorkflowStarter(CamundaClient client) {
         return new CamundaTransferWorkflowStarter(client);
     }
 
