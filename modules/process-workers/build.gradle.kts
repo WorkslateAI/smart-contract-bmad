@@ -16,7 +16,7 @@ dependencies {
     implementation(project(":modules:domain-service"))
     implementation(project(":modules:persistence-mongo"))
     testImplementation(project(":modules:process-definitions"))
-    testImplementation(platform("org.junit:junit-bom:5.9.1"))
+    testImplementation(platform("org.junit:junit-bom:5.14.5"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.mockito:mockito-junit-jupiter")
 }
