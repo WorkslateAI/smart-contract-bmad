@@ -50,7 +50,7 @@ services:
     networks: [smart-contract]
 
   kafka:
-    image: confluentinc/cp-kafka:7.9.0
+    image: confluentinc/cp-kafka:7.9.11
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
