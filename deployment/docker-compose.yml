@@ -95,7 +95,7 @@ services:
     networks: [smart-contract]
 
   anvil:
-    image: ghcr.io/foundry-rs/foundry:v1.3.1
+    image: ghcr.io/foundry-rs/foundry:v1.10.1
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
