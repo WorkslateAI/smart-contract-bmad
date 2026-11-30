@@ -25,7 +25,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
     implementation("com.github.ben-manes.caffeine:caffeine")
-    implementation("com.bucket4j:bucket4j_jdk17-core:8.15.0")
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
 
     annotationProcessor(libs.spring.boot.configuration.processor)
