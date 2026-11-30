@@ -1,0 +1,115 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "dependencyDashboard": true,
+  "prTitle": "chore(deps): update dependencies",
+  "prBody": "This pull request updates the project's dependencies to their latest versions.",
+  "labels": [
+    "dependencies",
+    "automated"
+  ],
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": [
+      "security",
+      "dependencies"
+    ],
+    "schedule": [
+      "at any time"
+    ]
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "groupName": "GitHub Actions",
+      "matchManagers": [
+        "github-actions"
+      ]
+    },
+    {
+      "groupName": "Camunda stack",
+      "description": "Zeebe, Operate and Tasklist must bump together to keep the 8.x stack compatible",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "matchPackageNames": [
+        "camunda/**"
+      ]
+    },
+    {
+      "groupName": "gRPC and Protobuf",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "io.grpc:**",
+        "com.google.protobuf:**"
+      ]
+    },
+    {
+      "groupName": "Resilience4j",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "io.github.resilience4j:**"
+      ]
+    },
+    {
+      "groupName": "Spring Kafka",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "org.springframework.kafka:**"
+      ]
+    },
+    {
+      "groupName": "Hardhat toolchain",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "hardhat",
+        "@nomicfoundation/**",
+        "ethers",
+        "chai",
+        "mocha",
+        "solhint"
+      ]
+    },
+    {
+      "groupName": "Python dev tooling",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchDepTypes": [
+        "dev"
+      ]
+    },
+    {
+      "description": "Gradle wrapper updates ship with release notes; treat like any manual review PR",
+      "matchManagers": [
+        "gradle-wrapper"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

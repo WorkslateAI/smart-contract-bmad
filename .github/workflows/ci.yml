@@ -78,6 +78,10 @@ jobs:
           cache: npm
       - name: Install contract tooling
         run: npm ci
+      - name: Validate Docker Compose configuration
+        run: |
+          docker compose -f deployment/docker-compose.yml config --quiet
+          docker compose -f deployment/docker-compose.yml --profile workflow config --quiet
       - name: Run local-stack smoke test
         run: bash tests/e2e-smoke.sh
 

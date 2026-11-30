@@ -2,15 +2,19 @@ name: smart-contract
 
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    image: quay.io/keycloak/keycloak:26.4
     command: start-dev
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Dev-only bootstrap credentials. Override in deployment/.env; never use
+      # these defaults outside the local stack.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     ports:
       - "127.0.0.1:${KEYCLOAK_HOST_PORT:-7090}:8080" # <Host Port>:<Container Port>
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$status\" == *\" 200 \"* ]]'"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -18,7 +22,9 @@ services:
     networks: [smart-contract]
 
   mongodb:
-    image: mongo:latest
+    image: mongo:8.0
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${MONGODB_HOST_PORT:-27017}:27017"
     volumes:
@@ -32,7 +38,7 @@ services:
     networks: [smart-contract]
 
   mongodb-setup:
-    image: mongo:latest
+    image: mongo:8.0
     depends_on:
       mongodb:
         condition: service_healthy
@@ -45,6 +51,8 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.9.0
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:9092"
     environment:
@@ -72,6 +80,8 @@ services:
 
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${KAFKA_UI_HOST_PORT:-8084}:443"
     environment:
@@ -86,6 +96,8 @@ services:
 
   anvil:
     image: ghcr.io/foundry-rs/foundry:v1.3.1
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${ANVIL_HOST_PORT:-8545}:8545"
     entrypoint: ["anvil"]
@@ -101,6 +113,9 @@ services:
     build:
       context: ..
       dockerfile: deployment/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${APP_HOST_PORT:-443}:443"
     environment:
@@ -139,12 +154,14 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
     profiles: [workflow]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: -Xms512m -Xmx512m
     ports:
-      - "127.0.0.1:9200:9200"
+      - "127.0.0.1:${ELASTICSEARCH_HOST_PORT:-9200}:9200"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     healthcheck:
@@ -157,42 +174,91 @@ services:
   zeebe:
     image: camunda/zeebe:8.9.0
     profiles: [workflow]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
     depends_on:
       elasticsearch:
         condition: service_healthy
     ports:
-      - "127.0.0.1:26500:26500"
-      - "127.0.0.1:9600:9600"
+      - "127.0.0.1:${ZEEBE_GATEWAY_HOST_PORT:-26500}:26500"
+      - "127.0.0.1:${ZEEBE_REST_HOST_PORT:-8088}:8080"
+      - "127.0.0.1:${ZEEBE_MONITORING_HOST_PORT:-9600}:9600"
     environment:
+      # 8.9 unified exporter: Operate/Tasklist read these indices. Defaults to
+      # localhost:9200 otherwise and blocks readiness.
+      CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: elasticsearch
+      CAMUNDA_DATA_SECONDARYSTORAGE_ELASTICSEARCH_URL: http://elasticsearch:9200
+      # Dev stack: the app client authenticates with no credentials, matching
+      # xpack.security disabled on Elasticsearch. Never set true outside local.
+      CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTED_API: "true"
+      # Legacy exporter kept for the zeebe-record index set existing tooling reads.
       ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_CLASSNAME: io.camunda.zeebe.exporter.ElasticsearchExporter
       ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_URL: http://elasticsearch:9200
       ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_INDEX_PREFIX: zeebe-record
       ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_BULK_SIZE: 1
     volumes:
       - zeebe_data:/usr/local/zeebe/data
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 10s bash -c ':> /dev/tcp/127.0.0.1/9600' || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 30s
     networks: [smart-contract]
 
   operate:
     image: camunda/operate:8.9.0
     profiles: [workflow]
-    depends_on: [zeebe, elasticsearch]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      zeebe:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     ports:
-      - "127.0.0.1:8081:443"
+      - "127.0.0.1:${OPERATE_HOST_PORT:-8081}:8080"
     environment:
       CAMUNDA_OPERATE_ZEEBE_GATEWAYADDRESS: zeebe:26500
-      CAMUNDA_OPERATE_ELASTSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_OPERATE_ELASTSEARCH_INDEX_PREFIX: zeebe-record
+      CAMUNDA_OPERATE_ELASTICSEARCH_URL: http://elasticsearch:9200
+      CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_URL: http://elasticsearch:9200
+      CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_PREFIX: zeebe-record
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
     networks: [smart-contract]
 
   tasklist:
     image: camunda/tasklist:8.9.0
     profiles: [workflow]
-    depends_on: [zeebe, elasticsearch]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      zeebe:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     ports:
-      - "127.0.0.1:8082:443"
+      - "127.0.0.1:${TASKLIST_HOST_PORT:-8082}:8080"
     environment:
       CAMUNDA_TASKLIST_ZEEBE_GATEWAYADDRESS: zeebe:26500
-      CAMUNDA_TASKLIST_ELASTSEARCH_URL: http://elasticsearch:9200
+      CAMUNDA_TASKLIST_ELASTICSEARCH_URL: http://elasticsearch:9200
+      CAMUNDA_TASKLIST_ZEEBEELASTICSEARCH_URL: http://elasticsearch:9200
+      CAMUNDA_TASKLIST_ZEEBEELASTICSEARCH_PREFIX: zeebe-record
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
     networks: [smart-contract]
 
 volumes:

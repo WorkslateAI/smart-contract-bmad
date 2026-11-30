@@ -16,6 +16,7 @@ Run from the repository root:
 | Contract compile, tests, and static checks | `npm ci && npm run contracts:compile && npm run contracts:test && npm run contracts:lint` | Node.js 22; internet access on first compiler download |
 | Camunda workflow execution | `.\gradlew.bat :modules:process-workers:camundaProcessTest` or `./gradlew :modules:process-workers:camundaProcessTest` | JDK 25; Camunda 8 reachable at `http://localhost:8080` (REST) and `localhost:26500` (gRPC) |
 | End-to-end stack smoke | `bash tests/e2e-smoke.sh` | Docker Compose, Node.js 22/npm, Bash, and curl; builds the sample contract and starts MongoDB, single-node KRaft Kafka (no ZooKeeper), Anvil, and the app. |
+| End-to-end Camunda workflow smoke | `bash tests/e2e-workflow.sh` | Docker Compose, Node.js, Bash, and curl; starts the full stack with the `workflow` profile (Elasticsearch, Zeebe 8.9.0, Operate, Tasklist) and validates deployment, execution, and persistence through the Zeebe REST API. |
 
 `.\gradlew.bat check` / `./gradlew check` runs the default Gradle verification tasks. The end-to-end script uses its own Compose project and removes its containers and volumes on exit. The normal local Compose stack keeps its named volumes; use `docker compose -f deployment/docker-compose.yml down -v` only when intentionally deleting volumes used by that stack. ZooKeeper-era volumes are unreferenced and are not migrated or automatically removed.
 

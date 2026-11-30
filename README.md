@@ -21,6 +21,7 @@
 - [Architecture overview](docs/architecture.md)
 - [API spec](docs/api-spec.md)
 - [Security](docs/security.md)
+- [Dependency management (Renovate)](docs/dependency-management.md)
 - [Epics](docs/epics/README.md)
 - [Stories](docs/stories/README.md)
 - [Architecture decisions](docs/decisions/README.md)
@@ -811,6 +812,7 @@ Workflow execution is covered by `TransferLifecycleCamundaProcessTest` (`.\gradl
 ## 13. Security & Operations
 
 - Secrets, keys, deployment boundaries, scans, and the distinction between implemented controls and remaining production work are documented in [Security](docs/security.md).
+- Dependency updates are automated by Renovate (`renovate.json`); policy, grouping, and maintenance guidelines are in [Dependency management](docs/dependency-management.md).
 - Actuator exposes health, metrics, and Prometheus endpoints; only GET health/readiness/liveness probes are public. Protected routes require the documented JWT scopes and trusted client certificate.
 - Correlation and transaction identifiers are validated before being copied to response headers and MDC. Do not log request bodies, credentials, signer references, or raw RPC URLs.
 

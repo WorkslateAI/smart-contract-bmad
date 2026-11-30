@@ -122,6 +122,19 @@
 - [Story 8.11: Refactor sweep](epic-08-stories/Story-8.11.md) — 2 points
 - [Story 8.12: End-to-end OWASP verification against the hostile corpus](epic-08-stories/Story-8.12.md) — 5 points
 
+## Epic 9: Containerize Camunda 8.9.0 Using Docker and Docker Compose
+
+- [Story 9.1: Analyze existing Camunda deployment](epic-09-stories/Story-9.1.md) — 3 points
+- [Story 9.2: Create or update Dockerfiles](epic-09-stories/Story-9.2.md) — 5 points
+- [Story 9.3: Implement Docker Compose orchestration](epic-09-stories/Story-9.3.md) — 5 points
+- [Story 9.4: Configure Camunda 8.9.0 services](epic-09-stories/Story-9.4.md) — 5 points
+- [Story 9.5: Implement container networking and persistence](epic-09-stories/Story-9.5.md) — 3 points
+- [Story 9.6: Implement environment configuration](epic-09-stories/Story-9.6.md) — 3 points
+- [Story 9.7: Implement container security hardening](epic-09-stories/Story-9.7.md) — 3 points
+- [Story 9.8: Implement health checks and service recovery](epic-09-stories/Story-9.8.md) — 3 points
+- [Story 9.9: Implement deployment validation and testing](epic-09-stories/Story-9.9.md) — 5 points
+- [Story 9.10: Document Docker deployment and operations](epic-09-stories/Story-9.10.md) — 2 points
+
 See the [epic index](../epics/README.md) and the
 [requirement-to-code traceability guide](../traceability.md) for the path from
 requirements and acceptance criteria to design, source, and tests.

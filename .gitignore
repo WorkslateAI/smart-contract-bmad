@@ -54,6 +54,9 @@ bin/
 ### Certificates ###
 modules/contracts/src/main/resources/certificate/
 
+### Local environment overrides (deployment/.env, mcp-server/.env, ...) ###
+.env
+
 ### BMad ###
 .bmad/
 .bmad-core/
