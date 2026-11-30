@@ -17,7 +17,7 @@ allprojects {
 	}
 }
 ext {
-	camundaVersion = "8.9.0"
+	camundaVersion = "8.10.12"
 	// Security patch overrides for Spring Boot managed dependencies
 	set('spring-framework.version', '7.0.9')
 	set('tomcat.version', '11.0.25')
@@ -58,7 +58,7 @@ subprojects { project ->
 	}
 	dependencies {
 		// Dependencies every module needs (like logging or testing tools)
-		testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+		testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
 
 		// Inherited from parent
 		implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -69,8 +69,8 @@ subprojects { project ->
 		implementation 'io.github.resilience4j:resilience4j-retry:2.4.0'
 		implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
 		implementation 'org.springframework.boot:spring-boot-starter-web'
-		implementation 'io.netty:netty-handler:4.2.17.Final'
-		implementation("at.yawk.lz4:lz4-java:1.12.0")
+		implementation 'io.netty:netty-handler:4.2.21.Final'
+		implementation("at.yawk.lz4:lz4-java:1.15.0")
 		implementation 'org.springframework.boot:spring-boot-starter-validation'
 		implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 		implementation 'org.springframework.boot:spring-boot-starter-security'
