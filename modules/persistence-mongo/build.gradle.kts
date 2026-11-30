@@ -12,7 +12,7 @@ repositories {
 dependencies {
     implementation(project(":modules:chain-adapter"))
     implementation(project(":modules:common-domain"))
-    testImplementation(platform("org.junit:junit-bom:5.9.1"))
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
 }
 
