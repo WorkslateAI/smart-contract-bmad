@@ -4,10 +4,10 @@ dependency-management = { id = "io.spring.dependency-management", version = "1.1
 
 [versions]
 web3j = "4.14.0"
-spring-kafka = "4.0.0"
+spring-kafka = "4.0.6"
 micrometer = "1.16.0"
-grpc = "1.75.0"
-protobuf = "4.29.3"
+grpc = "1.86.0"
+protobuf = "4.36.2"
 springdoc = "3.0.3"
 
 [libraries]
@@ -23,7 +23,7 @@ spring-boot-configuration-processor = { module = "org.springframework.boot:sprin
 spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 
 # Camunda
-camunda-spring-boot-starter = { module = "io.camunda:camunda-spring-boot-starter", version = "8.9.0" }
+camunda-spring-boot-starter = { module = "io.camunda:camunda-spring-boot-starter", version = "8.10.12" }
 
 # Resilience4j
 resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4", version = "2.4.0" }
@@ -49,7 +49,7 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 spring-boot-starter-webflux = { module = "org.springframework.boot:spring-boot-starter-webflux" }
 
 # Testing
-junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version = "5.10.0" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version = "5.14.5" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 web3j-core = { module = "org.web3j:core", version.ref = "web3j" }
 spring-kafka = { module = "org.springframework.kafka:spring-kafka", version.ref = "spring-kafka" }

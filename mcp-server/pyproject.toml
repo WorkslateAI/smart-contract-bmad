@@ -12,7 +12,7 @@ license = { text = "Proprietary" }
 dependencies = [
     # fastmcp>=2.13 pulls fakeredis[lua]→lupa (needs a LuaJIT toolchain, no
     # cp315 wheel); 2.12.x is the last stable line without that dependency.
-    "fastmcp>=3.2,<3.3",
+    "fastmcp>=3.4,<3.5",
     "httpx>=0.28.0,<1",
     # pydantic 2.14 removed eval_type_backport used by mcp 1.16 (fastmcp dep)
     "pydantic>=2.14.4,<2.15",
