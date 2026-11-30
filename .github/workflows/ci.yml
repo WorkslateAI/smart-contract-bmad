@@ -11,15 +11,15 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           java-version: "25"
           distribution: temurin
           cache: gradle
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -49,7 +49,7 @@ jobs:
       - name: Upload Java test results
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: java-test-results
           path: "**/build/test-results/**/*.xml"
@@ -57,7 +57,7 @@ jobs:
       - name: Upload coverage reports
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-reports
           path: "**/build/reports/jacoco/**/*.xml"
@@ -66,15 +66,15 @@ jobs:
   end-to-end:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           java-version: "25"
           distribution: temurin
           cache: gradle
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - name: Install contract tooling
         run: npm ci
@@ -89,10 +89,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [verify, end-to-end]
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Build application image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: deployment/Dockerfile
@@ -108,7 +108,7 @@ jobs:
           exit-code: "1"
       - name: Upload application image
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smart-contract-app-image
           path: smart-contract-app.tar
