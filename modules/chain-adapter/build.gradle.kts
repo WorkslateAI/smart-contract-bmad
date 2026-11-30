@@ -12,7 +12,7 @@ repositories {
 dependencies {
     implementation(libs.web3j.core)
 
-    testImplementation(platform("org.junit:junit-bom:5.14.5"))
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
