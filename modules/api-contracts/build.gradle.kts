@@ -22,7 +22,7 @@ dependencies {
     api("io.swagger.core.v3:swagger-annotations-jakarta:2.2.56")
     api("com.fasterxml.jackson.core:jackson-annotations")
 
-    testImplementation(platform("org.junit:junit-bom:5.9.1"))
+    testImplementation(platform("org.junit:junit-bom:5.14.5"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
