@@ -152,7 +152,7 @@ services:
     networks: [smart-contract]
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
     profiles: [workflow]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
