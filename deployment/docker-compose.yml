@@ -22,7 +22,7 @@ services:
     networks: [smart-contract]
 
   mongodb:
-    image: mongo:8.3
+    image: mongo:9.0
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
@@ -38,7 +38,7 @@ services:
     networks: [smart-contract]
 
   mongodb-setup:
-    image: mongo:8.3
+    image: mongo:9.0
     depends_on:
       mongodb:
         condition: service_healthy
@@ -50,7 +50,7 @@ services:
     networks: [smart-contract]
 
   kafka:
-    image: confluentinc/cp-kafka:8.4.1
+    image: confluentinc/cp-kafka:7.9.0
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
@@ -95,7 +95,7 @@ services:
     networks: [smart-contract]
 
   anvil:
-    image: ghcr.io/foundry-rs/foundry:v1.10.1
+    image: ghcr.io/foundry-rs/foundry:v1.3.1
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
