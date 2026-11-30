@@ -16,7 +16,7 @@ dependencies {
     implementation(project(":modules:domain-service"))
     implementation(project(":modules:persistence-mongo"))
     testImplementation(project(":modules:process-definitions"))
-    testImplementation(platform("org.junit:junit-bom:5.14.5"))
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.mockito:mockito-junit-jupiter")
 }
@@ -29,7 +29,7 @@ val camundaProcessTestSourceSet = sourceSets.create("camundaProcessTest") {
     java.srcDir("src/camundaProcessTest/java")
 }
 
-dependencies.add("camundaProcessTestImplementation", "io.camunda:camunda-process-test-java:8.10.12")
+dependencies.add("camundaProcessTestImplementation", "io.camunda:camunda-process-test-java:8.9.0")
 
 configurations[camundaProcessTestSourceSet.implementationConfigurationName]
     .extendsFrom(configurations.testImplementation.get())
