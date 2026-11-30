@@ -37,7 +37,7 @@ spring-security-test = { module = "org.springframework.security:spring-security-
 
 # Other
 lombok = { module = "org.projectlombok:lombok" }
-netty-handler = { module = "io.netty:netty-handler", version = "4.2.17.Final" }
+netty-handler = { module = "io.netty:netty-handler", version = "4.2.21.Final" }
 
 # gRPC
 grpc-netty = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
