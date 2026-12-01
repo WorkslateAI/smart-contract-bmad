@@ -1,15 +1,15 @@
-# EPIC-09: Containerize Camunda 8.9.0 Using Docker and Docker Compose
+# EPIC-09: Containerize Camunda 8.9.18 Using Docker and Docker Compose
 
 ## Epic ID
 EPIC-CAMUNDA-DOCKER-001
 
 ## Epic Title
-Containerize Camunda 8.9.0 Application and Infrastructure
+Containerize Camunda 8.9.18 Application and Infrastructure
 
 ## Epic Description
-As a platform engineering team, we want to containerize the existing Camunda 8.9.0 application and its required infrastructure using Docker and Docker Compose, so that the platform can be deployed consistently across development, testing, and supported deployment environments.
+As a platform engineering team, we want to containerize the existing Camunda 8.9.18 application and its required infrastructure using Docker and Docker Compose, so that the platform can be deployed consistently across development, testing, and supported deployment environments.
 
-The implementation must preserve existing business workflows, application integrations, configuration, and Camunda 8.9.0 compatibility while improving deployment consistency, operational reliability, security, and maintainability.
+The implementation must preserve existing business workflows, application integrations, configuration, and Camunda 8.9.18 compatibility while improving deployment consistency, operational reliability, security, and maintainability.
 
 ## Business Value
 - Standardize Camunda deployment across environments.
@@ -25,7 +25,7 @@ The implementation must preserve existing business workflows, application integr
 - Dockerfile creation and updates.
 - Docker image configuration.
 - Docker Compose orchestration.
-- Camunda 8.9.0 service configuration.
+- Camunda 8.9.18 service configuration.
 - Application and worker containerization.
 - Docker networking and persistent volumes.
 - Environment-specific configuration.
@@ -47,7 +47,7 @@ The implementation must preserve existing business workflows, application integr
 
 ## STORY-01: Analyze Existing Camunda Deployment
 
-As a platform engineer, I want to analyze the existing Camunda 8.9.0 deployment architecture so that all required components and dependencies are identified before containerization.
+As a platform engineer, I want to analyze the existing Camunda 8.9.18 deployment architecture so that all required components and dependencies are identified before containerization.
 
 ### Acceptance Criteria
 - Existing Camunda components are identified.
@@ -87,12 +87,12 @@ As a platform engineer, I want Docker Compose to orchestrate the application and
 - No hardcoded container IP addresses are used.
 - Docker Compose configuration validation succeeds.
 
-## STORY-04: Configure Camunda 8.9.0 Services
+## STORY-04: Configure Camunda 8.9.18 Services
 
-As an application developer, I want Camunda 8.9.0 components configured correctly within Docker so that existing workflows and application integrations continue to operate.
+As an application developer, I want Camunda 8.9.18 components configured correctly within Docker so that existing workflows and application integrations continue to operate.
 
 ### Acceptance Criteria
-- Required Camunda 8.9.0 components are configured.
+- Required Camunda 8.9.18 components are configured.
 - Component versions are compatible.
 - Zeebe connectivity is configured correctly.
 - Operate and Tasklist connectivity is validated where applicable.
@@ -189,7 +189,7 @@ As a developer, I want deployment and operational documentation so that the Camu
 
 The epic is considered complete when:
 
-1. Camunda 8.9.0 can be deployed using Docker and Docker Compose.
+1. Camunda 8.9.18 can be deployed using Docker and Docker Compose.
 2. All required application and infrastructure services start successfully.
 3. Existing business workflows continue to function.
 4. Application services can connect to Camunda.
@@ -201,7 +201,7 @@ The epic is considered complete when:
 10. Deployment and operational documentation is complete.
 
 ## Technical Constraints
-- Maintain Camunda version 8.9.0.
+- Maintain Camunda version 8.9.18.
 - Preserve existing application architecture.
 - Use compatible official Camunda images where applicable.
 - Avoid unrelated refactoring.

@@ -25,4 +25,4 @@ so that the Camunda environment can be installed, managed, and troubleshot consi
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.0 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-10
+- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-10

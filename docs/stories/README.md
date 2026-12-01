@@ -122,12 +122,12 @@
 - [Story 8.11: Refactor sweep](epic-08-stories/Story-8.11.md) — 2 points
 - [Story 8.12: End-to-end OWASP verification against the hostile corpus](epic-08-stories/Story-8.12.md) — 5 points
 
-## Epic 9: Containerize Camunda 8.9.0 Using Docker and Docker Compose
+## Epic 9: Containerize Camunda 8.9.18 Using Docker and Docker Compose
 
 - [Story 9.1: Analyze existing Camunda deployment](epic-09-stories/Story-9.1.md) — 3 points
 - [Story 9.2: Create or update Dockerfiles](epic-09-stories/Story-9.2.md) — 5 points
 - [Story 9.3: Implement Docker Compose orchestration](epic-09-stories/Story-9.3.md) — 5 points
-- [Story 9.4: Configure Camunda 8.9.0 services](epic-09-stories/Story-9.4.md) — 5 points
+- [Story 9.4: Configure Camunda 8.9.18 services](epic-09-stories/Story-9.4.md) — 5 points
 - [Story 9.5: Implement container networking and persistence](epic-09-stories/Story-9.5.md) — 3 points
 - [Story 9.6: Implement environment configuration](epic-09-stories/Story-9.6.md) — 3 points
 - [Story 9.7: Implement container security hardening](epic-09-stories/Story-9.7.md) — 3 points

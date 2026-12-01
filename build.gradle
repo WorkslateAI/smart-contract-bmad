@@ -17,7 +17,7 @@ allprojects {
 	}
 }
 ext {
-	camundaVersion = "8.9.0"
+	camundaVersion = "8.9.18"
 	// Security patch overrides for Spring Boot managed dependencies
 	set('spring-framework.version', '7.1.0')
 	set('tomcat.version', '11.0.27')

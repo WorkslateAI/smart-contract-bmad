@@ -4,7 +4,7 @@
 **Status:** Done
 
 As a platform engineer,
-I want to analyze the existing Camunda 8.9.0 deployment architecture,
+I want to analyze the existing Camunda 8.9.18 deployment architecture,
 so that all required components and dependencies are identified before containerization.
 
 ## Acceptance Criteria
@@ -23,4 +23,4 @@ so that all required components and dependencies are identified before container
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.0 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-01
+- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-01

@@ -1,7 +1,7 @@
 # Docker deployment
 
 Local Docker Compose stack for the application and its infrastructure,
-including the optional Camunda 8.9.0 workflow profile. For the production TLS
+including the optional Camunda 8.9.18 workflow profile. For the production TLS
 and secret-handling contract see `SECURITY.md`; for the containerization
 baseline see `docs/architecture/camunda-container-inventory.md`.
 
@@ -40,9 +40,9 @@ profile.
 | `kafka-ui` | `provectuslabs/kafka-ui:v0.7.2` | `KAFKA_UI_HOST_PORT` → 8084 | Topic inspection |
 | `anvil` | `ghcr.io/foundry-rs/foundry:v1.3.1` | `ANVIL_HOST_PORT` → 8545 | Local chain RPC |
 | `elasticsearch` | `elasticsearch:8.13.0` | `ELASTICSEARCH_HOST_PORT` → 9200 | Zeebe exporter store (`workflow`) |
-| `zeebe` | `camunda/zeebe:8.9.0` | `ZEEBE_GATEWAY_HOST_PORT` → 26500, `ZEEBE_REST_HOST_PORT` → 8088, `ZEEBE_MONITORING_HOST_PORT` → 9600 | Workflow engine (`workflow`) |
-| `operate` | `camunda/operate:8.9.0` | `OPERATE_HOST_PORT` → 8081 | Process monitoring UI (`workflow`) |
-| `tasklist` | `camunda/tasklist:8.9.0` | `TASKLIST_HOST_PORT` → 8082 | Human tasks UI (`workflow`) |
+| `zeebe` | `camunda/zeebe:8.9.18` | `ZEEBE_GATEWAY_HOST_PORT` → 26500, `ZEEBE_REST_HOST_PORT` → 8088, `ZEEBE_MONITORING_HOST_PORT` → 9600 | Workflow engine (`workflow`) |
+| `operate` | `camunda/operate:8.9.18` | `OPERATE_HOST_PORT` → 8081 | Process monitoring UI (`workflow`) |
+| `tasklist` | `camunda/tasklist:8.9.18` | `TASKLIST_HOST_PORT` → 8082 | Human tasks UI (`workflow`) |
 
 Every service has a health check; `operate`/`tasklist` wait for
 `service_healthy` on `zeebe` and `elasticsearch`. All long-running services
@@ -65,7 +65,7 @@ Secrets must come from `.env` or the environment — never commit them. The
 # Base stack (app + infra, no Camunda UI)
 docker compose -f deployment/docker-compose.yml up --build -d
 
-# Full stack including Camunda 8.9.0
+# Full stack including Camunda 8.9.18
 docker compose -f deployment/docker-compose.yml --profile workflow up --build -d
 
 # Status / logs

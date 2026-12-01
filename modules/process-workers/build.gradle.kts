@@ -29,7 +29,7 @@ val camundaProcessTestSourceSet = sourceSets.create("camundaProcessTest") {
     java.srcDir("src/camundaProcessTest/java")
 }
 
-dependencies.add("camundaProcessTestImplementation", "io.camunda:camunda-process-test-java:8.9.0")
+dependencies.add("camundaProcessTestImplementation", "io.camunda:camunda-process-test-java:8.9.18")
 
 configurations[camundaProcessTestSourceSet.implementationConfigurationName]
     .extendsFrom(configurations.testImplementation.get())

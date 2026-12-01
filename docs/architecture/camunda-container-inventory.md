@@ -1,6 +1,6 @@
 # Camunda Containerization Inventory
 
-Analysis of the existing deployment for containerization of Camunda 8.9.0. This
+Analysis of the existing deployment for containerization of Camunda 8.9.18. This
 document is the baseline for the remaining Epic-9 work: every service, port,
 environment variable, and image that the Docker stack must preserve, plus the
 incompatibilities found and fixed during containerization.
@@ -20,9 +20,9 @@ No standalone worker containers exist; all workers run inside the single
 
 | Service | Image (before) | Image (after) | Ports | Notes |
 | --- | --- | --- | --- | --- |
-| Zeebe broker + gateway | `camunda/zeebe:8.9.0` | unchanged | `26500` gRPC, `8080` REST, `9600` monitoring | `workflow` profile; Elasticsearch exporter enabled |
-| Operate | `camunda/operate:8.9.0` | unchanged | `8080` (published as `OPERATE_HOST_PORT`, default 8081) | `workflow` profile |
-| Tasklist | `camunda/tasklist:8.9.0` | unchanged | `8080` (published as `TASKLIST_HOST_PORT`, default 8082) | `workflow` profile |
+| Zeebe broker + gateway | `camunda/zeebe:8.9.18` | unchanged | `26500` gRPC, `8080` REST, `9600` monitoring | `workflow` profile; Elasticsearch exporter enabled |
+| Operate | `camunda/operate:8.9.18` | unchanged | `8080` (published as `OPERATE_HOST_PORT`, default 8081) | `workflow` profile |
+| Tasklist | `camunda/tasklist:8.9.18` | unchanged | `8080` (published as `TASKLIST_HOST_PORT`, default 8082) | `workflow` profile |
 | Elasticsearch | `docker.elastic.co/elasticsearch/elasticsearch:8.13.0` | unchanged | `9200` (published as `ELASTICSEARCH_HOST_PORT`) | `workflow` profile, single-node, security off (dev) |
 | Keycloak | `quay.io/keycloak/keycloak:latest` | `quay.io/keycloak/keycloak:26.4` | `8080` → host `KEYCLOAK_HOST_PORT` (7090) | `start-dev`, bootstrap admin from env |
 | MongoDB | `mongo:latest` | `mongo:8.0` | `27017` → `MONGODB_HOST_PORT` | single-node replica set `rs0` |

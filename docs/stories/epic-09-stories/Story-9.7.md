@@ -24,4 +24,4 @@ so that the deployment follows secure containerization practices.
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.0 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-07
+- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-07
