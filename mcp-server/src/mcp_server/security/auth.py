@@ -99,9 +99,11 @@ class BearerPassthroughAuth:
         self._fallback = fallback
 
     def apply(self, request: dict[str, Any]) -> dict[str, Any]:
-        # get_http_headers() returns lowercased names and {} outside an
-        # active HTTP request (e.g. stdio transport).
-        value = get_http_headers().get("authorization")
+        # get_http_headers() strips credential headers (authorization, cookie)
+        # by default — include={"authorization"} is required or the inbound
+        # bearer token never reaches us. Returns {} outside an active HTTP
+        # request (e.g. stdio transport).
+        value = get_http_headers(include={"authorization"}).get("authorization")
         if not value and self._fallback is not None:
             value = self._fallback.get_secret_value()
         if not value:

@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
+from mcp_server.observability.errors import SpecLoadError
+from mcp_server.parsing.guards import SchemaGuards
 from mcp_server.parsing.parser import SpecParser
 from mcp_server.parsing.resolver import CIRCULAR_MARKER
 
@@ -92,3 +96,20 @@ def test_unresolvable_ref_skipped_not_crashing(sample_spec):
     }
     api = SpecParser().parse(spec)  # must not raise
     assert _op(api, "bad")
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"^(?:0|[1-9][0-9]{0,35})(?:\.[0-9]{1,18})?$",
+        r"^[A-Za-z0-9_.:-]+( [A-Za-z0-9_.:-]+)*$",
+    ],
+)
+def test_pattern_guard_accepts_benign_production_patterns(pattern):
+    SchemaGuards().vet_pattern(pattern)
+
+
+@pytest.mark.parametrize("pattern", [r"(a+)+", r"(x*){2,}"])
+def test_pattern_guard_rejects_nested_quantifiers(pattern):
+    with pytest.raises(SpecLoadError, match="nested quantifier"):
+        SchemaGuards().vet_pattern(pattern)

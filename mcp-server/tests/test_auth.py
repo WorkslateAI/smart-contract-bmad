@@ -75,7 +75,7 @@ def test_bearer_passthrough_uses_inbound_header(monkeypatch):
     monkeypatch.setenv(env_key_for_scheme("auth", "TOKEN"), "static-tok")
     monkeypatch.setattr(
         "mcp_server.security.auth.get_http_headers",
-        lambda: {"authorization": "Bearer dynamic.jwt"},
+        lambda **kwargs: {"authorization": "Bearer dynamic.jwt"},
     )
     api = _api_with(
         {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
@@ -95,7 +95,7 @@ def test_bearer_passthrough_env_fallback(monkeypatch):
     # No inbound HTTP context (stdio) → optional env credential is the fallback.
     monkeypatch.setenv(env_key_for_scheme("auth", "TOKEN"), "fallback-tok")
     monkeypatch.setattr(
-        "mcp_server.security.auth.get_http_headers", lambda: {}
+        "mcp_server.security.auth.get_http_headers", lambda **kwargs: {}
     )
     api = _api_with(
         {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}
@@ -116,7 +116,7 @@ def test_bearer_passthrough_missing_token_fails(monkeypatch):
     monkeypatch.delenv(env_key_for_scheme("auth", "TOKEN"), raising=False)
     monkeypatch.delenv(env_key_for_scheme("auth", "TOKEN_FILE"), raising=False)
     monkeypatch.setattr(
-        "mcp_server.security.auth.get_http_headers", lambda: {}
+        "mcp_server.security.auth.get_http_headers", lambda **kwargs: {}
     )
     api = _api_with(
         {"auth": SecuritySchemeInfo(name="auth", type="http", http_scheme="bearer")}

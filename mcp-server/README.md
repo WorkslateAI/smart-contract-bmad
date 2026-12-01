@@ -6,8 +6,8 @@ operation as a discoverable [MCP](https://modelcontextprotocol.io) tool via
 
 ## Design decisions (recorded from story open questions)
 
-- **Module location:** `modules/mcp-server/` — a top-level Gradle-style module
-  directory, fully self-contained; no Java/Gradle/Solidity files are touched.
+- **Module location:** `mcp-server/` — a top-level self-contained module
+  directory; no Java/Gradle/Solidity files are touched.
 - **Dependency/environment manager:** standard `pip` + `pyproject.toml`
   (hatchling backend). `uv` and Poetry were considered; plain pip keeps the CI
   and Docker story dependency-free. Version floors are pinned in
@@ -50,7 +50,8 @@ normalized model (`parsing/model.py`).
 ## Setup
 
 ```powershell
-cd modules/mcp-server
+# From the repository root
+cd mcp-server
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
@@ -111,18 +112,58 @@ never from the spec or code. For each `securityScheme` named `<SCHEME>`:
 - `action`: `allow`, `deny`, or `confirm` (requires `confirmation_token` arg equal to `MCP_CONFIRMATION_TOKEN`).
 - Operations marked `x-irreversible: true` or `x-financial: true` in the spec are always `confirm`-gated.
 
-## Run
+## Start the server
 
-```powershell
-# stdio (local agents / Claude Desktop)
-$env:MCP_SPEC_SOURCE = "docs/petstore.yaml"
-$env:MCP_UPSTREAM_BASE_URL = "https://api.example.test"
-mcp-server
+1. Open PowerShell, then enter the module directory and activate the virtual
+   environment created during setup:
 
-# streamable HTTP on :8090/mcp
-$env:MCP_TRANSPORT = "http"
-mcp-server
-```
+   ```powershell
+   cd mcp-server
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+2. Configure the OpenAPI document and upstream REST API. This repository
+   includes `api-docs.json`, so a local startup can use:
+
+   ```powershell
+   $env:MCP_SPEC_SOURCE = "api-docs.json"
+   $env:MCP_UPSTREAM_BASE_URL = "https://localhost"
+   ```
+
+   Alternatively, place the same values in `mcp-server/.env`:
+
+   ```dotenv
+   MCP_SPEC_SOURCE=api-docs.json
+   MCP_UPSTREAM_BASE_URL=https://localhost
+   MCP_TRANSPORT=stdio
+   ```
+
+   Do not commit `.env` files containing credentials or environment-specific
+   endpoints. If the upstream requires authentication, also configure the
+   matching `MCP_CRED_*` variables described above.
+
+3. Start the server with the default `stdio` transport for local MCP clients:
+
+   ```powershell
+   mcp-server
+   ```
+
+   `stdio` mode does not expose a browser URL; connect the MCP client process
+   directly to the `mcp-server` command.
+
+4. To expose streamable HTTP instead, set the transport before starting:
+
+   ```powershell
+   $env:MCP_TRANSPORT = "http"
+   $env:MCP_HTTP_HOST = "127.0.0.1"
+   $env:MCP_HTTP_PORT = "8090"
+   mcp-server
+   ```
+
+   The MCP endpoint is then available at `http://127.0.0.1:8090/mcp`.
+
+Use `python -m mcp_server` instead of `mcp-server` if the console script is
+not on the virtual environment's `PATH`.
 
 Health endpoints (HTTP mode only): `GET /health/live`, `GET /health/ready`,
 `GET /metrics` (per-tool counters/latency, JSON).
