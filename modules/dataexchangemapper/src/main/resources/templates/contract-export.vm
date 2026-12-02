@@ -1,0 +1,22 @@
+#set($hash = "#")## Velocity-escaped literal '#' for the SpreadsheetML namespace
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+          xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Contracts">
+    <Table>
+      <Row>
+        <Cell><Data ss:Type="String">ContractId</Data></Cell>
+        <Cell><Data ss:Type="String">Counterparty</Data></Cell>
+        <Cell><Data ss:Type="String">Status</Data></Cell>
+      </Row>
+#foreach($row in $rows)
+      <Row>
+        <Cell><Data ss:Type="String">$row.contractId</Data></Cell>
+        <Cell><Data ss:Type="String">$row.counterparty</Data></Cell>
+        <Cell><Data ss:Type="String">$row.status</Data></Cell>
+      </Row>
+#end
+    </Table>
+  </Worksheet>
+</Workbook>
