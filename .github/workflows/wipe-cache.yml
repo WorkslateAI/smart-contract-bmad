@@ -1,0 +1,12 @@
+name: Wipe All Caches
+on:
+  workflow_dispatch: # Lets you trigger it manually from the Actions tab
+
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Clear all caches
+        uses: easimon/wipe-cache@main
