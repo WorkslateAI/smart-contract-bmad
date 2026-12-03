@@ -103,7 +103,9 @@ services:
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
-      - "127.0.0.1:${KAFKA_UI_HOST_PORT:-8084}:443"
+      # Identity owns host port 8084 in the full stack; keep the full-stack
+      # Kafka UI binding independent from the lightweight stack's default.
+      - "127.0.0.1:${KAFKA_UI_FULL_HOST_PORT:-8084}:443"
     environment:
       DYNAMIC_CONFIG_ENABLED: "false"
       KAFKA_CLUSTERS_0_NAME: local
@@ -156,6 +158,11 @@ services:
       SIGNER_MODE: local-dev-only
       CAMUNDA_GRPC_ADDRESS: http://orchestration:26500
       CAMUNDA_REST_ADDRESS: http://orchestration:8080
+      CAMUNDA_CLIENT_AUTH_METHOD: oidc
+      CAMUNDA_CLIENT_AUTH_CLIENTID: ${ORCHESTRATION_CLIENT_ID}
+      CAMUNDA_CLIENT_AUTH_CLIENTSECRET: ${ORCHESTRATION_CLIENT_SECRET}
+      CAMUNDA_CLIENT_AUTH_ISSUERURL: http://${KEYCLOAK_HOST}:18080/auth/realms/camunda-platform
+      CAMUNDA_CLIENT_AUTH_AUDIENCE: orchestration-api
     depends_on:
       mongodb-setup:
         condition: service_completed_successfully
@@ -167,6 +174,9 @@ services:
         # Keep the application's embedded Camunda workers from starting before
         # the orchestration gateway is ready.
         condition: service_healthy
+      identity:
+        # Identity initializes the Keycloak realm and OAuth client used by the workers.
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:443/actuator/health/readiness"]
       interval: 10s
@@ -174,6 +184,8 @@ services:
       retries: 20
       start_period: 60s
     networks: [smart-contract]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   # Fixes ownership of the orchestration data volumes before orchestration starts:
   # the broker writes to /usr/local/camunda/data and the H2 secondary storage to
@@ -231,6 +243,7 @@ services:
     mem_limit: 1g
     environment:
       HOST: ${HOST}
+      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx512m"
       KEYCLOAK_HOST: ${KEYCLOAK_HOST}
       ORCHESTRATION_CLIENT_ID: ${ORCHESTRATION_CLIENT_ID}
       ORCHESTRATION_CLIENT_SECRET: ${ORCHESTRATION_CLIENT_SECRET}
@@ -295,6 +308,9 @@ services:
       orchestration:
         # Wait for orchestration to be healthy, otherwise noisy connection-error logs.
         condition: service_healthy
+      identity:
+        # Identity initializes the connector OAuth client in Keycloak.
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness || exit 1"]
       interval: 30s
@@ -315,7 +331,7 @@ services:
     image: camunda/optimize:${CAMUNDA_OPTIMIZE_VERSION:-8.9.31}
     container_name: optimize
     ports:
-      - "8083:8090"
+      - "127.0.0.1:8083:8090"
     environment:
       HOST: ${HOST}
       KEYCLOAK_HOST: ${KEYCLOAK_HOST}
@@ -348,7 +364,7 @@ services:
     container_name: identity
     image: camunda/identity:${CAMUNDA_IDENTITY_VERSION:-8.9.17}
     ports:
-      - "8084:8084"
+      - "127.0.0.1:8085:8085"
     environment:
       CAMUNDA_IDENTITY_CLIENT_SECRET: ${VALUES_CAMUNDA_IDENTITY_CLIENT_SECRET}
       CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET}
@@ -434,8 +450,8 @@ services:
     container_name: mailpit
     image: axllent/mailpit:${MAILPIT_VERSION:-v1.21.8}
     ports:
-      - "1025:1025"
-      - "8075:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8075:8025"
     restart: on-failure
     healthcheck:
       test: ["CMD", "/usr/bin/nc", "-z", "localhost", "1025"]
@@ -456,7 +472,7 @@ services:
     ports:
       # restapi serves on 8091 internally — must match the healthcheck below and
       # the Console readiness probe.
-      - "8070:8091"
+      - "127.0.0.1:8070:8091"
     restart: on-failure
     depends_on:
       web-modeler-db:
@@ -499,7 +515,7 @@ services:
     container_name: web-modeler-websockets
     image: camunda/web-modeler-websockets:${CAMUNDA_WEB_MODELER_VERSION:-8.9.18}
     ports:
-      - "8060:8060"
+      - "127.0.0.1:8060:8060"
     restart: on-failure
     healthcheck:
       test: ["CMD", "wget", "-q", "--tries=1", "--spider", "http://127.0.0.1:8060/up"]
@@ -523,8 +539,8 @@ services:
     container_name: console
     image: camunda/console:${CAMUNDA_CONSOLE_VERSION:-8.9.133}
     ports:
-      - "8087:8080"
-      - "9100:9100"
+      - "127.0.0.1:8087:8080"
+      - "127.0.0.1:9100:9100"
     environment:
       NODE_ENV: production
       KEYCLOAK_BASE_URL: http://${HOST}:18080/auth

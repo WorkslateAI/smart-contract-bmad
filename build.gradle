@@ -33,7 +33,9 @@ springBoot {
 
 // Root project specific dependencies (if any)
 dependencies {
-	// All dependencies moved to subprojects block for inheritance
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // All dependencies moved to subprojects block for inheritance
 }
 // Configures shared configurations ONLY for child modules
 subprojects { project ->
