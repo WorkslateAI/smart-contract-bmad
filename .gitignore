@@ -63,3 +63,5 @@ modules/contracts/src/main/resources/certificate/
 _bmad/
 .agents/
 .claude/
+# Camunda connector secrets - never commit
+deployment/connector-secrets.txt

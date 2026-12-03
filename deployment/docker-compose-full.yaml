@@ -1,0 +1,585 @@
+# This is a full configuration with Orchestration, Operate, Tasklist, Optimize, Identity, Keycloak, Elasticsearch and Web Modeler.
+# See docker-compose.yaml for a lightweight configuration that does not include Optimize, Identity, and Keycloak.
+name: smart-contract
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: start-dev
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HTTP_ENABLED: "true"
+      # All Camunda component configs (orchestration, identity, console, connectors,
+      # web-modeler) reach Keycloak at :18080 — the container must actually listen
+      # there and the host port must match the browser-facing issuer URLs.
+      KC_HTTP_PORT: 18080
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HEALTH_ENABLED: "true"
+      KC_TRANSACTION_XA_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-18080}:18080" # <Host Port>:<Container Port>
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+    - camunda-platform
+    - identity-network
+    - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mongodb:
+    image: mongo:9.0
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${MONGODB_HOST_PORT:-27017}:27017"
+    volumes:
+      - mongodb_data:/data/db
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.runCommand({ping: 1}).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [smart-contract]
+
+  mongodb-setup:
+    image: mongo:9.0
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ./init-replica-set.sh:/init-replica-set.sh:ro
+    # Strip \r so Windows (autocrlf) checkouts cannot break bash on CRLF endings.
+    entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /init-replica-set.sh | /bin/bash"]
+    restart: "no"
+    networks: [smart-contract]
+
+  kafka:
+    image: confluentinc/cp-kafka:8.4.1
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:9092"
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://kafka:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:${KAFKA_HOST_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka_kraft_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "kafka-broker-api-versions --bootstrap-server kafka:29092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 25s
+      retries: 10
+    networks: [smart-contract]
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${KAFKA_UI_HOST_PORT:-8084}:443"
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "false"
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      SERVER_PORT: 443
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks: [smart-contract]
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.10.1
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${ANVIL_HOST_PORT:-8545}:8545"
+    entrypoint: ["anvil"]
+    command: ["--host", "0.0.0.0", "--port", "8545", "--chain-id", "31337", "--accounts", "10", "--balance", "10000", "--block-time", "12"]
+    healthcheck:
+      test: ["CMD", "cast", "chain-id", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [smart-contract]
+
+  app:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-443}:443"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 443
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_SSL_ENABLED: "false"
+      MONGODB_URI: mongodb://mongodb:27017/general-contracts?replicaSet=rs0
+      MONGODB_DATABASE: general-contracts
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APP_MESSAGING_ENABLED: "true"
+      APP_KAFKA_ENABLED: "true"
+      # Overrides the local profile's spring.kafka.persistence.initialize=false so the
+      # compose stack creates the MongoDB collections the smoke test asserts.
+      APP_PERSISTENCE_INITIALIZE: "true"
+      CHAIN_RPC_URL: http://anvil:8545
+      CHAIN_ID: 31337
+      SIGNER_MODE: local-dev-only
+      CAMUNDA_GRPC_ADDRESS: http://orchestration:26500
+      CAMUNDA_REST_ADDRESS: http://orchestration:8080
+    depends_on:
+      mongodb-setup:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+      anvil:
+        condition: service_healthy
+      orchestration:
+        # Keep the application's embedded Camunda workers from starting before
+        # the orchestration gateway is ready.
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:443/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks: [smart-contract]
+
+  # Fixes ownership of the orchestration data volumes before orchestration starts:
+  # the broker writes to /usr/local/camunda/data and the H2 secondary storage to
+  # /usr/local/camunda/camunda-data, both as uid 1001.
+  camunda-data-init:
+    image: camunda/camunda:${CAMUNDA_VERSION:-8.9.31}
+    user: "0:0"
+    entrypoint: [ "/bin/sh", "-c", "chown -R 1001:1001 /usr/local/camunda/data /usr/local/camunda/camunda-data && chmod 775 /usr/local/camunda/data /usr/local/camunda/camunda-data" ]
+    volumes:
+      - orchestration_data:/usr/local/camunda/data
+      - camunda-data:/usr/local/camunda/camunda-data
+    restart: "no"
+    networks: [ smart-contract ]
+
+  elasticsearch: # https://hub.docker.com/_/elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-9.5.7}
+    container_name: elasticsearch
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    environment:
+      - bootstrap.memory_lock=true
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      # allow running with low disk space
+      - cluster.routing.allocation.disk.threshold_enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "127.0.0.1:${ELASTICSEARCH_HOST_PORT:-9200}:9200"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Consolidated Zeebe + Operate + Tasklist (H2 secondary storage) - replaces the
+  # former split zeebe/operate/tasklist/elasticsearch services.
+  # https://docs.camunda.io/docs/self-managed/setup/deploy/other/docker/#zeebe
+  orchestration:
+    image: camunda/camunda:${CAMUNDA_VERSION:-8.9.31}
+    restart: on-failure
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    environment:
+      HOST: ${HOST}
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+      ORCHESTRATION_CLIENT_ID: ${ORCHESTRATION_CLIENT_ID}
+      ORCHESTRATION_CLIENT_SECRET: ${ORCHESTRATION_CLIENT_SECRET}
+    depends_on:
+      camunda-data-init:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
+    container_name: orchestration
+    ports:
+      - "127.0.0.1:${ZEEBE_GATEWAY_HOST_PORT:-26500}:26500"
+      - "127.0.0.1:${ZEEBE_REST_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${ZEEBE_MONITORING_HOST_PORT:-9600}:9600"
+    # Do not inject deployment/.env here. Compose already uses that file for
+    # image/port interpolation; injecting it would expose unrelated application
+    # SERVER_* and SSL settings to Camunda's Spring Boot runtime.
+    volumes:
+      # Broker (Zeebe) data directory — must use the declared orchestration_data volume.
+      - orchestration_data:/usr/local/camunda/data
+      # H2 secondary storage — matches jdbc:h2:file:./camunda-data/h2db in the config.
+      - camunda-data:/usr/local/camunda/camunda-data
+      # Optional JDBC drivers for non-H2 secondary storage configs (e.g. postgresql).
+      - ./driver-lib:/driver-lib:ro
+    configs:
+      - source: orchestration-config
+        target: /usr/local/camunda/config/application.yaml
+    healthcheck:
+      # Must require an HTTP 200 from /actuator/health — a bare TCP connect or a
+      # 404/503 response would otherwise mark the container healthy before the
+      # broker gateway is actually ready, breaking the service_healthy gates.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9600 && printf \"GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 30s
+    networks:
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Camunda Connectors - executes outbound/inbound connector logic against the
+  # orchestration cluster. Secrets go in connector-secrets.txt (gitignored).
+  connectors:
+    image: camunda/connectors-bundle:${CAMUNDA_CONNECTORS_VERSION:-8.9.25}
+    container_name: connectors
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:${CONNECTORS_HOST_PORT:-8086}:8080"
+    env_file:
+      # Connector-specific secrets only. As above, deployment/.env must not be
+      # injected wholesale into this Spring Boot runtime.
+      - path: connector-secrets.txt
+        required: false
+    environment:
+      CONNECTORS_CLIENT_ID: ${CONNECTORS_CLIENT_ID}
+      CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET}
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+    depends_on:
+      orchestration:
+        # Wait for orchestration to be healthy, otherwise noisy connection-error logs.
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    configs:
+      - source: connectors-config
+        target: /application.yaml
+    networks:
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+
+  optimize: # https://docs.camunda.io/docs/self-managed/setup/deploy/other/docker/#optimize
+    image: camunda/optimize:${CAMUNDA_OPTIMIZE_VERSION:-8.9.31}
+    container_name: optimize
+    ports:
+      - "8083:8090"
+    environment:
+      HOST: ${HOST}
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+      OPTIMIZE_CLIENT_SECRET: ${OPTIMIZE_CLIENT_SECRET}
+      SPRING_PROFILES_ACTIVE: ccsm
+    # No deployment/.env injection — see the orchestration service comment.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8090/api/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - "./.optimize/application.yaml:/optimize/config/application.yaml"
+      - "./.optimize/environment-config.yaml:/optimize/config/environment-config.yaml"
+      - "./.optimize/application-ccsm.yaml:/optimize/config/application-ccsm.yaml"
+    restart: on-failure
+    networks:
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      identity:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+
+  identity: # https://docs.camunda.io/docs/self-managed/setup/deploy/other/docker/#identity
+    container_name: identity
+    image: camunda/identity:${CAMUNDA_IDENTITY_VERSION:-8.9.17}
+    ports:
+      - "8084:8084"
+    environment:
+      CAMUNDA_IDENTITY_CLIENT_SECRET: ${VALUES_CAMUNDA_IDENTITY_CLIENT_SECRET}
+      CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET}
+      CONSOLE_CLIENT_SECRET: ${CONSOLE_CLIENT_SECRET}
+      HOST: ${HOST}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USER}
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+      OPTIMIZE_CLIENT_SECRET: ${OPTIMIZE_CLIENT_SECRET}
+      ORCHESTRATION_CLIENT_SECRET: ${ORCHESTRATION_CLIENT_SECRET}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      RESOURCE_AUTHORIZATIONS_ENABLED: ${RESOURCE_AUTHORIZATIONS_ENABLED}
+    # No deployment/.env injection — see the orchestration service comment.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--tries=1", "--spider", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 60s
+    restart: on-failure
+    volumes:
+      - "./.identity/application.yaml:/app/application.yaml"
+    networks:
+      - camunda-platform
+      - identity-network
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  postgres: # https://hub.docker.com/_/postgres
+    container_name: postgres
+    image: postgres:${POSTGRES_VERSION:-15-alpine3.24}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks:
+      - identity-network
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web-modeler-db:
+    container_name: web-modeler-db
+    image: postgres:${POSTGRES_VERSION:-15-alpine3.24}
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${WEBMODELER_DB_NAME}", "-U", "${WEBMODELER_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    environment:
+      POSTGRES_DB: ${WEBMODELER_DB_NAME}
+      POSTGRES_USER: ${WEBMODELER_DB_USER}
+      POSTGRES_PASSWORD: ${WEBMODELER_DB_PASSWORD}
+    networks:
+      - web-modeler
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - postgres-web:/var/lib/postgresql/data
+
+  mailpit:
+    # If you want to use your own SMTP server, you can remove this container
+    # and configure RESTAPI_MAIL_HOST, RESTAPI_MAIL_PORT, REST_API_MAIL_USER,
+    # REST_API_MAIL_PASSWORD and RESTAPI_MAIL_ENABLE_TLS in web-modeler-restapi
+    container_name: mailpit
+    image: axllent/mailpit:${MAILPIT_VERSION:-v1.21.8}
+    ports:
+      - "1025:1025"
+      - "8075:8025"
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "/usr/bin/nc", "-z", "localhost", "1025"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - web-modeler
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web-modeler-restapi:
+    container_name: web-modeler-restapi
+    image: camunda/web-modeler-restapi:${CAMUNDA_WEB_MODELER_VERSION:-8.9.18}
+    ports:
+      # restapi serves on 8091 internally — must match the healthcheck below and
+      # the Console readiness probe.
+      - "8070:8091"
+    restart: on-failure
+    depends_on:
+      web-modeler-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-O-", "--no-verbose", "--tries=1", "http://localhost:8091/health/readiness" ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    environment:
+      CAMUNDA_VERSION: ${CAMUNDA_VERSION}
+      HOST: ${HOST}
+      JAVA_OPTIONS: -Xmx512m
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+      RESOURCE_AUTHORIZATIONS_ENABLED: ${RESOURCE_AUTHORIZATIONS_ENABLED}
+      WEBMODELER_DB_NAME: ${WEBMODELER_DB_NAME}
+      WEBMODELER_DB_PASSWORD: ${WEBMODELER_DB_PASSWORD}
+      WEBMODELER_DB_USER: ${WEBMODELER_DB_USER}
+      WEBMODELER_MAIL_FROM_ADDRESS: ${WEBMODELER_MAIL_FROM_ADDRESS}
+      WEBMODELER_PUSHER_APP_ID: ${WEBMODELER_PUSHER_APP_ID}
+      WEBMODELER_PUSHER_KEY: ${WEBMODELER_PUSHER_KEY}
+      WEBMODELER_PUSHER_SECRET: ${WEBMODELER_PUSHER_SECRET}
+    # No deployment/.env injection — see the orchestration service comment.
+    volumes:
+      - "./.web-modeler/application.yaml:/home/runner/config/application-common.yaml:ro"
+      - "./.web-modeler/application-full.yaml:/home/runner/config/application.yaml:ro"
+    networks:
+      - web-modeler
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web-modeler-websockets:
+    container_name: web-modeler-websockets
+    image: camunda/web-modeler-websockets:${CAMUNDA_WEB_MODELER_VERSION:-8.9.18}
+    ports:
+      - "8060:8060"
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--tries=1", "--spider", "http://127.0.0.1:8060/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    environment:
+      APP_NAME: "Web Modeler Self-Managed WebSockets"
+      APP_DEBUG: "true"
+      PUSHER_APP_ID: ${WEBMODELER_PUSHER_APP_ID}
+      PUSHER_APP_KEY: ${WEBMODELER_PUSHER_KEY}
+      PUSHER_APP_SECRET: ${WEBMODELER_PUSHER_SECRET}
+    networks:
+      - web-modeler
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  console:
+    container_name: console
+    image: camunda/console:${CAMUNDA_CONSOLE_VERSION:-8.9.133}
+    ports:
+      - "8087:8080"
+      - "9100:9100"
+    environment:
+      NODE_ENV: production
+      KEYCLOAK_BASE_URL: http://${HOST}:18080/auth
+      KEYCLOAK_INTERNAL_BASE_URL: http://${KEYCLOAK_HOST}:18080/auth
+      KEYCLOAK_REALM: camunda-platform
+      CAMUNDA_IDENTITY_CLIENT_ID: console
+      CAMUNDA_IDENTITY_AUDIENCE: console
+      JAVA_TOOL_OPTIONS: -Xms512m -Xmx1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--tries=1", "--spider", "http://localhost:9100/health/readiness"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: on-failure
+    volumes:
+      - "./.console:/var/run/config"
+    networks:
+      - camunda-platform
+      - smart-contract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      identity:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  mongodb_data:
+  kafka_kraft_data:
+  elasticsearch_data:
+  orchestration_data:
+  camunda-data:
+  postgres:
+  postgres-web:
+
+networks:
+  # Note there are three bridge networks: One for Camunda Platform, one for Identity and one for Web Modeler.
+  # Identity and Keycloak are part of the first two as they need to be accessible by platform components.
+  # Web Modeler has its own network because it consists of three components that communicate with each other.
+  # It is also part of the camunda-platform network to communicate with the platform components like Orchestration to run
+  # processes or Identity to log in.
+  camunda-platform:
+    name: camunda-platform
+  identity-network:
+    name: identity-network
+  web-modeler:
+    name: web-modeler
+  smart-contract:
+    name: smart-contract
+    driver: bridge
+
+configs:
+  connectors-config:
+    file: ./.connectors/application.yaml
+  orchestration-config:
+    file: ./.orchestration/application.yaml

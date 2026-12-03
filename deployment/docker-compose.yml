@@ -12,7 +12,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     ports:
-      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-7090}:8080" # <Host Port>:<Container Port>
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-18080}:18080" # <Host Port>:<Container Port>
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
       interval: 10s
@@ -134,14 +134,18 @@ services:
       CHAIN_RPC_URL: http://anvil:8545
       CHAIN_ID: 31337
       SIGNER_MODE: local-dev-only
-      CAMUNDA_GRPC_ADDRESS: http://zeebe:26500
-      CAMUNDA_REST_ADDRESS: http://zeebe:8080
+      CAMUNDA_GRPC_ADDRESS: http://orchestration:26500
+      CAMUNDA_REST_ADDRESS: http://orchestration:8080
     depends_on:
       mongodb-setup:
         condition: service_completed_successfully
       kafka:
         condition: service_healthy
       anvil:
+        condition: service_healthy
+      orchestration:
+        # Keep the application's embedded Camunda workers from starting before
+        # the orchestration gateway is ready.
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:443/actuator/health/readiness"]
@@ -151,15 +155,28 @@ services:
       start_period: 60s
     networks: [smart-contract]
 
+  # Fixes ownership of the orchestration data volumes before orchestration starts:
+  # the broker writes to /usr/local/camunda/data and the H2 secondary storage to
+  # /usr/local/camunda/camunda-data, both as uid 1001.
+  camunda-data-init:
+    image: camunda/camunda:${CAMUNDA_VERSION:-8.9.31}
+    user: "0:0"
+    entrypoint: [ "/bin/sh", "-c", "chown -R 1001:1001 /usr/local/camunda/data /usr/local/camunda/camunda-data && chmod 775 /usr/local/camunda/data /usr/local/camunda/camunda-data" ]
+    volumes:
+      - orchestration_data:/usr/local/camunda/data
+      - camunda-data:/usr/local/camunda/camunda-data
+    restart: "no"
+    networks: [ smart-contract ]
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
     profiles: [workflow]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       - "127.0.0.1:${ELASTICSEARCH_HOST_PORT:-9200}:9200"
     volumes:
@@ -168,108 +185,112 @@ services:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
       interval: 10s
       timeout: 5s
-      retries: 90
-      start_period: 120s
+      retries: 5
+      start_period: 30s
     networks: [smart-contract]
-
-  zeebe:
-    image: camunda/zeebe:8.9.11
-    profiles: [workflow]
+  # Consolidated Zeebe + Operate + Tasklist (H2 secondary storage) - replaces the
+  # former split zeebe/operate/tasklist/elasticsearch services.
+  # https://docs.camunda.io/docs/self-managed/setup/deploy/other/docker/#zeebe
+  orchestration:
+    image: camunda/camunda:${CAMUNDA_VERSION:-8.9.31}
     restart: unless-stopped
     stop_grace_period: 30s
     security_opt: [no-new-privileges:true]
+    mem_limit: 1g
     depends_on:
-      elasticsearch:
-        condition: service_healthy
+      camunda-data-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${ZEEBE_GATEWAY_HOST_PORT:-26500}:26500"
-      - "127.0.0.1:${ZEEBE_REST_HOST_PORT:-8088}:8080"
+      - "127.0.0.1:${ZEEBE_REST_HOST_PORT:-8080}:8080"
       - "127.0.0.1:${ZEEBE_MONITORING_HOST_PORT:-9600}:9600"
-    environment:
-      # 8.9 unified exporter: Operate/Tasklist read these indices. Defaults to
-      # localhost:9200 otherwise and blocks readiness.
-      CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: elasticsearch
-      CAMUNDA_DATA_SECONDARYSTORAGE_ELASTICSEARCH_URL: http://elasticsearch:9200
-      # Dev stack: the app client authenticates with no credentials, matching
-      # xpack.security disabled on Elasticsearch. Never set true outside local.
-      CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTED_API: "true"
-      # Legacy exporter kept for the zeebe-record index set existing tooling reads.
-      ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_CLASSNAME: io.camunda.zeebe.exporter.ElasticsearchExporter
-      ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_URL: http://elasticsearch:9200
-      ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_INDEX_PREFIX: zeebe-record
-      ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_BULK_SIZE: 1
+    # Do not inject deployment/.env here. Compose already uses that file for
+    # image/port interpolation; injecting it would expose unrelated application
+    # SERVER_* and SSL settings to Camunda's Spring Boot runtime.
     volumes:
-      - zeebe_data:/usr/local/zeebe/data
+      # Broker (Zeebe) data directory — must use the declared orchestration_data volume.
+      - orchestration_data:/usr/local/camunda/data
+      # H2 secondary storage — matches jdbc:h2:file:./camunda-data/h2db in the config.
+      - camunda-data:/usr/local/camunda/camunda-data
+      # Optional JDBC drivers for non-H2 secondary storage configs (e.g. postgresql).
+      - ./driver-lib:/driver-lib:ro
+    configs:
+      - source: orchestration-config
+        target: /usr/local/camunda/config/application.yaml
     healthcheck:
-      test: ["CMD-SHELL", "timeout 10s bash -c ':> /dev/tcp/127.0.0.1/9600' || exit 1"]
-      interval: 10s
+      # Must require an HTTP 200 from /actuator/health — a bare TCP connect or a
+      # 404/503 response would otherwise mark the container healthy before the
+      # broker gateway is actually ready, breaking the service_healthy gates.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9600 && printf \"GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
+      interval: 5s
       timeout: 15s
-      retries: 12
+      retries: 30
       start_period: 30s
     networks: [smart-contract]
 
-  operate:
-    image: camunda/operate:8.9.11
-    profiles: [workflow]
+  # Camunda Connectors - executes outbound/inbound connector logic against the
+  # orchestration cluster. Secrets go in connector-secrets.txt (gitignored).
+  connectors:
+    image: camunda/connectors-bundle:${CAMUNDA_CONNECTORS_VERSION:-8.9.25}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
-    depends_on:
-      zeebe:
-        condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
+    mem_limit: 512m
     ports:
-      - "127.0.0.1:${OPERATE_HOST_PORT:-8081}:8080"
-    environment:
-      CAMUNDA_DATA_SECONDARYSTORAGE_ELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_OPERATE_ZEEBE_GATEWAYADDRESS: zeebe:26500
-      CAMUNDA_OPERATE_ELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_PREFIX: zeebe-record
-      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
-      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-    networks: [smart-contract]
-
-  tasklist:
-    image: camunda/tasklist:8.9.11
-    profiles: [workflow]
-    restart: unless-stopped
-    security_opt: [no-new-privileges:true]
+      - "127.0.0.1:${CONNECTORS_HOST_PORT:-8086}:8080"
+    env_file:
+      # Connector-specific secrets only. As above, deployment/.env must not be
+      # injected wholesale into this Spring Boot runtime.
+      - path: connector-secrets.txt
+        required: false
     depends_on:
-      zeebe:
+      orchestration:
+        # Wait for orchestration to be healthy, otherwise noisy connection-error logs.
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:${TASKLIST_HOST_PORT:-8082}:8080"
-    environment:
-      CAMUNDA_DATA_SECONDARYSTORAGE_ELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_TASKLIST_ZEEBE_GATEWAYADDRESS: zeebe:26500
-      CAMUNDA_TASKLIST_ELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_TASKLIST_ZEEBEELASTICSEARCH_URL: http://elasticsearch:9200
-      CAMUNDA_TASKLIST_ZEEBEELASTICSEARCH_PREFIX: zeebe-record
-      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
-      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
-      interval: 15s
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 30s
       timeout: 5s
-      retries: 12
-      start_period: 60s
+      retries: 5
+      start_period: 30s
+    configs:
+      - source: connectors-config
+        target: /application.yaml
     networks: [smart-contract]
 
 volumes:
   mongodb_data:
   kafka_kraft_data:
   elasticsearch_data:
-  zeebe_data:
+  orchestration_data:
+  camunda-data:
+
 
 networks:
   smart-contract:
+    # Keep the Docker network name stable instead of prefixing it with the
+    # compose project name (`smart-contract_smart-contract`). Camunda runtime
+    # containers and external integrations can then consistently join
+    # `smart-contract`.
+    name: smart-contract
     driver: bridge
+
+configs:
+  connectors-config:
+    content: |
+      camunda:
+        client:
+          mode: self-managed
+          grpc-address: http://orchestration:26500
+          rest-address: http://orchestration:8080
+      management:
+        endpoints:
+          web:
+            exposure:
+              include: health,configprops
+        endpoint:
+          health:
+            probes:
+              enabled: true
+
+  orchestration-config:
+    file: ./configuration/${ORCHESTRATION_CONFIG_FILE:-application-h2.yaml}
