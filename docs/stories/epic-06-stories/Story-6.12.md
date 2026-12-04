@@ -9,7 +9,7 @@ so that it runs alongside the existing services with the same operational guaran
 ## Acceptance Criteria
 
 - A multi-stage Dockerfile produces a minimal, non-root image running the streamable-HTTP server on a configurable port, consistent with the conventions in `deployment/Dockerfile` (non-root user, no unnecessary packages).
-- A Docker Compose service joins `deployment/docker-compose.yml` with externalized configuration for the spec source, upstream base URL, transport mode, port, and secret file mounts — following the existing `${VAR:default}` convention and loopback port binding.
+- A Docker Compose service joins `deployment/docker-compose.yaml` with externalized configuration for the spec source, upstream base URL, transport mode, port, and secret file mounts — following the existing `${VAR:default}` convention and loopback port binding.
 - The service can target the compose `app` service or an external API without code changes.
 - CI gains a Python job (lint, type-check, pytest) and an image build+Trivy scan for the MCP server; existing failure thresholds are unchanged and the Java/Node gates are untouched.
 - Health and readiness endpoints exist for the HTTP mode so the compose healthcheck pattern can apply.
@@ -27,5 +27,5 @@ so that it runs alongside the existing services with the same operational guaran
 ## References
 
 - Epic — [Dynamic MCP Server Generation from OpenAPI Specifications](../../epics/epic-06-MCPserver.md), Technical Requirements 13–14
-- Deployment conventions — [Dockerfile](../../../deployment/Dockerfile), [docker-compose.yml](../../../deployment/docker-compose.yml)
+- Deployment conventions — [Dockerfile](../../../deployment/Dockerfile), [docker-compose.yaml](../../../deployment/docker-compose.yaml)
 - Security guidance — [Security baseline](../../security.md), Verification and CI gates

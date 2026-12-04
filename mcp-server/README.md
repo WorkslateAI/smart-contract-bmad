@@ -181,7 +181,7 @@ mypy                   # static types
 
 ```powershell
 docker build -f deployment/Dockerfile.mcp-server -t mcp-server .
-docker compose -f deployment/docker-compose.yml --profile mcp up mcp-server
+docker compose -f deployment/docker-compose.yaml --profile mcp up mcp-server
 ```
 
 No credentials, endpoints, or secrets are committed; supply them via env vars

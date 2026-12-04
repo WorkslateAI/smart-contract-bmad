@@ -76,7 +76,7 @@ Secrets must come from `.env` or the environment — never commit them. The
 
 Camunda services read their application settings from YAML mounted by Docker
 Compose. The Connectors YAML is kept inline under `configs` in
-`docker-compose.yml`; the orchestration container mounts the selected file from
+`docker-compose.yaml`; the orchestration container mounts the selected file from
 `configuration/` into `/usr/local/camunda/config/application.yaml`. Mounted
 files can use Spring `${VARIABLE:default}` placeholders, but runtime values must
 be supplied through a service-specific `environment` block in
@@ -176,7 +176,7 @@ orderly shutdown run inside the 30s `stop_grace_period` before SIGKILL.
 
 ## Data reset
 
-`docker compose -f deployment/docker-compose.yml down -v` wipes all state
+`docker compose -f deployment/docker-compose.yaml down -v` wipes all state
 (MongoDB, Kafka, Camunda). The Camunda volumes are `camunda` and
 `camunda-data`; to reset only Camunda state,
 `docker volume rm smart-contract_camunda smart-contract_camunda-data`

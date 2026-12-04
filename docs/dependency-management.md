@@ -13,7 +13,7 @@ Renovate auto-detects the package managers used in this repository:
 | Gradle wrapper | `gradle/wrapper/gradle-wrapper.properties` | `gradle-wrapper` |
 | npm (Hardhat toolchain, OpenZeppelin) | `package.json`, `package-lock.json` | `npm` |
 | Docker | `deployment/Dockerfile` | `dockerfile` |
-| Docker Compose (Keycloak, Mongo, Kafka, Camunda, Anvil images) | `deployment/docker-compose.yml` | `docker-compose` |
+| Docker Compose (Keycloak, Mongo, Kafka, Camunda, Anvil images) | `deployment/docker-compose.yaml` | `docker-compose` |
 | GitHub Actions | `.github/workflows/*.yml` | `github-actions` |
 | Python / PEP 621 (MCP server) | `mcp-server/pyproject.toml`, `uv.lock` | `pep621` |
 

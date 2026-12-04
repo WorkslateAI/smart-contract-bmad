@@ -37,7 +37,7 @@ bridge network carries service-to-service traffic by DNS name.
 
 ## Application environment variables (container runtime)
 
-Set on the `app` service in `deployment/docker-compose.yml`; each maps to a
+Set on the `app` service in `deployment/docker-compose.yaml`; each maps to a
 placeholder in `application.yaml`.
 
 | Variable | Purpose |
@@ -54,7 +54,7 @@ placeholder in `application.yaml`.
 ## Configuration files
 
 - `deployment/Dockerfile` — two-stage Temurin build, non-root runtime.
-- `deployment/docker-compose.yml` — full stack including `workflow` profile.
+- `deployment/docker-compose.yaml` — full stack including `workflow` profile.
 - `deployment/init-replica-set.sh` — mounted into `mongodb-setup`.
 - `../../deployment/.env` — documented template for host ports and secrets;
   copy to `deployment/.env` (git-ignored) to override.

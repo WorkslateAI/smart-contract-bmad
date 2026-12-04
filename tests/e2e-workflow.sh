@@ -6,7 +6,7 @@
 # containers and volumes on exit.
 set -euo pipefail
 
-compose=(docker compose -p "smart-contract-workflow-${BASHPID:-$$}-${RANDOM}" --profile workflow -f deployment/docker-compose.yml)
+compose=(docker compose -p "smart-contract-workflow-${BASHPID:-$$}-${RANDOM}" --profile workflow -f deployment/docker-compose.yaml)
 export APP_HOST_PORT="${APP_HOST_PORT:-3443}"
 export KEYCLOAK_HOST_PORT="${KEYCLOAK_HOST_PORT:-37090}"
 export MONGODB_HOST_PORT="${MONGODB_HOST_PORT:-38017}"

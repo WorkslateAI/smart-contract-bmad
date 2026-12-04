@@ -28,7 +28,7 @@ smart-contract-bmad/
 │   ├── api-gateway/                   # REST controllers, authN/Z, OpenAPI
 │   └── app-bootstrap/                 # Spring Boot main(s), wiring, profiles
 ├── deployment/
-│   ├── docker-compose.yml             # local: zeebe, elastic, mongo(rs), anvil/besu
+│   ├── docker-compose.yaml             # local: zeebe, elastic, mongo(rs), anvil/besu
 │   └── helm/
 ├── docs/
 │   ├── prd.md

@@ -397,7 +397,7 @@ smart-contract-bmad/
 │   ├── api-gateway/                   # REST controllers, authN/Z, OpenAPI
 │   └── app-bootstrap/                 # Spring Boot main(s), wiring, profiles
 ├── deployment/
-│   ├── docker-compose.yml             # local: zeebe, elastic, mongo(rs), anvil/besu
+│   ├── docker-compose.yaml             # local: zeebe, elastic, mongo(rs), anvil/besu
 │   └── helm/
 ├── docs/
 │   ├── prd.md
@@ -690,7 +690,7 @@ On Windows PowerShell, use `npm ci` and `.\gradlew.bat --no-daemon build`.
 After installing the project dependencies, start only the application dependencies, then run the application with the local profile:
 
 ```bash
-docker compose -f deployment/docker-compose.yml up -d mongodb-setup kafka anvil
+docker compose -f deployment/docker-compose.yaml up -d mongodb-setup kafka anvil
 SPRING_PROFILES_ACTIVE=local ./gradlew --no-daemon :modules:contracts:bootRun
 ```
 
@@ -699,9 +699,9 @@ On Windows PowerShell, run the same Compose command, then use `$env:SPRING_PROFI
 ### Docker Setup
 
 ```bash
-docker compose -f deployment/docker-compose.yml config
-docker compose -f deployment/docker-compose.yml up --build -d
-docker compose -f deployment/docker-compose.yml ps
+docker compose -f deployment/docker-compose.yaml config
+docker compose -f deployment/docker-compose.yaml up --build -d
+docker compose -f deployment/docker-compose.yaml ps
 ```
 
 The default stack contains the application, replica-set MongoDB, Kafka, Kafka UI, and Anvil. Local Kafka runs as a single-node KRaft cluster without ZooKeeper and stores broker data in the `kafka_kraft_data` volume. Existing Kafka/ZooKeeper-era volumes are not reused, migrated, or automatically deleted. Camunda/Elasticsearch services are opt-in with `--profile workflow`. Published ports bind to loopback. Kafka UI is at `http://localhost:8084`.
@@ -712,7 +712,7 @@ MongoDB runs as a single-node `rs0` replica set. On application startup, the ver
 
 ```bash
 curl -fsS -u local-dev:local-dev-only http://localhost:443/actuator/health
-docker compose -f deployment/docker-compose.yml exec mongodb mongosh --quiet \
+docker compose -f deployment/docker-compose.yaml exec mongodb mongosh --quiet \
   "mongodb://mongodb:27017/general-contracts?replicaSet=rs0" \
   --eval 'db.getCollectionNames()'
 ```
@@ -720,7 +720,7 @@ docker compose -f deployment/docker-compose.yml exec mongodb mongosh --quiet \
 ### Kafka
 
 ```bash
-docker compose -f deployment/docker-compose.yml exec kafka \
+docker compose -f deployment/docker-compose.yaml exec kafka \
   kafka-topics --bootstrap-server kafka:29092 --list
 ```
 
@@ -774,10 +774,10 @@ Integration tests run JSON-RPC and Kafka round trips against in-process test bro
 
 ```bash
 bash tests/e2e-smoke.sh
-docker compose -f deployment/docker-compose.yml down
+docker compose -f deployment/docker-compose.yaml down
 ```
 
-The smoke test requires Docker, Node.js/npm (`npm ci`), Bash, and `curl`; it builds and starts an isolated stack, verifies KRaft quorum readiness and the absence of ZooKeeper, checks app/Mongo/Kafka/Anvil, deploys the sample contract, sends an event through Kafka, and removes only its own test containers and volumes on exit. The normal local Compose stack retains named data volumes across `down`; use `docker compose -f deployment/docker-compose.yml down -v` only when intentionally deleting volumes used by that stack. ZooKeeper-era volumes are unreferenced by the new stack and are not automatically removed; inspect them and manually remove only specific legacy volumes if you choose to reclaim that space. CI builds, scans, and uploads an application image archive; production deployment is not automated by this repository.
+The smoke test requires Docker, Node.js/npm (`npm ci`), Bash, and `curl`; it builds and starts an isolated stack, verifies KRaft quorum readiness and the absence of ZooKeeper, checks app/Mongo/Kafka/Anvil, deploys the sample contract, sends an event through Kafka, and removes only its own test containers and volumes on exit. The normal local Compose stack retains named data volumes across `down`; use `docker compose -f deployment/docker-compose.yaml down -v` only when intentionally deleting volumes used by that stack. ZooKeeper-era volumes are unreferenced by the new stack and are not automatically removed; inspect them and manually remove only specific legacy volumes if you choose to reclaim that space. CI builds, scans, and uploads an application image archive; production deployment is not automated by this repository.
 
 ### Deployment
 
@@ -785,7 +785,7 @@ CI builds and scans a container image archive but does not deploy it to a produc
 
 ### Troubleshooting
 
-- Check `docker compose -f deployment/docker-compose.yml ps` and `logs <service>` for readiness failures.
+- Check `docker compose -f deployment/docker-compose.yaml ps` and `logs <service>` for readiness failures.
 - Port conflicts: set `MONGODB_HOST_PORT`, `KAFKA_HOST_PORT`, `ANVIL_HOST_PORT`, `APP_HOST_PORT`, or `KAFKA_UI_HOST_PORT` before running Compose; internal service ports remain unchanged.
 - On a fresh Mongo volume, wait for `mongodb-setup` to complete before starting the app. If initialization was interrupted, inspect its logs before removing data.
 - If contract compilation cannot download solc, verify network access to Solidity compiler distribution endpoints.

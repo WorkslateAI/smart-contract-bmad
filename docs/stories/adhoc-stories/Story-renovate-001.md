@@ -82,7 +82,7 @@ Ready for Review
   `gradle/libs.versions.toml`), Gradle wrapper
   (`gradle/wrapper/gradle-wrapper.properties`), npm (`package.json`),
   Dockerfile (`deployment/Dockerfile`),
-  Docker Compose (`deployment/docker-compose.yml`),
+  Docker Compose (`deployment/docker-compose.yaml`),
   GitHub Actions (`.github/workflows/ci.yml`), and
   Python PEP 621 (`mcp-server/pyproject.toml`).
   Renovate auto-detects every manager — no `enabledManagers` list needed.
