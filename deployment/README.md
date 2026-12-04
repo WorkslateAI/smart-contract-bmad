@@ -153,22 +153,22 @@ to `.env` and tenants are managed with an OAuth token.
 
 ```bash
 # Full local stack (app + infrastructure + Camunda 8.9)
-docker compose -f deployment/docker-compose.yml up --build -d
+docker compose -f deployment/docker-compose.yaml up --build -d
 
 # Status / logs
-docker compose -f deployment/docker-compose.yml ps
-docker compose -f deployment/docker-compose.yml logs -f app
-docker compose -f deployment/docker-compose.yml logs -f orchestration connectors
+docker compose -f deployment/docker-compose.yaml ps
+docker compose -f deployment/docker-compose.yaml logs -f app
+docker compose -f deployment/docker-compose.yaml logs -f orchestration connectors
 ```
 
 ## Shutdown and restart
 
 ```bash
-docker compose -f deployment/docker-compose.yml stop          # stop, keep containers+volumes
-docker compose -f deployment/docker-compose.yml start         # resume
-docker compose -f deployment/docker-compose.yml restart orchestration # restart one service
-docker compose -f deployment/docker-compose.yml down          # remove containers+networks
-docker compose -f deployment/docker-compose.yml down -v       # also delete data volumes
+docker compose -f deployment/docker-compose.yaml stop          # stop, keep containers+volumes
+docker compose -f deployment/docker-compose.yaml start         # resume
+docker compose -f deployment/docker-compose.yaml restart orchestration # restart one service
+docker compose -f deployment/docker-compose.yaml down          # remove containers+networks
+docker compose -f deployment/docker-compose.yaml down -v       # also delete data volumes
 ```
 
 Spring's `server.shutdown: graceful` (20s) and the orchestration container's

@@ -9,8 +9,10 @@ services:
     restart: on-failure
     security_opt: [no-new-privileges:true]
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # Dev-only bootstrap credentials. Override in deployment/.env; never use
+      # these defaults outside the local stack.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       KC_DB_USERNAME: ${POSTGRES_USER}
@@ -26,14 +28,12 @@ services:
     ports:
       - "127.0.0.1:${KEYCLOAK_HOST_PORT:-18080}:18080" # <Host Port>:<Container Port>
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf \"GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && IFS= read -r status <&3 && [[ \"$$status\" == *\" 200 \"* ]]'"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 60s
     networks:
-    - camunda-platform
-    - identity-network
     - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -227,7 +227,6 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -280,7 +279,6 @@ services:
       retries: 30
       start_period: 30s
     networks:
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -321,7 +319,6 @@ services:
       - source: connectors-config
         target: /application.yaml
     networks:
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -350,7 +347,6 @@ services:
       - "./.optimize/application-ccsm.yaml:/optimize/config/application-ccsm.yaml"
     restart: on-failure
     networks:
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -390,8 +386,6 @@ services:
     volumes:
       - "./.identity/application.yaml:/app/application.yaml"
     networks:
-      - camunda-platform
-      - identity-network
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -416,7 +410,6 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
     networks:
-      - identity-network
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -436,7 +429,6 @@ services:
       POSTGRES_USER: ${WEBMODELER_DB_USER}
       POSTGRES_PASSWORD: ${WEBMODELER_DB_PASSWORD}
     networks:
-      - web-modeler
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -460,8 +452,6 @@ services:
       retries: 5
       start_period: 10s
     networks:
-      - web-modeler
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -505,8 +495,6 @@ services:
       - "./.web-modeler/application.yaml:/home/runner/config/application-common.yaml:ro"
       - "./.web-modeler/application-full.yaml:/home/runner/config/application.yaml:ro"
     networks:
-      - web-modeler
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -530,7 +518,6 @@ services:
       PUSHER_APP_KEY: ${WEBMODELER_PUSHER_KEY}
       PUSHER_APP_SECRET: ${WEBMODELER_PUSHER_SECRET}
     networks:
-      - web-modeler
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -559,7 +546,6 @@ services:
     volumes:
       - "./.console:/var/run/config"
     networks:
-      - camunda-platform
       - smart-contract
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -584,12 +570,6 @@ networks:
   # Web Modeler has its own network because it consists of three components that communicate with each other.
   # It is also part of the camunda-platform network to communicate with the platform components like Orchestration to run
   # processes or Identity to log in.
-  camunda-platform:
-    name: camunda-platform
-  identity-network:
-    name: identity-network
-  web-modeler:
-    name: web-modeler
   smart-contract:
     name: smart-contract
     driver: bridge
