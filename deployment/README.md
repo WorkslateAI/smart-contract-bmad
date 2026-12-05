@@ -62,6 +62,12 @@ override Camunda's own Spring Boot configuration. Add Camunda-specific runtime
 variables through a `docker-compose.override.yaml` service `environment` block;
 add connector secrets through `connector-secrets.txt`.
 
+Camunda 8.9 only exposes prefixed environment variables as connector secrets.
+Name each entry `SECRETS_<secret-name>=<value>`; a connector reference such as
+`{{secrets.slackToken}}` resolves from `SECRETS_slackToken`. Unprefixed entries
+are still injected into the container environment, but the connector secret
+provider intentionally ignores them.
+
 ## Environment configuration
 
 Copy `.env` to `deployment/.env` and adjust. Compose reads
@@ -167,6 +173,7 @@ docker compose -f deployment/docker-compose.yaml logs -f orchestration connector
 docker compose -f deployment/docker-compose.yaml stop          # stop, keep containers+volumes
 docker compose -f deployment/docker-compose.yaml start         # resume
 docker compose -f deployment/docker-compose.yaml restart orchestration # restart one service
+docker compose -f deployment/docker-compose.yaml restart connectors # restart one service
 docker compose -f deployment/docker-compose.yaml down          # remove containers+networks
 docker compose -f deployment/docker-compose.yaml down -v       # also delete data volumes
 ```

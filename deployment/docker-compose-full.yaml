@@ -297,7 +297,7 @@ services:
       # Connector-specific secrets only. As above, deployment/.env must not be
       # injected wholesale into this Spring Boot runtime.
       - path: connector-secrets.txt
-        required: false
+        required: true
     environment:
       CONNECTORS_CLIENT_ID: ${CONNECTORS_CLIENT_ID}
       CONNECTORS_CLIENT_SECRET: ${CONNECTORS_CLIENT_SECRET}
