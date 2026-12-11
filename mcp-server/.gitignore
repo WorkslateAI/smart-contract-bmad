@@ -8,3 +8,4 @@ pip-dryrun.txt
 *.egg-info/
 dist/
 build/
+mcp-server/.env
