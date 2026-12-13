@@ -1,7 +1,7 @@
 # EPIC-09: Containerize Camunda 8.9.18 Using Docker and Docker Compose
 
 ## Epic ID
-EPIC-CAMUNDA-DOCKER-001
+EPIC-09-CAMUNDA-DOCKER-001
 
 ## Epic Title
 Containerize Camunda 8.9.18 Application and Infrastructure

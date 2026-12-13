@@ -244,6 +244,34 @@ camunda:
     mode: self-managed
     grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}
     rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8080}
+    # Must comfortably exceed the orchestration cluster's job-activation
+    # long-poll hold (10s server-side default): responses only return after the
+    # hold expires, and the client default (~11s activation timeout) races that
+    # under load, spamming SocketTimeoutException: 11000 MILLISECONDS on every
+    # worker. 30s leaves ample margin for a busy or memory-constrained broker.
+    # NOTE: camunda.client.request-timeout does NOT cover job activation —
+    # verified empirically; only the worker-level property does.
+    worker:
+      defaults:
+        request-timeout: ${CAMUNDA_CLIENT_WORKER_REQUEST_TIMEOUT:PT30S}
+    auth:
+      # Client-credentials OAuth against the Keycloak camunda-platform realm —
+      # the orchestration cluster (deployment/.orchestration/application.yaml)
+      # enforces OIDC on the gateway, so the client must present a token.
+      # Defaults mirror deployment/.env: ORCHESTRATION_CLIENT_ID/SECRET and
+      # Keycloak published at KEYCLOAK_HOST_PORT (18080). Override per
+      # environment with the CAMUNDA_CLIENT_AUTH_* env vars; the secrets must
+      # never be committed — inject them through the environment.
+      # none = no credentials are attached (local orchestration cluster serves
+      # the API unprotected — verified: GET /v2/topology returns 200 without a
+      # token). Set CAMUNDA_CLIENT_AUTH_METHOD=oidc against secured clusters.
+      method: ${CAMUNDA_CLIENT_AUTH_METHOD:none}
+      client-id: ${CAMUNDA_CLIENT_AUTH_CLIENT_ID:${ORCHESTRATION_CLIENT_ID:orchestration}}
+      client-secret: ${CAMUNDA_CLIENT_AUTH_CLIENT_SECRET:${ORCHESTRATION_CLIENT_SECRET:secret}}
+      token-url: ${CAMUNDA_CLIENT_AUTH_TOKEN_URL:http://localhost:${KEYCLOAK_HOST_PORT:18080}/auth/realms/camunda-platform/protocol/openid-connect/token}
+      # Audience the Zeebe gateway/Orchestration API expects in the token —
+      # matches camunda.security.authentication.oidc.audiences on the cluster.
+      audience: ${CAMUNDA_CLIENT_AUTH_AUDIENCE:orchestration-api}
 
 resilience4j:
   retry:

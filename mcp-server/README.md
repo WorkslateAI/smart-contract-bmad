@@ -4,6 +4,27 @@ Python 3.12+ module that ingests an OpenAPI 3.x document and exposes every REST
 operation as a discoverable [MCP](https://modelcontextprotocol.io) tool via
 [FastMCP](https://github.com/jlowin/fastmcp). Implements Epic 06 (Stories 6.1–6.14).
 
+## Combined server: OpenAPI tools + reconciliation tools in one process
+
+Starting with Epic 10, `python -m mcp_server` (or the `mcp-server` script) starts a
+**single combined MCP server** that exposes both:
+
+- the OpenAPI-generated tools from your spec (Epic 06), and
+- all 13 five-stage reconciliation tools (Epic 10): `ingest_file`,
+  `standardize_dataset`, `load_chart_of_accounts`, `categorize_dataset`,
+  `reconcile_datasets`, `generate_report`, `generate_insights`,
+  `get_review_queue`, `approve_journal_entry`, `reject_journal_entry`,
+  `export_approved_entries`, `get_audit_trail`, `health`.
+
+The reconciliation tools are mounted into the OpenAPI server at startup
+(`src/mcp_server/server.py`). Startup **fails fast** if any OpenAPI operation name
+collides with a reconciliation tool name — rename the operation or the collision
+must be resolved; no partial surface is ever served. Verified live: one HTTP
+endpoint serving 21 tools (13 reconciliation + 8 OpenAPI) in a single session.
+
+The reconciliation server can still run standalone via `python -m recon_server`
+/ the `recon-server` script (stdio by default, `--transport http` for HTTP).
+
 ## Design decisions (recorded from story open questions)
 
 - **Module location:** `mcp-server/` — a top-level self-contained module
@@ -194,3 +215,223 @@ spec (`tests/fixtures/sample-api.yaml`) against a stub upstream, lists tools
 with a real `fastmcp.Client`, exercises a read call, a confirm-gated write
 (denied without / allowed with token), upstream failure mapping, and both
 transports (in-memory STDIO-equivalent client + HTTP over uvicorn).
+
+
+---
+
+# Reconciliation MCP Server (Epic 10)
+
+Intelligent five-stage accounting reconciliation platform exposed as a **Model Context Protocol (MCP) server**. Claude (or any MCP client) orchestrates bank-statement-vs-ledger reconciliation through natural language, while all financial logic remains deterministic and every decision is human-approved.
+
+**Epic:** [epic-10-reconcilliation](../docs/epics/epic-10-reconcilliation.md) — stories in `docs/stories/epic-10-stories/`
+
+---
+
+## Architecture
+
+```
+Excel/CSV files
+      │
+  Stage 1  ingest_file            raw rows → dataset_id
+  Stage 2  standardize_dataset    canonical transactions (ISO dates, signed amounts → direction)
+  Stage 3  categorize_dataset     chart-of-accounts rules → accounting categories
+  Stage 4  reconcile_datasets     deterministic 3-phase matching → run_id
+  Stage 5  generate_report        balances, exceptions, PROPOSED journal entries
+           generate_insights      ADVISORY explanations (never mutates results)
+           review/approve/reject  mandatory human approval, immutable audit
+           export_approved        ONLY approved entries can ever be exported
+```
+
+Key guarantees:
+
+- **Deterministic core** — identical inputs always produce identical reconciliation results
+- **Advisory AI** — insights are labeled `ADVISORY` and never alter reconciliation data or journal entries
+- **Human-in-the-loop** — journal entries are `PROPOSED` → require explicit approval; decisions are final and audited
+- **Immutable audit trail** — every pipeline event is append-only logged and queryable
+
+---
+
+## Setup
+
+```bash
+cd mcp-server
+uv venv .venv
+uv pip install -e ".[dev]"
+```
+
+## Running the server
+
+**stdio transport** (Claude Desktop, MCP clients):
+
+```bash
+.venv/Scripts/recon-server.exe            # Windows
+.venv/bin/recon-server                    # Linux/macOS
+# or
+.venv/Scripts/python -m recon_server --transport stdio
+```
+
+**HTTP transport** (remote clients):
+
+```bash
+.venv/Scripts/python -m recon_server --transport http --host 127.0.0.1 --port 8090
+```
+
+### Claude Desktop configuration
+
+Add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "reconciliation": {
+      "command": "D:\\git-repo\\smart-contract-bmad\\mcp-server\\.venv\\Scripts\\recon-server.exe"
+    }
+  }
+}
+```
+
+## Running tests
+
+```bash
+uv pip install -e ".[dev]"   # once
+.venv/Scripts/python -m pytest
+```
+
+Includes an end-to-end MCP-protocol test driving the full five-stage workflow through a real MCP client.
+
+---
+
+## How to call the MCP tools
+
+Tools are designed to be chained: each stage returns identifiers you pass to the next stage.
+
+### 1. `ingest_file` — Stage 1
+
+Load a base64-encoded `.xlsx` or `.csv`. Call once for the bank statement, once for the ledger export.
+
+```json
+{
+  "filename": "bank-statement-jan.csv",
+  "content_base64": "RGF0ZSxEZXNjcmlwdGlvbi...",
+  "kind": "bank"
+}
+```
+
+Response:
+
+```json
+{ "dataset_id": "ds-abc123", "row_count": 7, "columns": ["Date", "Description", "Reference", "Amount"], "format": "csv" }
+```
+
+### 2. `standardize_dataset` — Stage 2
+
+```json
+{ "dataset_id": "ds-abc123", "source": "bank" }
+```
+
+Columns are auto-detected (`Date`, `Amount`, `Reference`…). Override with `column_mapping` if needed:
+
+```json
+{ "dataset_id": "ds-abc123", "source": "bank",
+  "column_mapping": { "date": "Posted Date", "amount": "Amt", "reference": "Ref" } }
+```
+
+Rows that fail standardization are **quarantined with reasons**, never silently dropped.
+
+### 3. `load_chart_of_accounts` + `categorize_dataset` — Stage 3
+
+```json
+{
+  "chart_id": "coa",
+  "version": 1,
+  "chart": {
+    "accounts": [
+      { "code": "1000", "name": "Cash",       "rules": [{ "contains": "deposit" }] },
+      { "code": "6100", "name": "Bank Fees",  "rules": [{ "contains": "fee" }] },
+      { "code": "5000", "name": "AP",         "rules": [{ "reference_prefix": "CHK" }] }
+    ]
+  }
+}
+```
+
+Rule criteria: `contains`, `pattern` (regex), `reference_prefix`, `min_amount`, `max_amount`, `direction`. Every load is **versioned** for audit. Then:
+
+```json
+{ "dataset_id": "ds-abc123", "chart_id": "coa" }
+```
+
+First matching account in chart order wins (deterministic). Uncategorized items surface as exceptions.
+
+### 4. `reconcile_datasets` — Stage 4
+
+```json
+{
+  "bank_dataset_id": "ds-abc123",
+  "ledger_dataset_id": "ds-def456",
+  "date_tolerance_days": 3,
+  "amount_tolerance": 0.0
+}
+```
+
+Deterministic three-phase matching: exact amount+reference → exact amount+date → tolerance window. Returns `run_id` plus matched/unmatched/duplicate/timing-difference/outstanding-deposit/outstanding-check breakdowns, each match carrying its `match_basis`.
+
+### 5. `generate_report` — Stage 5
+
+```json
+{ "run_id": "run-xyz", "beginning_balance": 10000.0 }
+```
+
+Produces the structured JSON report (balances, summary, exceptions) plus a Markdown rendering, and creates **PROPOSED** adjusting journal entries — never auto-posted.
+
+### 6. `generate_insights` — advisory analysis
+
+```json
+{ "run_id": "run-xyz" }
+```
+
+Returns natural-language explanations for exceptions (duplicate exposure, unrecorded outflows, timing patterns). Output is labeled `ADVISORY`; deterministic results remain authoritative.
+
+### 7. Human review — mandatory before anything is final
+
+```jsonc
+// list pending work
+get_review_queue  →  { "pending": [...], "pending_count": 3 }
+
+// decide (decisions are final and audited)
+approve_journal_entry  { "entry_id": "je-001", "reviewer": "cfo@corp.com", "comment": "verified against statement" }
+reject_journal_entry   { "entry_id": "je-002", "reviewer": "cfo@corp.com", "reason": "wrong expense account" }
+
+// ONLY approved entries can ever be exported
+export_approved_entries  →  { "exported_count": 1, "entries": [...] }
+```
+
+### 8. `get_audit_trail` — compliance
+
+```json
+{ "event": "journal_entry_approved" }
+```
+
+Pass no arguments for the full immutable trail. Also available: `health`.
+
+### Error handling
+
+Every tool returns structured errors instead of failing the tool call:
+
+```json
+{ "error": true, "type": "IngestionError", "message": "unsupported file type: bank.pdf; expected .xlsx or .csv" }
+```
+
+---
+
+## Example natural-language flow (via Claude)
+
+> *"Reconcile this bank statement against our ledger export for January."*
+
+Claude chains: `ingest_file` ×2 → `standardize_dataset` ×2 → `load_chart_of_accounts` + `categorize_dataset` ×2 → `reconcile_datasets` → `generate_report` → `generate_insights`, then presents exceptions and proposed journal entries for your approval decisions.
+
+## Security & operations
+
+- 20 MB upload cap; legacy `.xls` rejected; file-type validation
+- Raw transaction payloads are never logged in plaintext (only counts/ids in logs)
+- In-memory artifact store — restart clears state; audit trail is exportable via `get_audit_trail` before shutdown
+- All matching logic deterministic and unit-tested

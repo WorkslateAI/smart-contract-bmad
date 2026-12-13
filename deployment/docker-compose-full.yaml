@@ -161,7 +161,13 @@ services:
       CAMUNDA_CLIENT_AUTH_METHOD: oidc
       CAMUNDA_CLIENT_AUTH_CLIENTID: ${ORCHESTRATION_CLIENT_ID}
       CAMUNDA_CLIENT_AUTH_CLIENTSECRET: ${ORCHESTRATION_CLIENT_SECRET}
-      CAMUNDA_CLIENT_AUTH_ISSUERURL: http://${KEYCLOAK_HOST}:18080/auth/realms/camunda-platform
+      # Must be the full token endpoint: application.yaml reads
+      # CAMUNDA_CLIENT_AUTH_TOKEN_URL and otherwise falls back to a localhost
+      # URL, which inside the container resolves to the container itself and
+      # fails every token fetch with connection refused / SocketTimeoutException.
+      # host.docker.internal keeps the iss claim aligned with the gateway's
+      # issuerBackendUrl (zeebe.broker.gateway.security.authentication.identity).
+      CAMUNDA_CLIENT_AUTH_TOKEN_URL: http://${KEYCLOAK_HOST}:18080/auth/realms/camunda-platform/protocol/openid-connect/token
       CAMUNDA_CLIENT_AUTH_AUDIENCE: orchestration-api
     depends_on:
       mongodb-setup:

@@ -126,6 +126,30 @@ async def build_server(settings: Settings) -> BuiltServer:
         [operations_by_name[name] for name in tool_names],
         factory.argument_specs,
     )
+    # Epic 10 — mount the five-stage reconciliation tools into the same server
+    # so one process exposes the OpenAPI-generated tools and all reconciliation
+    # tools together. Mounted without a namespace: reconciliation tool names
+    # (ingest_file, reconcile_datasets, ...) are fixed and collision-checked
+    # against the generated OpenAPI tool names.
+    from recon_server.server import mcp as recon_mcp
+
+    recon_tool_names = {
+        "ingest_file", "standardize_dataset", "load_chart_of_accounts", "categorize_dataset",
+        "reconcile_datasets", "generate_report", "generate_insights", "get_review_queue",
+        "approve_journal_entry", "reject_journal_entry", "export_approved_entries",
+        "get_audit_trail", "health",
+    }
+    collisions = recon_tool_names & set(tool_names)
+    if collisions:
+        raise ConfigurationError(
+            f"Tool name collision between OpenAPI operations and reconciliation tools: {sorted(collisions)}"
+        )
+    mcp.mount(recon_mcp)
+    logger.info(
+        "reconciliation tools mounted",
+        extra={"event": "recon_mounted", "tool_count": len(recon_tool_names)},
+    )
+
     if settings.transport == "http":
         add_health_routes(mcp, metrics)
 
