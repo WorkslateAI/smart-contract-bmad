@@ -23,4 +23,4 @@ so that financial close documentation is produced without manual report assembly
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md), Objectives 6–7
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md), Objectives 6–7

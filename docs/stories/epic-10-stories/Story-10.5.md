@@ -26,4 +26,4 @@ so that matched, unmatched, duplicate, and timing-difference items are identifie
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md), Objectives 4–5
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md), Objectives 4–5

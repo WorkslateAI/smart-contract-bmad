@@ -24,4 +24,4 @@ so that each transaction is assigned the correct accounting category without man
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md), Objective 3
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md), Objective 3

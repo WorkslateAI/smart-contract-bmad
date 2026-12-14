@@ -1,0 +1,6 @@
+Posted Date,Memo,Ref,Debit,Credit
+01/02/2024,Opening deposit,DEP-001,,5000.00
+01/05/2024,Payment to Acme,CHK-1001,1200.00,
+01/06/2024,Wire receipt Globex,WIRE-200,,3400.00
+01/12/2024,Payment to Initech,CHK-1002,800.00,
+01/20/2024,Check issued to Hooli,CHK-1003,950.00,

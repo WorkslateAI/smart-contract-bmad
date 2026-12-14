@@ -23,4 +23,4 @@ so that investigation of unmatched and anomalous transactions is accelerated.
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md), Objective 8
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md), Objective 8

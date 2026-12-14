@@ -24,4 +24,4 @@ so that AI and automation never commit financial adjustments autonomously.
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md), Objective 9
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md), Objective 9

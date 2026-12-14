@@ -23,4 +23,4 @@ so that Claude and other MCP clients can orchestrate the five-stage reconciliati
 
 ## References
 
-- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconcilliation.md)
+- Epic — [Intelligent Accounting Reconciliation MCP Platform](../../epics/epic-10-reconciliation.md)

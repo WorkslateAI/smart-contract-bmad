@@ -223,7 +223,7 @@ transports (in-memory STDIO-equivalent client + HTTP over uvicorn).
 
 Intelligent five-stage accounting reconciliation platform exposed as a **Model Context Protocol (MCP) server**. Claude (or any MCP client) orchestrates bank-statement-vs-ledger reconciliation through natural language, while all financial logic remains deterministic and every decision is human-approved.
 
-**Epic:** [epic-10-reconcilliation](../docs/epics/epic-10-reconcilliation.md) — stories in `docs/stories/epic-10-stories/`
+**Epic:** [epic-10-reconciliation](../docs/epics/epic-10-reconciliation.md) — stories in `docs/stories/epic-10-stories/`
 
 ---
 

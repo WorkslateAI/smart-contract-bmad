@@ -1,6 +1,6 @@
 # EPIC-10: Intelligent Accounting Reconciliation MCP Platform
 
-**Epic ID:** epic-10-reconcilliation
+**Epic ID:** epic-10-reconciliation
 **Epic Name:** AI-Powered Five-Stage Accounting Reconciliation
 **Priority:** P0 – Critical
 **Status:** Proposed
