@@ -9,7 +9,6 @@ report maps alongside these cases.
 from __future__ import annotations
 
 import asyncio
-import json
 from pathlib import Path
 
 import httpx
@@ -74,8 +73,6 @@ async def test_deep_ref_chain_degrades_in_bounded_time_without_crash(tmp_path):
     skipped with a logged warning rather than crashing, hanging, or resolving
     unboundedly. The spec itself is structurally valid, so boot succeeds with the
     affected construct dropped - the enforcement is verified here."""
-    import logging
-
     spec_file = write_spec(tmp_path, "deep-ref-chain.yaml")
     import time
 
@@ -154,7 +151,13 @@ async def running_server(tmp_path, sample_spec, unused_tcp_port, monkeypatch):
     monkeypatch.setenv("MCP_INBOUND_TOKEN", INBOUND_TOKEN)
     monkeypatch.setenv("MCP_CONFIRMATION_TOKEN", "verification-confirm")
     monkeypatch.setenv("MCP_AUTHZ_POLICY", "{\"default_write\": \"confirm\", \"rules\": []}")
-    for var in ("MCP_TLS_CA_BUNDLE", "MCP_TLS_CLIENT_CERT", "MCP_TLS_CLIENT_KEY", "MCP_TLS_CLIENT_KEY_PASSWORD", "MCP_AUTHZ_POLICY"):
+    for var in (
+        "MCP_TLS_CA_BUNDLE",
+        "MCP_TLS_CLIENT_CERT",
+        "MCP_TLS_CLIENT_KEY",
+        "MCP_TLS_CLIENT_KEY_PASSWORD",
+        "MCP_AUTHZ_POLICY",
+    ):
         monkeypatch.delenv(var, raising=False)
     settings = Settings(_env_file=None)
     built = await build_server(settings)

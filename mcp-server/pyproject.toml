@@ -59,6 +59,11 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "C4", "RET", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Container tests use fixed Docker CLI commands without a shell.
+"tests/test_container.py" = ["S603", "S607"]
+# These tests deliberately use fake credentials and insecure configuration.
+"tests/test_redaction_sweep.py" = ["S105"]
+"tests/test_security_verification.py" = ["S104", "S105"]
 
 [tool.mypy]
 python_version = "3.12"

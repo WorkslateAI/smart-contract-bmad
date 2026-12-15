@@ -130,14 +130,11 @@ async def test_confirmation_gate_never_echoes_canary_token(env_setup):
 @pytest.mark.asyncio
 async def test_logs_never_contain_canaries(env_setup, caplog):
     built = await built_server()
-    with caplog.at_level(logging.DEBUG):
-        with respx.mock(base_url="https://api.test") as router:
-            router.get("/orders").mock(
-                return_value=httpx.Response(500, json={"detail": "boom"})
-            )
-            async with Client(built.mcp) as client:
-                await client.call_tool("listorders", {"limit": 5}, raise_on_error=False)
-                await client.read_resource("openapi://spec")
+    with caplog.at_level(logging.DEBUG), respx.mock(base_url="https://api.test") as router:
+        router.get("/orders").mock(return_value=httpx.Response(500, json={"detail": "boom"}))
+        async with Client(built.mcp) as client:
+            await client.call_tool("listorders", {"limit": 5}, raise_on_error=False)
+            await client.read_resource("openapi://spec")
     await built.executor.aclose()
     combined = "\n".join(record.getMessage() for record in caplog.records)
     assert_no_canary("log output", combined)
