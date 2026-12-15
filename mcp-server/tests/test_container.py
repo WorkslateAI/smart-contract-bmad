@@ -15,7 +15,6 @@ Coverage:
 
 from __future__ import annotations
 
-import json
 import shutil
 import subprocess
 import time
@@ -136,7 +135,6 @@ def test_compose_service_definition_is_complete_and_secret_free():
     for required in ("MCP_SPEC_SOURCE", "MCP_UPSTREAM_BASE_URL", "MCP_TRANSPORT", "MCP_HTTP_PORT"):
         assert required in env, f"{required} must be externalized in the compose service"
 
-    rendered = yaml.safe_dump(service)
     for forbidden in ("password", "secret", "token", "apikey", "api_key"):
         for key in env:
             assert forbidden not in str(key).lower() or key.endswith("_FILE"), (
