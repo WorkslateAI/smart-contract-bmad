@@ -189,7 +189,9 @@ async def test_e2e_http_read_write_and_failure_paths(e2e_env, unused_tcp_port):
 
 
 @pytest.mark.asyncio
-async def test_e2e_unreachable_upstream_surfaces_typed_sanitized_error(e2e_spec_file, tmp_path, monkeypatch, unused_tcp_port):
+async def test_e2e_unreachable_upstream_surfaces_typed_sanitized_error(
+    e2e_spec_file, tmp_path, monkeypatch, unused_tcp_port
+):
     monkeypatch.setenv("MCP_SPEC_SOURCE", str(e2e_spec_file))
     # port 1 is unreachable by convention
     monkeypatch.setenv("MCP_UPSTREAM_BASE_URL", "http://127.0.0.1:1")
@@ -228,7 +230,7 @@ async def test_e2e_stdio_transport_matches_http_surface(e2e_env):
         if key in os.environ
     }
     child_env["MCP_TRANSPORT"] = "stdio"
-    child_env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+    child_env["PYTHONPATH"] = str(Path(__file__).parent.parent / "src")
 
     transport = StdioTransport(
         command=sys.executable,

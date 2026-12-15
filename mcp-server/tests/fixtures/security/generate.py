@@ -6,7 +6,6 @@ committed artifacts - this script documents how each hostile shape is built.
 
 from __future__ import annotations
 
-import io
 import os
 
 import yaml
@@ -16,7 +15,7 @@ BASE = os.path.dirname(__file__)
 
 def dump(name: str, doc: dict) -> None:
     path = os.path.join(BASE, name)
-    with io.open(path, "w", encoding="utf-8", newline="\n") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         yaml.safe_dump(doc, fh, sort_keys=False)
     print(f"wrote {name}")
 
