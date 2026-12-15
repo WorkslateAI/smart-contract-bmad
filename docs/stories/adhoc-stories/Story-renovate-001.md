@@ -72,7 +72,7 @@ Definition of Done
 ## Dev Agent Record
 
 ### Status
-Ready for Review
+Done
 
 ### Completed
 - Created `renovate.json` at repository root (AC 2), including the

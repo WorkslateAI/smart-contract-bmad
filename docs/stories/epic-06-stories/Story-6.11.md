@@ -1,5 +1,7 @@
 # Story 6.11 — STDIO and streamable-HTTP transport modes
 
+**Status:** Done ? transport/runner.py implements configuration-driven STDIO/streamable-HTTP selection with identical tool surface; test_transports.py exercises the HTTP transport end-to-end in-process. Verified 2026-12.
+
 **Priority:** P1 — required for real deployment topologies.
 
 As an MCP client operator,

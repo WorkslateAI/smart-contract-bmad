@@ -1,5 +1,7 @@
 # Story 2.6 — Initiate sanctions screening and correlate results
 
+**Status:** Done ? sanctions screening uses unique correlated request IDs with approved party/transaction data only; same ScreeningRequest pipeline with per-type policy resolution (ScreeningRequestPolicyResolver). Verified 2026-12.
+
 **Story Points:** 3
 
 As the transfer workflow,

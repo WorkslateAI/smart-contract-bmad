@@ -1,5 +1,7 @@
 # Story 7.5 — Database-backed inbox idempotency
 
+**Status:** Done ? KafkaMessageInbox entity, repository, InboxProcessingStatus (RECEIVED/PROCESSING/COMPLETED), and KafkaIdempotencyService with atomic-claim semantics exist; KafkaIdempotencyServiceTest covers duplicate-claim safety. Verified 2026-12.
+
 **Story Points:** 5
 
 As a backend engineer,

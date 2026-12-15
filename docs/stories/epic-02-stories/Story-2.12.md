@@ -1,5 +1,7 @@
 # Story 2.12 — Track blockchain transaction status and finality
 
+**Status:** Done ? TransactionMonitor tracks recorded hashes, correlates observations to instruction and network, and distinguishes pending/included/successful/reverted/replaced/unknown outcomes; TransactionMonitorTest verifies. Verified 2026-12.
+
 **Story Points:** 5
 
 As the transfer workflow,

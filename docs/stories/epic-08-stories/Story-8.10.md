@@ -1,5 +1,7 @@
 # Story 8.10 — Secret and data-leakage redaction sweep
 
+**Status:** Done - canary redaction sweep implemented 2026-12: tests/test_redaction_sweep.py injects distinct canary secrets (API key, file-mounted secret contents, confirmation token) and asserts none appear in MCP resources, successful/failed tool results, validation and confirmation-gate error surfaces, captured DEBUG logs, or settings repr. The sweep caught a real leak - hostile upstreams could reflect injected credentials back through error-body excerpts - fixed upstream in execution/client.py with _redact_excerpt scrubbing. 7/7 sweep tests green; full suite passes without regressions.
+
 **Story Points:** 3
 
 As a security engineer,

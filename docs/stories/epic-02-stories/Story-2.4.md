@@ -1,5 +1,7 @@
 # Story 2.4 — Initiate KYC screening and correlate results
 
+**Status:** Done ? KYC screening requests created per configured policy with unique screening request IDs and minimal identity disclosure; KycScreeningPolicy, ScreeningRequestService plus ScreeningRequestServiceTest verify. Verified 2026-12.
+
 **Story Points:** 3
 
 As the transfer workflow,

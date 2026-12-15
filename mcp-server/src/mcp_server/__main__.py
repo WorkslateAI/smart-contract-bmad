@@ -26,7 +26,8 @@ async def _amain() -> int:
     # .env supplies values exactly like exported env vars (real env wins) so
     # MCP_CRED_* credentials resolved via os.environ see file-supplied values.
     load_dotenv(".env")
-    settings = Settings()  # type: ignore[call-arg] - populated from env
+    # Populated from MCP_* env vars / .env by pydantic-settings — no constructor args.
+    settings = Settings()  # type: ignore[call-arg]
     configure_logging(json_output=settings.log_json, level=settings.log_level)
     for warning in settings.security_warnings():
         logger.warning(warning, extra={"event": "insecure_config"})

@@ -1,5 +1,7 @@
 # Story 4.6 — Create the Java truststores
 
+**Status:** Done ? truststores present in both formats (server/client-truststore.jks and .p12) and untracked; README reconciles the truststore-format decision. Verified 2026-12.
+
 As a platform engineer,
 I want the Root CA imported into server and client Java truststores,
 so that each side of the mTLS connection trusts only certificates issued by the self-managed CA.

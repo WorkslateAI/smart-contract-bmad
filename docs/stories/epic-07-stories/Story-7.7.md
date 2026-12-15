@@ -1,5 +1,7 @@
 # Story 7.7 — Exponential retry and exception classification
 
+**Status:** Done ? KafkaExceptionHandler implements exponential backoff retry with retryable/non-retryable classification; KafkaExceptionHandlerTest verifies the taxonomy. Verified 2026-12.
+
 **Story Points:** 3
 
 As a platform engineer,

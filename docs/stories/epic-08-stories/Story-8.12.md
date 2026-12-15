@@ -1,5 +1,7 @@
 # Story 8.12 — End-to-end OWASP verification against the hostile corpus
 
+**Status:** Done - implemented and verified 2026-12. Hostile corpus in tests/fixtures/security/ (7 fixtures + generator); tests/test_security_verification.py (19 tests) boots the server against every fixture: typed rejections for catastrophic regex, extreme constraints, nested towers; bounded graceful degradation for deep $ref chains and circular webs; hostile tokenUrl rejected before any token request; HTTP inbound-auth matrix (401 unauthenticated, real-client authenticated success, open health probes, gated metrics); oversized-stream abort and CRLF rejection against live servers; strict-mode boot matrix; redaction sweep integrated via tests/test_redaction_sweep.py. Verification report updated at docs/security/verification-report-epic-08.md. 19/19 green locally 2026-12-15.
+
 **Story Points:** 5
 
 As a security engineer,

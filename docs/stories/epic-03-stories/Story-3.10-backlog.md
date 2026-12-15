@@ -1,4 +1,6 @@
 ## ROLE
+
+**Status:** Closed - descoped by owner decision 2026-12-15: this backlog proposal is not required.
 You are a senior Spring Boot engineer. Implement a wrapper layer in front of an
 existing Spring Boot application's REST controllers that adds cross-cutting
 behavior (logging, caching, rate limiting) WITHOUT modifying any existing

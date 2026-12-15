@@ -1,5 +1,7 @@
 # Story 1.8 — Document security operations and verify controls
 
+**Status:** Done ? docs/security.md documents the security boundary, authority table, TLS/mTLS deployment boundary, and operational guidance; dependency/container/secret scanning gates run in CI (Trivy, Gitleaks, npm audit, pip-audit). Verified 2026-12.
+
 As a security operator,
 I want repeatable procedures for trust changes and security verification,
 so that certificates and security controls remain manageable after release.

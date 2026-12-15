@@ -6,6 +6,7 @@
 | ---------------------- | ------------------------------------------------- |
 | Epic ID                | TOK-03                                            |
 | Epic Name              | Wallet-Based Token Movement                       |
+| Status                 | Done - all 16 stories resolved: 15 evidence-verified complete and Story 2.16 closed as descoped by owner decision 2026-12-15 (consolidated end-to-end verification not required; component-level coverage stands). Final reconciliation 2026-12. |
 | Priority               | Critical                                          |
 | Domain                 | Blockchain / Digital Assets                       |
 | Workflow Engine        | Camunda 8                                         |

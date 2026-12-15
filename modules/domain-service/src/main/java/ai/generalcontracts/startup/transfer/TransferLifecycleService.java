@@ -30,6 +30,7 @@ public class TransferLifecycleService {
     private final TransferInstructionRepository repository;
     private final TransferAuditRepository auditRepository;
     private final Clock clock;
+    private TransferAlertService alertService;
 
     @Autowired
     public TransferLifecycleService(
@@ -37,6 +38,16 @@ public class TransferLifecycleService {
         TransferAuditRepository auditRepository
     ) {
         this(repository, auditRepository, Clock.systemUTC());
+    }
+
+    /**
+     * Optional wiring: when the alerting configuration is active, signal-bearing
+     * statuses additionally raise durable, deduplicated operational alerts.
+     * Without it the lifecycle behavior is unchanged.
+     */
+    @Autowired(required = false)
+    public void setAlertService(TransferAlertService alertService) {
+        this.alertService = alertService;
     }
 
     public TransferLifecycleService(TransferInstructionRepository repository) {
@@ -159,6 +170,15 @@ public class TransferLifecycleService {
 
     private void appendAudit(TransferInstruction instruction, String eventType, String reasonCode, String actor) {
         TransferOperationalSignals.emit(instruction);
+        if (alertService != null) {
+            try {
+                alertService.raiseForStatus(instruction);
+            } catch (RuntimeException alertFailure) {
+                // Alerting is best-effort and must never affect transfer processing.
+                org.apache.commons.logging.LogFactory.getLog(TransferLifecycleService.class)
+                    .warn("transfer-alert emission failed instructionId=" + instruction.getInstructionId());
+            }
+        }
         if (auditRepository == null) {
             return;
         }

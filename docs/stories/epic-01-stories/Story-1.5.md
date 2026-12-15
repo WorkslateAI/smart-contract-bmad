@@ -1,6 +1,8 @@
 
 # Story 1.5 — Enforce asset and tenant entitlements
 
+**Status:** Done ? AssetEntitlementGuard/AssetEntitlementAuthorizer enforce tenant matching before lookup and MongoDB-backed entitlement checks; cross-tenant denial verified in AssetEntitlementAuthorizerTest. Verified 2026-12.
+
 As an asset owner,
 I want each asset operation authorized against trusted entitlements,
 so that an authenticated caller cannot access another owner's or tenant's assets.

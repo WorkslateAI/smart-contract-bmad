@@ -1,5 +1,7 @@
 # Story 7.8 — Dead letter topic publishing and recovery
 
+**Status:** Done ? KafkaDeadLetterHandler publishes to the DLT through the shared template with failure-context headers; KafkaDeadLetterHandlerTest verifies. Verified 2026-12.
+
 **Story Points:** 3
 
 As an operations engineer,

@@ -1,4 +1,6 @@
 ## TASK
+
+**Status:** Closed - descoped by owner decision 2026-12-15: this refinement proposal is not required.
 Refactor an existing Spring Boot
 application so that a contract-first API gateway is the ONLY public entry point.
 The api-contracts module defines the endpoints published in OpenAPI. The

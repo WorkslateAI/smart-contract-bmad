@@ -81,7 +81,7 @@ def build_http_app(mcp: FastMCP, settings: Settings) -> Any:
     The inbound-auth gate wraps the app only when required — STDIO callers
     never reach this path.
     """
-    app = mcp.http_app(path=settings.http_path)
+    app: Any = mcp.http_app(path=settings.http_path)
     if settings.require_inbound_auth and settings.inbound_token is not None:
         app = InboundAuthMiddleware(
             app,

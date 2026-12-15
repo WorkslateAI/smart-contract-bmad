@@ -1,5 +1,7 @@
 # Story 5.4 — Enforce role-based route policy, stateless sessions, and CORS
 
+**Status:** Done ? SecurityConfiguration enforces the route policy (public health/docs, ROLE_USER/ROLE_ADMIN routes, deny-by-default elsewhere) with stateless sessions and externalized CORS; SecurityConfigurationTest covers the matrix. Verified 2026-12.
+
 As an API owner,
 I want the epic's authorization table enforced on the central security filter chain,
 so that every route has an explicit, audited access decision driven by Keycloak roles.

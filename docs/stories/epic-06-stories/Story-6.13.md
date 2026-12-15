@@ -1,5 +1,7 @@
 # Story 6.13 — Refactor sweep
 
+**Status:** Done ? single authoritative normalized-operation pipeline confirmed: parser output is the only model consumed downstream; one error-mapping path (to_client_error) from upstream failure to MCP surface; ruff/mypy clean across 42 source files. Verified 2026-12.
+
 **Priority:** P1 — must land before end-to-end verification.
 
 As a development team,

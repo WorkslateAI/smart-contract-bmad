@@ -1,5 +1,7 @@
 # Story: Implement GetAccessToken REST API
 
+**Status:** Done ? AccessTokenApi/AccessTokenFacade with AccessTokenRequest/Response implement the token endpoint; AccessTokenRateLimitTest verifies abuse protection. Verified 2026-12.
+
 **Story Points:** 8  
 **Priority:** High  
 **Story Type:** Backend Development / Security  

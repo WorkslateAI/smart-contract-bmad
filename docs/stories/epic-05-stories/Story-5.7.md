@@ -1,5 +1,7 @@
 # Story 5.7 — Document the Keycloak integration and secured API usage
 
+**Status:** Done ? README and docs/security.md document the Keycloak server/realm/client expectations, required environment variables per profile, token acquisition, and the full authority-to-route table. Verified 2026-12.
+
 As an operator or API consumer,
 I want complete setup documentation for the Keycloak-backed authentication,
 so that I can run the stack and call secured endpoints without reading source code.

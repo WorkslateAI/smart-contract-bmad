@@ -12,6 +12,7 @@ import logging
 import re
 from typing import Any
 
+from mcp_server.observability.errors import SpecLoadError
 from mcp_server.parsing.guards import SchemaGuards
 from mcp_server.parsing.model import (
     Operation,
@@ -23,7 +24,6 @@ from mcp_server.parsing.model import (
     SecuritySchemeInfo,
 )
 from mcp_server.parsing.resolver import RefResolver
-from mcp_server.observability.errors import SpecLoadError
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def _parse_parameters(
                 guards.vet_schema(schema)
             merged[(name, location)] = Parameter(
                 name=name,
-                location=location,  # type: ignore[arg-type]
+                location=location,
                 required=bool(resolved.get("required", location == "path")),
                 description=str(resolved.get("description") or ""),
                 schema=schema if isinstance(schema, dict) else {},

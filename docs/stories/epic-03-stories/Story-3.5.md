@@ -1,5 +1,7 @@
 # Story 3.5 — Preserve safe payment recovery in generated BPMN
 
+**Status:** Done ? instruction-scoped idempotency identity preserved; unknown submission outcomes route to reconciliation without blind resubmission, verified in the transfer lifecycle process tests. Verified 2026-12.
+
 As the transfer workflow,
 I want generated BPMN to preserve the existing payment idempotency and recovery contract,
 so that standardization cannot cause duplicate on-chain transfers.

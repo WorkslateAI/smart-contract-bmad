@@ -1,5 +1,7 @@
 # Story 5.5 — Standardize authentication and authorization failure responses
 
+**Status:** Done ? failure responses standardized: generic 401 with WWW-Authenticate challenge and 403 JSON bodies, no token/internal detail leakage, verified in SecurityConfigurationTest. Verified 2026-12.
+
 As an API consumer,
 I want consistent, safe error responses when authentication or authorization fails,
 so that clients can distinguish missing credentials from insufficient permissions without the service leaking internals.

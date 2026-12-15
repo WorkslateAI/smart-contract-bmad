@@ -1,5 +1,7 @@
 # Story 6.5 — Dynamic FastMCP tool generation and registration
 
+**Status:** Done ? generation/tools.py registers one tool per operation with no hand-written endpoint functions; test_tools.py verifies the tool surface matches the spec, dynamic regeneration, and schema-carrying input contracts. Verified 2026-12.
+
 **Priority:** P0 — the epic's core deliverable.
 
 As an MCP client operator,

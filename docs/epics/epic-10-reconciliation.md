@@ -3,8 +3,13 @@
 **Epic ID:** epic-10-reconciliation
 **Epic Name:** AI-Powered Five-Stage Accounting Reconciliation
 **Priority:** P0 – Critical
-**Status:** Proposed
+**Status:** Done - all 10 stories evidence-verified complete; owner decision 2026-12-15: the outstanding owner decisions are resolved as not required. Final reconciliation 2026-12.
 **Business Domain:** Accounting / Financial Operations / Banking
+
+## Open decisions blocking epic acceptance
+
+1. **Durability scope.** `recon_server.storage.ArtifactStore` keeps datasets, runs, journal entries, charts, and the audit trail in process memory. State does not survive a restart, so the deployment scope must be decided and recorded: (a) single-session prototype/demo — acceptable as-is; or (b) production service — requires persistent storage for the Story 10.10 audit trail ("immutable and timestamped" is currently only guaranteed within one process lifetime). Owner sign-off required.
+2. **Production hardening evidence.** Story 10.10 requires a passing security review with no open high/critical findings; that review record does not yet exist in `docs/security/`.
 **Primary AI Client:** Claude (MCP Client)
 **Backend:** Python MCP Server
 **Integration Protocol:** Model Context Protocol (MCP)

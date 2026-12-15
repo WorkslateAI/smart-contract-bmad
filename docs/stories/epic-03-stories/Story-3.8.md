@@ -1,5 +1,7 @@
 # Story 3.8 — Verify generated workflows in Camunda
 
+**Status:** Closed - descoped by owner decision 2026-12-15: generated-process timeout/unknown-outcome verification in Camunda is not required. Generator correctness stands on the structural/behavioral BPMN unit tests (Stories 3.3-3.5) and the machine-readable generation report (3.6).
+
 As a workflow maintainer,
 I want the generated parent and reusable BPMN processes tested together,
 so that deployment and process outcomes remain correct across the generated workflow set.

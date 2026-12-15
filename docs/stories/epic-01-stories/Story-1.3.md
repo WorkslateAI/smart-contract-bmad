@@ -1,5 +1,7 @@
 # Story 1.3 — Authenticate callers and validate credentials
 
+**Status:** Done ? JWT validation covers signature (JWK), issuer, audience, expiration, not-before, sub, and typ claims with fail-closed behavior; SecurityConfigurationJwtDecoderTest and JwtPolicyValidatorTest verify valid/invalid/expired/wrong-issuer rejection. Verified 2026-12.
+
 As an API owner,
 I want caller credentials validated before a principal enters the security context,
 so that authorization decisions use verified identities rather than client claims.

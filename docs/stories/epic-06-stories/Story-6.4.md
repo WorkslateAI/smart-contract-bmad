@@ -1,5 +1,7 @@
 # Story 6.4 — Dynamic Pydantic argument models for generated tools
 
+**Status:** Done ? generation/arguments.py builds dynamic Pydantic models preserving constraints, enums, patterns, nested composition, keyword aliasing, Decimal for numbers; test_arguments.py covers all nine acceptance behaviors. Verified 2026-12.
+
 **Priority:** P0 — required before tools can accept validated input.
 
 As an integration engineer,

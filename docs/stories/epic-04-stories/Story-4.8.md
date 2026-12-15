@@ -1,5 +1,7 @@
 # Story 4.8 — Document Spring Boot mTLS configuration and handshake testing
 
+**Status:** Done ? Workslate-PKI/README.md documents generation order, validation command, Spring Boot server.ssl mapping, and openssl s_client / curl handshake procedures including negative cases. Verified 2026-12.
+
 As a platform engineer,
 I want a complete integration guide for wiring the generated stores into the Spring Boot `prod` profile,
 so that operators can enable mutual TLS and verify it without guessing at configuration.

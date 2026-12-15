@@ -1,5 +1,7 @@
 # Story 2.1 — Create transfer instruction API and database model
 
+**Status:** Done ? transfer initiation API persists durable instruction documents in MongoDB with idempotency key and authenticated principal; instruction lifecycle implemented in the contracts module. Verified 2026-12.
+
 **Story Points:** 5
 
 As an authorized transfer initiator,

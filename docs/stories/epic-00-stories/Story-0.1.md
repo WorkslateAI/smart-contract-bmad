@@ -1,5 +1,7 @@
 Story 0.1 — Initialize Git Repository
 
+**Status:** Done ? the Git repository exists with full project history; repository structure is in place. Verified 2026-12.
+
 As a developer,
 I want a properly structured Git repository,
 so that the project can be developed collaboratively with consistent source control practices.

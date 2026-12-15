@@ -1,5 +1,7 @@
 # Story 3.2 — Generate reusable screening processes
 
+**Status:** Done ? kyc-screening-process.bpmn, aml-screening-process.bpmn, and sanctions-screening-process.bpmn exist as independently deployable generated processes in the module resources. Verified 2026-12.
+
 As a workflow developer,
 I want KYC, AML, and sanctions screening represented by reusable processes with explicit contracts,
 so that each compliance capability can be deployed and invoked independently.

@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: fixture
+  version: 1.0.0
+paths:
+  /web:
+    get:
+      operationId: web
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebA'
+components:
+  schemas:
+    WebA:
+      type: object
+      properties:
+        b:
+          $ref: '#/components/schemas/WebB'
+    WebB:
+      type: object
+      properties:
+        c:
+          $ref: '#/components/schemas/WebC'
+    WebC:
+      type: object
+      properties:
+        a:
+          $ref: '#/components/schemas/WebA'

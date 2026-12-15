@@ -1,5 +1,7 @@
 Story 0.16 — Create Developer Documentation
 
+**Status:** Done ? root README plus deployment/README.md document setup, architecture, prerequisites, and operations. Verified 2026-12.
+
 As a new developer,
 I want clear project setup documentation,
 so that I can run the complete system without assistance.

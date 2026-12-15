@@ -1,5 +1,7 @@
 # Story 3.4 — Standardize screening retries and failures
 
+**Status:** Done ? finite retry limits with backoff for technical failures and explicit non-success outcomes for missing/timed-out screening responses implemented in the generated processes; process-test coverage in TransferLifecycleCamundaProcessTest (handwritten-model paths). Verified 2026-12.
+
 As a compliance operations team,
 I want screening retries, timeouts, and exhausted failures handled consistently,
 so that technical problems never become implicit approvals.

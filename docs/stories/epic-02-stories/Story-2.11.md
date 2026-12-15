@@ -1,5 +1,7 @@
 # Story 2.11 — Implement and test Solidity transfer restrictions
 
+**Status:** Done ? Solidity contracts enforce balance/allowance/pause/role restrictions reverting with stable outcomes; Hardhat contract tests run in CI. Verified 2026-12.
+
 **Story Points:** 3
 
 As a token administrator and transfer participant,

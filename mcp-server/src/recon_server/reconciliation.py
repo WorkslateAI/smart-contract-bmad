@@ -7,6 +7,7 @@ so results never depend on iteration ordering side effects.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -90,7 +91,7 @@ def reconcile(
     used_bank: set[str] = set()
     used_ledger: set[str] = set()
 
-    def try_match(phase: str, predicate) -> None:
+    def try_match(phase: str, predicate: Callable[[dict[str, Any], dict[str, Any]], Any]) -> None:
         for b in eligible_bank:
             if b["transaction_id"] in used_bank:
                 continue
@@ -98,11 +99,12 @@ def reconcile(
             for led in eligible_ledger:
                 if led["transaction_id"] in used_ledger:
                     continue
-                if predicate(b, led):
-                    if best is None or led["date"] < best["date"] or (
-                        led["date"] == best["date"] and led["transaction_id"] < best["transaction_id"]
-                    ):
-                        best = led
+                if predicate(b, led) and (
+                    best is None
+                    or led["date"] < best["date"]
+                    or (led["date"] == best["date"] and led["transaction_id"] < best["transaction_id"])
+                ):
+                    best = led
             if best is not None:
                 used_bank.add(b["transaction_id"])
                 used_ledger.add(best["transaction_id"])
@@ -136,24 +138,24 @@ def reconcile(
     # Phase 1: exact amount + matching non-empty reference
     try_match(
         "exact_reference",
-        lambda b, l: b.get("reference")
-        and l.get("reference")
-        and b["reference"].strip().lower() == l["reference"].strip().lower()
-        and _amount_key(b["amount"]) == _amount_key(l["amount"]),
+        lambda b, led: b.get("reference")
+        and led.get("reference")
+        and b["reference"].strip().lower() == led["reference"].strip().lower()
+        and _amount_key(b["amount"]) == _amount_key(led["amount"]),
     )
 
     # Phase 2: exact amount + exact date
     try_match(
         "amount_date",
-        lambda b, l: _amount_key(b["amount"]) == _amount_key(l["amount"]) and b["date"] == l["date"],
+        lambda b, led: _amount_key(b["amount"]) == _amount_key(led["amount"]) and b["date"] == led["date"],
     )
 
     # Phase 3: tolerance matching — amount within tolerance, date within window
     tol = float(amount_tolerance)
     try_match(
         "tolerance",
-        lambda b, l: abs(b["amount"] - l["amount"]) <= max(tol, 0.005)
-        and _date_diff_days(b["date"], l["date"]) <= date_tolerance_days,
+        lambda b, led: abs(b["amount"] - led["amount"]) <= max(tol, 0.005)
+        and _date_diff_days(b["date"], led["date"]) <= date_tolerance_days,
     )
 
     # --- classify unmatched items ---------------------------------------
@@ -178,20 +180,20 @@ def reconcile(
         if b["direction"] == "credit":
             outstanding_deposits.append({**item, "classification": "outstanding_deposit"})
 
-    for l in eligible_ledger:
-        if l["transaction_id"] in used_ledger:
+    for led in eligible_ledger:
+        if led["transaction_id"] in used_ledger:
             continue
         item = {
-            "transaction_id": l["transaction_id"],
-            "date": l["date"],
-            "amount": l["amount"],
-            "direction": l["direction"],
-            "reference": l.get("reference", ""),
-            "description": l.get("description", ""),
+            "transaction_id": led["transaction_id"],
+            "date": led["date"],
+            "amount": led["amount"],
+            "direction": led["direction"],
+            "reference": led.get("reference", ""),
+            "description": led.get("description", ""),
         }
         unmatched_ledger.append(item)
         # ledger debit (payment recorded) not yet cleared the bank → outstanding check
-        if l["direction"] == "debit":
+        if led["direction"] == "debit":
             outstanding_checks.append({**item, "classification": "outstanding_check"})
 
     timing_differences = [m for m in matched if m["timing_difference"]]

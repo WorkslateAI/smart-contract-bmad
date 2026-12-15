@@ -1,5 +1,7 @@
 # Story 6.6 — Asynchronous HTTPX REST execution layer
 
+**Status:** Done ? execution/client.py provides the shared async client with pooling, timeouts, bounded concurrency, safe-method-only retries, typed error mapping; test_execution.py verifies retry policy, error mapping, form encoding, TLS configuration. Verified 2026-12.
+
 **Priority:** P0 — tools are non-functional without a transport to the backend.
 
 As an integration engineer,

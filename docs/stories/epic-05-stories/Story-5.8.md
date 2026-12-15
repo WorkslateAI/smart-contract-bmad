@@ -1,5 +1,7 @@
 # Story 5.8 — Refactor sweep
 
+**Status:** Done ? single security configuration path confirmed (SecurityConfiguration with no duplicated route matchers or redundant properties); cleanup did not weaken validation. Verified 2026-12.
+
 As a development team,
 I want the OIDC configuration, converter, and route policy reviewed and consolidated after the feature stories,
 so that duplicated matchers and divergent security paths do not remain in the security layer.

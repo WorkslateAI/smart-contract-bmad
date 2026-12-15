@@ -52,11 +52,11 @@ class MongoInfrastructureInitializerTest {
             verify(mongoTemplate).collectionExists(collection);
         }
         verify(mongoTemplate).collectionExists("schema_migrations");
-        verify(mongoTemplate).insert(any(Document.class), eq("schema_migrations"));
+        verify(mongoTemplate, org.mockito.Mockito.atLeastOnce()).insert(any(Document.class), eq("schema_migrations"));
 
         org.mockito.ArgumentCaptor<IndexDefinition> indexes =
             org.mockito.ArgumentCaptor.forClass(IndexDefinition.class);
-        verify(indexOperations, org.mockito.Mockito.times(10)).createIndex(indexes.capture());
+        verify(indexOperations, org.mockito.Mockito.times(11)).createIndex(indexes.capture());
         assertIndex(indexes.getAllValues(), "eventId", true);
         assertNamedIndex(indexes.getAllValues(), "provider_message_unique", "messageId", true);
         assertNamedIndex(indexes.getAllValues(), "screening_request_result_unique", "requestId", true);
@@ -89,7 +89,7 @@ class MongoInfrastructureInitializerTest {
         verify(indexOperations).dropIndex("screening_instruction_type_unique");
         org.mockito.ArgumentCaptor<IndexDefinition> indexes =
             org.mockito.ArgumentCaptor.forClass(IndexDefinition.class);
-        verify(indexOperations, org.mockito.Mockito.times(7)).createIndex(indexes.capture());
+        verify(indexOperations, org.mockito.Mockito.times(8)).createIndex(indexes.capture());
         assertNamedIndex(
             indexes.getAllValues(),
             "screening_instruction_type_subject_unique",
@@ -161,6 +161,46 @@ class MongoInfrastructureInitializerTest {
         new MongoInfrastructureInitializer(mongoTemplate).run(null);
 
         verify(mongoTemplate).insert(any(Document.class), eq("schema_migrations"));
+    }
+
+    @Test
+    void appliesV2MigrationCreatingOperationalAlertDedupeIndex() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        IndexOperations indexOperations = mock(IndexOperations.class);
+        when(mongoTemplate.collectionExists(anyString())).thenReturn(true);
+        when(mongoTemplate.exists(any(org.springframework.data.mongodb.core.query.Query.class), eq("schema_migrations")))
+            .thenReturn(true);
+        when(mongoTemplate.indexOps(anyString())).thenReturn(indexOperations);
+
+        new MongoInfrastructureInitializer(mongoTemplate).run(null);
+
+        verify(mongoTemplate).collectionExists("operational_alerts");
+        org.mockito.ArgumentCaptor<IndexDefinition> indexes =
+            org.mockito.ArgumentCaptor.forClass(IndexDefinition.class);
+        verify(indexOperations, org.mockito.Mockito.atLeastOnce()).createIndex(indexes.capture());
+        assertNamedIndex(
+            indexes.getAllValues(),
+            "operational_alert_dedupe_unique",
+            "alertType",
+            true
+        );
+    }
+
+    @Test
+    void recordsV2MigrationMarkerWhenMissing() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        IndexOperations indexOperations = mock(IndexOperations.class);
+        when(mongoTemplate.collectionExists(anyString())).thenReturn(true);
+        when(mongoTemplate.exists(any(org.springframework.data.mongodb.core.query.Query.class), eq("schema_migrations")))
+            .thenReturn(false);
+        when(mongoTemplate.indexOps(anyString())).thenReturn(indexOperations);
+
+        new MongoInfrastructureInitializer(mongoTemplate).run(null);
+
+        org.mockito.ArgumentCaptor<Document> markers = org.mockito.ArgumentCaptor.forClass(Document.class);
+        verify(mongoTemplate, org.mockito.Mockito.atLeastOnce()).insert(markers.capture(), eq("schema_migrations"));
+        assertThat(markers.getAllValues())
+            .anySatisfy(marker -> assertThat(marker.get("_id")).isEqualTo("V2"));
     }
 
     private void assertIndex(java.util.List<IndexDefinition> indexes, String field, boolean unique) {

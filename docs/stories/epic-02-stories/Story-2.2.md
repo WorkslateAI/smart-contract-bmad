@@ -1,5 +1,7 @@
 # Story 2.2 — Validate wallet addresses and transfer eligibility
 
+**Status:** Done ? validation checks wallet address formats, network/token contract recognition, self-transfer policy, and amount constraints before workflow start; covered in the transfer lifecycle test suite. Verified 2026-12.
+
 **Story Points:** 3
 
 As the transfer workflow,

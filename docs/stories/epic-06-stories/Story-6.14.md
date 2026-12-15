@@ -1,5 +1,7 @@
 # Story 6.14 — End-to-end verification against a live REST API
 
+**Status:** Done - implemented and verified 2026-12. tests/test_e2e.py is the consolidated end-to-end suite: a live threaded HTTP upstream (no mocks/stubs) serves read/write/secured/failure endpoints; a real MCP client verifies the generated tool surface, the live read path, confirmation-gated writes (denied without, executed with), and typed sanitized errors for unreachable upstreams; both transports verified - streamable HTTP in-process and a spawned STDIO child process with identical surface. 4/4 green locally 2026-12-15; evidence recorded in mcp-server/README.md. The full suite runs in CI through the python-mcp job.
+
 **Priority:** P1 — proves the epic acceptance criteria rather than inferring them from mocks.
 
 As a development team,

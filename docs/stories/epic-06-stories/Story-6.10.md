@@ -1,5 +1,7 @@
 # Story 6.10 — MCP resources and prompts where applicable
 
+**Status:** Done ? generation/resources.py publishes sanitized spec/tool-catalog resources and generated prompt templates; test_resources_prompts.py verifies listing, resolution, and the no-secret-material guarantee. Verified 2026-12.
+
 **Priority:** P2 — enhances client experience; tools already function without it.
 
 As an MCP client operator,

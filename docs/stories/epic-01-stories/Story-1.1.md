@@ -1,5 +1,7 @@
 # Story 1.1 — Establish the transport security boundary
 
+**Status:** Done ? transport security boundary implemented: prod profile enforces client-auth mTLS with externalized SERVER_SSL_* configuration; TLS termination documented in docs/security.md; handshake enforcement matrix exists in Workslate-PKI/scripts/mtls-e2e-test.sh. Verified 2026-12.
+
 As a platform engineer,
 I want HTTPS and mTLS enforced at the trusted ingress for designated routes,
 so that requests reach the application over an authenticated and protected transport.

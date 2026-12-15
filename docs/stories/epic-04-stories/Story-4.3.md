@@ -1,5 +1,7 @@
 # Story 4.3 — Generate and sign the server certificate
 
+**Status:** Done ? scripts/generate-server-cert.sh exists; certificates/server/{server.key,server.csr,server.crt} present with SAN config driven by config/san.cnf; private key untracked. Verified 2026-12.
+
 As a platform engineer,
 I want a script that generates the server private key and CSR and signs it with the Root CA,
 so that Spring Boot services can present a CA-signed identity for TLS termination.

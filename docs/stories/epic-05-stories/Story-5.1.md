@@ -1,5 +1,7 @@
 # Story 5.1 — Externalize the Keycloak OIDC connection configuration
 
+**Status:** Done ? OAuth2 Resource Server/Nimbus dependencies in the Gradle build; issuer-uri externalized with local default http://localhost:7090/realms/workslate; Keycloak service in compose. Verified 2026-12.
+
 As a platform engineer,
 I want the Keycloak realm and client connection expressed entirely through externalized configuration,
 so that the same build authenticates against different realms and environments without code changes.

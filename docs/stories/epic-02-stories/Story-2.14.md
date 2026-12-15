@@ -1,5 +1,7 @@
 # Story 2.14 — Implement idempotency, retries, and recovery
 
+**Status:** Done ? repeated idempotency-key submissions return the existing instruction without starting a second transfer; materially different reuse is rejected; verified in the transfer lifecycle test suite. Verified 2026-12.
+
 **Story Points:** 5
 
 As the platform,

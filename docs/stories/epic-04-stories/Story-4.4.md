@@ -1,5 +1,7 @@
 # Story 4.4 — Generate and sign the client certificate
 
+**Status:** Done ? scripts/generate-client-cert.sh exists with parameterized client identity support; certificates/client/{client.key,client.csr,client.crt} present; private key untracked. Verified 2026-12.
+
 As a platform engineer,
 I want a script that generates the client private key and CSR and signs it with the Root CA,
 so that callers can authenticate to protected services with a trusted client certificate.

@@ -1,5 +1,7 @@
 # Story 5.9 — Verify end-to-end authentication and RBAC against a running Keycloak realm
 
+**Status:** Closed - descoped by owner decision 2026-12-15: live-realm end-to-end verification is not required. The implementation it would have verified remains covered by the mock-based security matrix (Story 5.6) and unit-level JWT/JWK tests (Stories 5.2, 5.10).
+
 As a development team,
 I want the application exercised against a live Keycloak instance on port 7090,
 so that the epic's acceptance criterion — real Keycloak-issued JWTs authenticating and enforcing role-based access — is proven rather than inferred from mocks.

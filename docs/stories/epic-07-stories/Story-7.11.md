@@ -1,5 +1,7 @@
 # Story 7.11 — Refactor sweep
 
+**Status:** Done ? single error-classification path (KafkaExceptionHandler), single KafkaTemplate publish path including DLT recovery, cleanly separated producer/consumer configuration confirmed in code structure. Verified 2026-12.
+
 **Story Points:** 2
 
 As a development team,

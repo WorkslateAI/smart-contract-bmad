@@ -1,5 +1,7 @@
 # Story 2.9 — Implement pre-execution compliance and transfer validation
 
+**Status:** Done ? pre-execution gate re-verifies authorization, eligibility, and compliance validity immediately before submission; cancellation/hold/rejection blocks execution, verified in transfer lifecycle process tests. Verified 2026-12.
+
 **Story Points:** 3
 
 As the transfer workflow,

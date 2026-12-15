@@ -29,7 +29,6 @@ from mcp_server.execution.client import RestExecutor
 from mcp_server.execution.request import PreparedRequest, build_request
 from mcp_server.generation.arguments import ArgumentSpec, build_argument_spec
 from mcp_server.observability.errors import (
-    AuthorizationDenied,
     McpServerError,
     to_client_error,
 )
@@ -191,7 +190,12 @@ class ToolFactory:
                 timer.success()
                 logger.info(
                     "tool call succeeded",
-                    extra={"tool": operation.name, "method": operation.method, "path": operation.path, "status": status},
+                    extra={
+                        "tool": operation.name,
+                        "method": operation.method,
+                        "path": operation.path,
+                        "status": status,
+                    },
                 )
                 return _format_result(status, body)
 
@@ -223,9 +227,7 @@ class ToolFactory:
             handler = self._build_handler(operation, spec)
             description = _describe(operation, spec, self._authorizer)
             self._mcp.add_tool(
-                type(self._mcp).__mro__ and __import__("fastmcp.tools", fromlist=["Tool"]).Tool.from_function(
-                    handler, name=operation.name, description=description
-                )
+                Tool.from_function(handler, name=operation.name, description=description)
             )
             self.argument_specs[operation.name] = spec
             names.append(operation.name)

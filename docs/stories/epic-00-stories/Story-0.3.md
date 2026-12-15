@@ -1,5 +1,7 @@
 Story 0.3 — Create Gradle Java Project
 
+**Status:** Done ? multi-module Gradle build (settings.gradle, build-logic, modules/*) compiles; unit-test framework configured and exercised in CI. Verified 2026-12.
+
 As a developer,
 I want a Gradle-based Java project,
 so that dependencies and builds are consistently managed.

@@ -1,5 +1,7 @@
 # Story 7.9 — Structured logging and messaging metrics
 
+**Status:** Done ? KafkaMessagingMetrics exposes consumption/retry/DLT metrics; structured correlation-context logging is wired through the consumer pipeline. Verified 2026-12.
+
 **Story Points:** 3
 
 As an operations engineer,

@@ -1,5 +1,7 @@
 # TASK: Integrate OpenAPI (Code-First) into the `contracts` module
 
+**Status:** Closed - descoped by owner decision 2026-12-15: this backlog proposal is not required.
+
 ## Context
 - Framework: Spring Boot 4.x (Spring Framework 7, Jakarta EE 11, java 25+)
 - Library: **springdoc-openapi 3.x** (the 3.x line is the one built for Spring Boot 4; 2.x will not work)

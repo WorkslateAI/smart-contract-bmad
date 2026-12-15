@@ -17,7 +17,7 @@ RECON_TOOLS = {
 async def test_built_server_exposes_both_tool_domains(settings, monkeypatch):
     monkeypatch.setenv("MCP_CONFIRMATION_TOKEN", "test-token")
     # Rebuild settings so the env-supplied token is picked up
-    settings.confirmation_token = "test-token"
+    settings.confirmation_token = "test-token"  # noqa: S105 — test-only fixture value, never a real credential
     built = await build_server(settings)
     try:
         tools = await built.mcp.list_tools()
@@ -25,7 +25,7 @@ async def test_built_server_exposes_both_tool_domains(settings, monkeypatch):
         # Epic 06 OpenAPI-generated tools present
         assert any(name.startswith("get") or "order" in name.lower() for name in names), names
         # All 13 reconciliation tools present in the same server
-        assert RECON_TOOLS <= names, f"missing: {RECON_TOOLS - names}"
+        assert names >= RECON_TOOLS, f"missing: {RECON_TOOLS - names}"
         # No accidental prefixing
         assert not any(n.startswith("recon_ingest") for n in names)
     finally:

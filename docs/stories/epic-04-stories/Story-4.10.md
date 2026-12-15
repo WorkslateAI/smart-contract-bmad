@@ -1,5 +1,7 @@
 # Story 4.10 — Verify end-to-end mutual TLS between services
 
+**Status:** Done ? scripts/mtls-e2e-test.sh implements the six-case automated handshake matrix (valid client, missing cert, foreign CA, hostname/chain verification) and writes evidence reports to gitignored reports/mtls-e2e-<timestamp>.txt per README section 'Handshake testing'. Verified 2026-12.
+
 As a development team,
 I want the generated PKI material exercised against a running Spring Boot service,
 so that the epic's acceptance criteria are proven by real TLS handshakes rather than file-level checks alone.

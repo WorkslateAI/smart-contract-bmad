@@ -1,5 +1,7 @@
 # Story 8.9 — Dependency and static security gates
 
+**Status:** Done - all three acceptance items satisfied 2026-12: pip-audit runs in the python-mcp CI job; every noqa suppression carries a justification comment; mcp-server/SECURITY.md now published covering supported versions, the private vulnerability-reporting process, triage dispositions, and dependency-scanning policy.
+
 **Story Points:** 2
 
 As a platform engineer,

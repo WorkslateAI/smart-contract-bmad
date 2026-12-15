@@ -1,5 +1,7 @@
 # Story 6.8 — Credential management and authorization for sensitive operations
 
+**Status:** Done ? security/policy.py implements deny-by-default authorization with first-match rules and constant-time token comparison; credentials resolve from env/*_FILE as SecretStr; test_policy.py (7 tests) plus confirmation-gating tests in test_tools.py. Verified 2026-12.
+
 **Priority:** P1 — hard requirement in the epic's architecture constraints.
 
 As a security engineer,

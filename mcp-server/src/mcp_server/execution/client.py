@@ -26,13 +26,13 @@ import httpx
 import jsonschema
 
 from mcp_server.config.settings import Settings, is_safe_method
+from mcp_server.execution.request import PreparedRequest
 from mcp_server.observability.errors import (
     ResponseValidationError,
     UpstreamHttpError,
     UpstreamTransportError,
 )
 from mcp_server.parsing.model import Operation
-from mcp_server.execution.request import PreparedRequest
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,19 @@ def _sanitize_excerpt(body: bytes) -> str:
     """Bounded, whitespace-normalized body excerpt for error surfaces."""
     text = body[:_BODY_EXCERPT_LIMIT].decode("utf-8", errors="replace")
     return " ".join(text.split())
+
+
+def _redact_excerpt(text: str, secret_values: list[str]) -> str:
+    """Remove credential material reflected by a hostile upstream.
+
+    A malicious upstream can echo injected credentials back in its error body;
+    anything long enough to be a credential that was sent in the request is
+    replaced before the excerpt reaches any client-facing or log surface.
+    """
+    for value in secret_values:
+        if value and len(value) >= 6:
+            text = text.replace(value, "[redacted]")
+    return text
 
 
 class RestExecutor:
@@ -226,7 +239,11 @@ class RestExecutor:
                         continue
                     if not response.is_success:
                         raise UpstreamHttpError(
-                            response.status_code, _sanitize_excerpt(response.content)
+                            response.status_code,
+                            _redact_excerpt(
+                                _sanitize_excerpt(response.content),
+                                [str(v) for v in request.headers.values()],
+                            ),
                         )
                     self._validate_response(operation, response)
                     try:

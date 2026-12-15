@@ -34,6 +34,7 @@ public class MongoInfrastructureInitializer implements ApplicationRunner {
             createCollectionIfMissing("screening_requests");
             createCollectionIfMissing("screening_results");
             createCollectionIfMissing("transfer_submissions");
+            createCollectionIfMissing("operational_alerts");
             mongoTemplate.indexOps("transfer_instructions").createIndex(
                 new Index()
                     .on("tenantId", Sort.Direction.ASC)
@@ -68,7 +69,14 @@ public class MongoInfrastructureInitializer implements ApplicationRunner {
                 new Index().on("transactionHash", Sort.Direction.ASC)
                     .unique().sparse().named("transaction_hash_unique_sparse")
             );
-            if (migrationApplied()) {
+            // V2 — operational alerting: one durable alert per instruction per signal type.
+            mongoTemplate.indexOps("operational_alerts").createIndex(
+                new Index().on("instructionId", Sort.Direction.ASC)
+                    .on("alertType", Sort.Direction.ASC)
+                    .unique().named("operational_alert_dedupe_unique")
+            );
+            recordMigrationIfMissing("V2", "Create operational_alerts collection and dedupe index");
+            if (migrationApplied("V1")) {
                 return;
             }
             for (String collection : List.of(
@@ -98,7 +106,7 @@ public class MongoInfrastructureInitializer implements ApplicationRunner {
                     "schema_migrations"
                 );
             } catch (DuplicateKeyException exception) {
-                if (!migrationApplied()) {
+                if (!migrationApplied("V1")) {
                     throw exception;
                 }
             }
@@ -133,7 +141,25 @@ public class MongoInfrastructureInitializer implements ApplicationRunner {
         }
     }
 
-    private boolean migrationApplied() {
-        return mongoTemplate.exists(Query.query(Criteria.where("_id").is("V1")), "schema_migrations");
+    private boolean migrationApplied(String version) {
+        return mongoTemplate.exists(Query.query(Criteria.where("_id").is(version)), "schema_migrations");
+    }
+
+    private void recordMigrationIfMissing(String version, String description) {
+        if (migrationApplied(version)) {
+            return;
+        }
+        try {
+            mongoTemplate.insert(
+                new Document("_id", version)
+                    .append("description", description)
+                    .append("appliedAt", new java.util.Date()),
+                "schema_migrations"
+            );
+        } catch (DuplicateKeyException exception) {
+            if (!migrationApplied(version)) {
+                throw exception;
+            }
+        }
     }
 }

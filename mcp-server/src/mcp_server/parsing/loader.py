@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+import anyio
 import httpx
 import yaml
 from openapi_spec_validator import validate as validate_openapi
@@ -65,7 +66,7 @@ def _deny(reason: str) -> SpecLoadError:
 
 def _resolve_ips(host: str) -> list[str]:
     """Resolve a hostname to IP strings (monkeypatchable in tests)."""
-    return sorted({info[4][0] for info in socket.getaddrinfo(host, None)})
+    return sorted({str(info[4][0]) for info in socket.getaddrinfo(host, None)})
 
 
 def _is_blocked_ip(ip: str) -> bool:
@@ -123,7 +124,10 @@ async def _read_capped(response: httpx.Response, max_bytes: int, source: str) ->
     return b"".join(chunks)
 
 
-async def _fetch_remote(source: str, timeout: float, policy: SpecFetchPolicy) -> bytes:
+# ASYNC109: the timeout parameter is intentional — spec fetching is bounded I/O
+# whose deadline callers must control; cancellation-scope-only timeouts would
+# remove that control from embedders of this library function.
+async def _fetch_remote(source: str, timeout: float, policy: SpecFetchPolicy) -> bytes:  # noqa: ASYNC109
     """Fetch a remote spec under the egress policy with a bounded redirect loop."""
     url = source
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
@@ -197,7 +201,7 @@ def _check_openapi_version(doc: dict[str, Any], source: str) -> None:
 async def load_spec(
     source: str,
     *,
-    timeout: float = 30.0,
+    timeout: float = 30.0,  # noqa: ASYNC109 — caller-controlled bounded I/O, see _fetch_remote
     policy: SpecFetchPolicy | None = None,
 ) -> dict[str, Any]:
     """Fetch and return the raw spec mapping from a file path or URL."""
@@ -207,7 +211,7 @@ async def load_spec(
     else:
         path = Path(source)
         try:
-            content = path.read_bytes()
+            content = await anyio.to_thread.run_sync(path.read_bytes)
         except OSError as exc:
             raise SpecLoadError(f"Could not read spec file {source}.") from exc
         if len(content) > effective.max_bytes:
@@ -239,7 +243,7 @@ def validate_spec(doc: dict[str, Any], source: str) -> dict[str, Any]:
 async def load_validated_spec(
     source: str,
     *,
-    timeout: float = 30.0,
+    timeout: float = 30.0,  # noqa: ASYNC109 — caller-controlled bounded I/O, see _fetch_remote
     policy: SpecFetchPolicy | None = None,
 ) -> dict[str, Any]:
     """Load + validate in one call. Raises SpecLoadError on any failure."""

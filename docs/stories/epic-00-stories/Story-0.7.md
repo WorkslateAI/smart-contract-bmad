@@ -1,5 +1,7 @@
 Story 0.7 — Establish Kafka Infrastructure
 
+**Status:** Done ? single-node KRaft broker with no ZooKeeper service in deployment/docker-compose.yaml; persistent kafka_kraft_data volume. Verified 2026-12.
+
 As a developer,
 I want Kafka available locally,
 so that the platform can use event-driven communication.

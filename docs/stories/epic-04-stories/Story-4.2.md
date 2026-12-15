@@ -1,5 +1,7 @@
 # Story 4.2 — Generate the self-signed Root CA
 
+**Status:** Done ? scripts/generate-ca.sh exists and ca/root-ca.crt (self-signed, CA:TRUE) is present; the CA private key is not tracked in git (git ls-files confirms). Verified 2026-12.
+
 As a platform engineer,
 I want a repeatable script that creates a self-signed RSA 4096-bit Root CA,
 so that server and client certificates share a self-managed trust anchor with no external CA dependency.

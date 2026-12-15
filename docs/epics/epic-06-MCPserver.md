@@ -1,5 +1,7 @@
 # EPIC06: Dynamic MCP Server Generation from OpenAPI Specifications
 
+**Status:** Done - All 14 stories evidence-verified complete: parsing/generation/execution pipeline, authentication and policy, error taxonomy, resources/prompts, transports, hardened Docker packaging with compose service and CI Trivy scan (6.12), and the live-upstream end-to-end suite over both transports (6.14). Full mcp-server suite green locally 2026-12-15. Final reconciliation 2026-12.
+
 ## Epic Goal
 Act as a Senior Enterprise Solution Architect and BMAD Product Manager.
 

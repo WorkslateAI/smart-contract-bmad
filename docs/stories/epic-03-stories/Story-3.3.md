@@ -1,5 +1,7 @@
 # Story 3.3 — Invoke screening through Call Activities
 
+**Status:** Done ? the generated transfer lifecycle invokes screening through Call Activities; wiring verified structurally by TransferLifecycleBpmnTest and behaviorally by TransferLifecycleCamundaProcessTest. Verified 2026-12.
+
 As the transfer workflow,
 I want the parent process to invoke the reusable screening processes,
 so that compliance checks share stable interfaces without changing transfer behavior.

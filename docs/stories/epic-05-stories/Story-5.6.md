@@ -1,5 +1,7 @@
 # Story 5.6 — Cover the OIDC security path with integration tests
 
+**Status:** Done ? KeycloakOidcSecurityTest plus SecurityConfigurationTest cover the required matrix (public access, 401/403 paths, role access, wrong-issuer and expired-token rejection) against the test profile without a live Keycloak. Verified 2026-12.
+
 As a development team,
 I want automated tests exercising every authentication and authorization outcome,
 so that the Keycloak integration's behavior is proven rather than assumed.

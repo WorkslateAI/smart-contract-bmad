@@ -1,5 +1,7 @@
 # Story 6.2 — OpenAPI specification ingestion and validation
 
+**Status:** Done ? parsing/loader.py accepts JSON/YAML from file or HTTP(S) URL via externalized config; validation failures abort startup with typed SpecLoadError; test_loader.py covers valid/invalid/Swagger-2.0/malformed/unreachable cases. Verified 2026-12.
+
 **Priority:** P0 — all generation depends on a validated spec.
 
 As an integration engineer,

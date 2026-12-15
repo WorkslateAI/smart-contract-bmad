@@ -1,5 +1,7 @@
 Story 0.8 — Establish Local Blockchain Network
 
+**Status:** Done ? local EVM chain available via the anvil service in compose plus the Hardhat toolchain at repo root; RPC endpoints documented in deployment/README.md. Verified 2026-12.
+
 As a blockchain developer,
 I want a local EVM-compatible blockchain,
 so that smart contracts can be developed and tested without a public network.

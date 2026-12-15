@@ -11,7 +11,7 @@ import respx
 import yaml
 from fastmcp import Client
 
-from mcp_server.config.settings import AuthzPolicy, Settings
+from mcp_server.config.settings import Settings
 from mcp_server.server import build_server
 
 

@@ -1,5 +1,7 @@
 # Story 7.3 — Configure the shared KafkaTemplate producer
 
+**Status:** Done ? KafkaMessagePublisher/KafkaTemplate configuration implements idempotent producer settings (acks=all, enable.idempotence) with typed publish failures; KafkaMessagePublisherTest verifies. Verified 2026-12.
+
 **Story Points:** 3
 
 As a messaging developer,

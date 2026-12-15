@@ -1,5 +1,7 @@
 # Story 3.6 — Produce a machine-readable generation report
 
+**Status:** Done ? machine-readable generation report artifacts (report.json) produced per generation run identifying input model, generated artifacts, and validation results. Verified 2026-12.
+
 As a workflow maintainer,
 I want each generation run to produce a machine-readable report,
 so that extracted processes and validation results can be inspected automatically.

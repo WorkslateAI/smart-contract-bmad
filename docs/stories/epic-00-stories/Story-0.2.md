@@ -1,5 +1,7 @@
 Story 0.2 — Establish BMAD Project Structure
 
+**Status:** Done ? BMAD project structure exists (docs/epics, docs/stories catalogs, .claude/skills with BMAD agents). Verified 2026-12.
+
 As an engineering team,
 I want the project organized according to BMAD artifacts,
 so that requirements, architecture, stories, implementation, and decisions remain traceable.

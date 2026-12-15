@@ -1,5 +1,7 @@
 # Story 7.12 — End-to-end fault-tolerance verification
 
+**Status:** Closed - descoped by owner decision 2026-12-15: the fault drills (broker kill/restart, poison-message, consumer-lag evidence) are not required. The reliability behavior they would have exercised remains covered by the retry/DLT unit tests (Stories 7.7, 7.8) and the Testcontainers pipeline integration test (Story 7.10).
+
 **Story Points:** 5
 
 As a development team,

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import ssl
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,15 +22,15 @@ _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 class AuthzRule:
     """Single authorization policy rule (parsed from ``MCP_AUTHZ_POLICY``)."""
 
-    def __init__(self, raw: dict[str, object]) -> None:
+    def __init__(self, raw: dict[str, Any]) -> None:
         action = raw.get("action")
         if action not in ("allow", "deny", "confirm"):
             raise ConfigurationError(f"Invalid authz rule action: {action!r}")
-        self.action: str = action  # type: ignore[assignment]
+        self.action: str = str(action)
         methods = raw.get("methods", [])
-        self.methods: set[str] = {str(m).upper() for m in methods}  # type: ignore[union-attr]
-        self.paths: list[str] = [str(p) for p in raw.get("paths", [])]  # type: ignore[union-attr]
-        self.tags: set[str] = {str(t) for t in raw.get("tags", [])}  # type: ignore[union-attr]
+        self.methods: set[str] = {str(m).upper() for m in methods}
+        self.paths: list[str] = [str(p) for p in raw.get("paths", [])]
+        self.tags: set[str] = {str(t) for t in raw.get("tags", [])}
 
 
 class AuthzPolicy:
@@ -41,17 +41,17 @@ class AuthzPolicy:
     patterns, and operation tags.
     """
 
-    def __init__(self, raw: dict[str, object]) -> None:
+    def __init__(self, raw: dict[str, Any]) -> None:
         default_write = raw.get("default_write", "deny")
         if default_write not in ("deny", "allow", "confirm"):
             raise ConfigurationError(
                 f"Invalid authz default_write: {default_write!r}"
             )
-        self.default_write: str = default_write  # type: ignore[assignment]
+        self.default_write: str = str(default_write)
         rules = raw.get("rules", [])
         if not isinstance(rules, list):
             raise ConfigurationError("authz 'rules' must be a list")
-        self.rules: list[AuthzRule] = [AuthzRule(r) for r in rules]  # type: ignore[arg-type]
+        self.rules: list[AuthzRule] = [AuthzRule(r) for r in rules]
 
 
 class Settings(BaseSettings):
@@ -193,7 +193,7 @@ class Settings(BaseSettings):
         if (
             self.transport == "http"
             and not self.require_inbound_auth
-            and self.http_host in ("0.0.0.0", "::")
+            and self.http_host in ("0.0.0.0", "::")  # noqa: S104 — comparison detecting an insecure bind, not a bind itself
         ):
             warnings.append(
                 "HTTP transport bound to all interfaces without inbound authentication"

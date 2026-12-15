@@ -1,5 +1,7 @@
 # Story 8.11 — Refactor sweep
 
+**Status:** Done ? bounds and gates live in their owning modules (loader/arguments/execution/transport/settings); MCP_* settings follow pydantic-settings conventions; rejections reuse SpecLoadError/ConfigurationError taxonomy; ruff/mypy clean. Verified 2026-12.
+
 **Story Points:** 2
 
 As a platform engineer,

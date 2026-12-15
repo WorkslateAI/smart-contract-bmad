@@ -1,5 +1,7 @@
 # Story 2.10 — Implement Web3j blockchain adapter
 
+**Status:** Done ? chain adapter accepts only gate-passed instructions, applies configured network/contract/signer, and converts amounts to integer base units; Erc20TransferCommand and chain-adapter module implement the boundary. Verified 2026-12.
+
 **Story Points:** 5
 
 As the transfer workflow,

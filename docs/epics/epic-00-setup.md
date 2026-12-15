@@ -1,5 +1,7 @@
 # Epic 00 — Project Foundation & Engineering Setup
 
+**Status:** Done - All 16 stories carry evidence-verified Done statuses: Gradle build, CI pipeline, Compose stack, KRaft Kafka, Solidity toolchain, Web3j, observability, security baseline, testing, documentation, and the versioned MongoDB migration runner (V1 foundation + V2 operational_alerts, verified by MongoInfrastructureInitializerTest). Final reconciliation 2026-12.
+
 # Epic Goal:
 Establish a production-ready development foundation including repository structure, Gradle build, Java/Spring Boot application, Solidity project, local blockchain, database, Kafka, configuration management, testing, Docker, CI/CD, and developer documentation.
 

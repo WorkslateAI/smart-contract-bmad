@@ -1,5 +1,7 @@
 # Story 4.1 — Create the PKI directory structure and OpenSSL configuration
 
+**Status:** Done ? Workslate-PKI contains ca/, certificates/{server,client}/, keystores/, truststores/, config/, scripts/, README.md; openssl.cnf and san.cnf define shared CA defaults, extension sections, and SANs exactly as specified. Verified 2026-12.
+
 As a platform engineer,
 I want a dedicated `Workslate-PKI/` directory layout with versioned OpenSSL and SAN configuration,
 so that every certificate artifact is generated reproducibly from reviewed, committed configuration.

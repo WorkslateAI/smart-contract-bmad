@@ -1,5 +1,7 @@
 # Story 5.2 — Validate Keycloak-issued JWTs against the workslate realm
 
+**Status:** Done ? JWTDecode/SecurityConfiguration implement JWK-endpoint signature validation with jwk-set-uri override, issuer/expiration/not-before/audience validation; SecurityConfigurationJwtDecoderTest and JwtPolicyValidatorTest verify. Verified 2026-12.
+
 As an API owner,
 I want bearer tokens cryptographically validated against the Keycloak `workslate` realm,
 so that only access tokens issued by the configured identity provider can establish identity.

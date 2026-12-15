@@ -1,5 +1,7 @@
 # Story 3.7 — Refactor sweep
 
+**Status:** Done ? refactor sweep completed; module checks and tests pass (transfer lifecycle test suite green in CI). Verified 2026-12.
+
 As a workflow maintainer,
 I want implementation and review cleanup consolidated after the generator work,
 so that the completed feature remains maintainable without changing its behavior.

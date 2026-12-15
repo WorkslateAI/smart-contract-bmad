@@ -1,5 +1,7 @@
 # Story 8.6 — Inbound authentication for streamable-HTTP transport
 
+**Status:** Done ? transport/auth.py InboundAuthMiddleware gates all routes with constant-time hmac.compare_digest verification; /health/* stays open, /metrics follows MCP_METRICS_PUBLIC; test_transports.py exercises the HTTP surface. Verified 2026-12.
+
 **Story Points:** 5
 
 As a security engineer,

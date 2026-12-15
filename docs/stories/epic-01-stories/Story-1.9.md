@@ -1,5 +1,7 @@
 # Story 1.9 — Refactor sweep
 
+**Status:** Done ? single centralized security configuration confirmed with no duplicated route matchers; the focused security suite passes. Verified 2026-12.
+
 As a development team,
 I want the security changes reviewed and consolidated after the feature stories,
 so that duplicated policy and fragile integration seams do not remain in the security boundary.

@@ -1,5 +1,7 @@
 # Story 7.2 — Contract initialization message model and serialization
 
+**Status:** Done ? ContractInitMessage and KafkaMessageMetadata exist under the messaging model package with messageId; trusted-package JSON serde and validation covered by ContractInitMessageTest. Verified 2026-12.
+
 **Story Points:** 3
 
 As a messaging developer,

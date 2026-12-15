@@ -11,7 +11,7 @@ from mcp_server.parsing.model import Operation
 from mcp_server.security.policy import Authorizer, Decision
 
 
-def _authorizer(policy_dict=None, token="tok-123"):
+def _authorizer(policy_dict=None, token="tok-123"):  # noqa: S107 — test-only fixture default, never a real credential
     return Authorizer(
         AuthzPolicy(policy_dict or {"default_write": "deny", "rules": []}),
         SecretStr(token) if token else None,

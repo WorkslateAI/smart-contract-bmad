@@ -1,5 +1,7 @@
 # EPIC04: Certificate Management for Secure Microservices Communication
 
+**Status:** Done - all 10 stories evidence-verified complete; owner decision 2026-12-15: the manual matrix execution evidence is not required for sign-off - the automated six-case handshake matrix script and PKI artifacts stand. Final reconciliation 2026-12.
+
 1. Business Goal
    Establish a self-managed Root CA for Workslate.
    Generate and sign server/client certificates.

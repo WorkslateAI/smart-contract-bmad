@@ -1,5 +1,7 @@
 ## EPIC05: Integration of Keycloak for Centralized Authentication and Authorization
 
+**Status:** Done - all 11 stories resolved: 10 evidence-verified complete (resource server, JWT validation, role mapping, route authorization, failure semantics, matrix tests, documentation, JWK rotation, access-token facade) and Story 5.9 closed as descoped by owner decision 2026-12-15 (live-realm verification not required; mock-based matrix and unit coverage stand). Final reconciliation 2026-12.
+
 ## Objective
 Modify the existing Spring Boot application to integrate with Keycloak for centralized authentication and authorization.
 

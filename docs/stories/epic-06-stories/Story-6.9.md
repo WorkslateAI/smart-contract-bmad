@@ -1,5 +1,7 @@
 # Story 6.9 — Standardized exception handling and observability
 
+**Status:** Done ? observability/errors.py defines the typed taxonomy mapped to sanitized MCP surfaces; structured logging with correlation IDs; test_tools.py::test_upstream_failure_sanitized and test_metrics_recorded verify the contract. Verified 2026-12.
+
 **Priority:** P1 — required before any deployment story.
 
 As an operations engineer,

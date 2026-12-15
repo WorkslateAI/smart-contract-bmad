@@ -1,5 +1,7 @@
 # Story 2.3 — Create Camunda token movement BPMN workflow
 
+**Status:** Done ? version-controlled Camunda 8 BPMN transfer-lifecycle process starts per instruction ID business key, modeling validation, parallel screening, async waits, decision aggregation, and execution; TransferLifecycleCamundaProcessTest verifies. Verified 2026-12.
+
 **Story Points:** 5
 
 As a compliance operations team,

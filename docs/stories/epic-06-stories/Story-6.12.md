@@ -1,5 +1,7 @@
 # Story 6.12 — Docker deployment and CI integration
 
+**Status:** Done - implemented and verified 2026-12. Multi-stage `mcp-server/Dockerfile` (uv frozen lockfile install, python:3.12-alpine, non-root uid 10001, no secrets baked in); compose service in deployment/docker-compose.yaml behind the opt-in `mcp` profile (open decision resolved: opt-in so the core smoke path stays independent), with externalized spec source/upstream/transport/port, loopback-only port binding, healthcheck against /health/live; CI container job now builds the MCP image and Trivy-scans it with the unchanged CRITICAL threshold; tests/test_container.py verifies the image build, uid 10001 runtime, in-container /health/live + /health/ready serving over HTTP, compose-service completeness and secret-free configuration, and Dockerfile hardening conventions - 5/5 green locally with Docker available (2026-12-15).
+
 **Priority:** P1 — required to ship the service.
 
 As a platform engineer,

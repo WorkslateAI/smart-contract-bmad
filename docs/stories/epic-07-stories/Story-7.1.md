@@ -1,5 +1,7 @@
 # Story 7.1 — Externalize Kafka configuration and provision topics
 
+**Status:** Done ? KafkaConsumerConfig/KafkaConsumerConfiguration bind topics, consumer group, serializers, retry, and concurrency under externalized spring.kafka properties with independent producer/consumer binding; KafkaConsumerConfigurationTest verifies. Verified 2026-12.
+
 **Story Points:** 3
 
 As a platform engineer,

@@ -1,5 +1,7 @@
 # Story 7.4 — Contract initialization consumer with manual acknowledgment
 
+**Status:** Done ? ContractInitializationConsumer uses MANUAL_IMMEDIATE acknowledgment after processing success with enable-auto-commit=false; ContractInitializationConsumerTest verifies ordering. Verified 2026-12.
+
 **Story Points:** 5
 
 As a platform engineer,

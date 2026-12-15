@@ -1,0 +1,1014 @@
+openapi: 3.0.3
+info:
+  title: fixture
+  version: 1.0.0
+paths:
+  /deep:
+    get:
+      operationId: deep
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chain0'
+components:
+  schemas:
+    Chain0:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain1'
+    Chain1:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain2'
+    Chain2:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain3'
+    Chain3:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain4'
+    Chain4:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain5'
+    Chain5:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain6'
+    Chain6:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain7'
+    Chain7:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain8'
+    Chain8:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain9'
+    Chain9:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain10'
+    Chain10:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain11'
+    Chain11:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain12'
+    Chain12:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain13'
+    Chain13:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain14'
+    Chain14:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain15'
+    Chain15:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain16'
+    Chain16:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain17'
+    Chain17:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain18'
+    Chain18:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain19'
+    Chain19:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain20'
+    Chain20:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain21'
+    Chain21:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain22'
+    Chain22:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain23'
+    Chain23:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain24'
+    Chain24:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain25'
+    Chain25:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain26'
+    Chain26:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain27'
+    Chain27:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain28'
+    Chain28:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain29'
+    Chain29:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain30'
+    Chain30:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain31'
+    Chain31:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain32'
+    Chain32:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain33'
+    Chain33:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain34'
+    Chain34:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain35'
+    Chain35:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain36'
+    Chain36:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain37'
+    Chain37:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain38'
+    Chain38:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain39'
+    Chain39:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain40'
+    Chain40:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain41'
+    Chain41:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain42'
+    Chain42:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain43'
+    Chain43:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain44'
+    Chain44:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain45'
+    Chain45:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain46'
+    Chain46:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain47'
+    Chain47:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain48'
+    Chain48:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain49'
+    Chain49:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain50'
+    Chain50:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain51'
+    Chain51:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain52'
+    Chain52:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain53'
+    Chain53:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain54'
+    Chain54:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain55'
+    Chain55:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain56'
+    Chain56:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain57'
+    Chain57:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain58'
+    Chain58:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain59'
+    Chain59:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain60'
+    Chain60:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain61'
+    Chain61:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain62'
+    Chain62:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain63'
+    Chain63:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain64'
+    Chain64:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain65'
+    Chain65:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain66'
+    Chain66:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain67'
+    Chain67:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain68'
+    Chain68:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain69'
+    Chain69:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain70'
+    Chain70:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain71'
+    Chain71:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain72'
+    Chain72:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain73'
+    Chain73:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain74'
+    Chain74:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain75'
+    Chain75:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain76'
+    Chain76:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain77'
+    Chain77:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain78'
+    Chain78:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain79'
+    Chain79:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain80'
+    Chain80:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain81'
+    Chain81:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain82'
+    Chain82:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain83'
+    Chain83:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain84'
+    Chain84:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain85'
+    Chain85:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain86'
+    Chain86:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain87'
+    Chain87:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain88'
+    Chain88:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain89'
+    Chain89:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain90'
+    Chain90:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain91'
+    Chain91:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain92'
+    Chain92:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain93'
+    Chain93:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain94'
+    Chain94:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain95'
+    Chain95:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain96'
+    Chain96:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain97'
+    Chain97:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain98'
+    Chain98:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain99'
+    Chain99:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain100'
+    Chain100:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain101'
+    Chain101:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain102'
+    Chain102:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain103'
+    Chain103:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain104'
+    Chain104:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain105'
+    Chain105:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain106'
+    Chain106:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain107'
+    Chain107:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain108'
+    Chain108:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain109'
+    Chain109:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain110'
+    Chain110:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain111'
+    Chain111:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain112'
+    Chain112:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain113'
+    Chain113:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain114'
+    Chain114:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain115'
+    Chain115:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain116'
+    Chain116:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain117'
+    Chain117:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain118'
+    Chain118:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain119'
+    Chain119:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain120'
+    Chain120:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain121'
+    Chain121:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain122'
+    Chain122:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain123'
+    Chain123:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain124'
+    Chain124:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain125'
+    Chain125:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain126'
+    Chain126:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain127'
+    Chain127:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain128'
+    Chain128:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain129'
+    Chain129:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain130'
+    Chain130:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain131'
+    Chain131:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain132'
+    Chain132:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain133'
+    Chain133:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain134'
+    Chain134:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain135'
+    Chain135:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain136'
+    Chain136:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain137'
+    Chain137:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain138'
+    Chain138:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain139'
+    Chain139:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain140'
+    Chain140:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain141'
+    Chain141:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain142'
+    Chain142:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain143'
+    Chain143:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain144'
+    Chain144:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain145'
+    Chain145:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain146'
+    Chain146:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain147'
+    Chain147:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain148'
+    Chain148:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain149'
+    Chain149:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain150'
+    Chain150:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain151'
+    Chain151:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain152'
+    Chain152:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain153'
+    Chain153:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain154'
+    Chain154:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain155'
+    Chain155:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain156'
+    Chain156:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain157'
+    Chain157:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain158'
+    Chain158:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain159'
+    Chain159:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain160'
+    Chain160:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain161'
+    Chain161:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain162'
+    Chain162:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain163'
+    Chain163:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain164'
+    Chain164:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain165'
+    Chain165:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain166'
+    Chain166:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain167'
+    Chain167:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain168'
+    Chain168:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain169'
+    Chain169:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain170'
+    Chain170:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain171'
+    Chain171:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain172'
+    Chain172:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain173'
+    Chain173:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain174'
+    Chain174:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain175'
+    Chain175:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain176'
+    Chain176:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain177'
+    Chain177:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain178'
+    Chain178:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain179'
+    Chain179:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain180'
+    Chain180:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain181'
+    Chain181:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain182'
+    Chain182:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain183'
+    Chain183:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain184'
+    Chain184:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain185'
+    Chain185:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain186'
+    Chain186:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain187'
+    Chain187:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain188'
+    Chain188:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain189'
+    Chain189:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain190'
+    Chain190:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain191'
+    Chain191:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain192'
+    Chain192:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain193'
+    Chain193:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain194'
+    Chain194:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain195'
+    Chain195:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain196'
+    Chain196:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain197'
+    Chain197:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain198'
+    Chain198:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/Chain199'
+    Chain199:
+      type: string

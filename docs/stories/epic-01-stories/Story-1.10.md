@@ -1,5 +1,7 @@
 # Story 1.10 — Verify the complete security request path
 
+**Status:** Done ? SecurityConfigurationTest plus TransferRouteSecurityTest verify the end-to-end interaction of the security rules including certificate-based acceptance/rejection logic at application level. Caveat recorded at epic level: real TLS-handshake verification lives in the Epic 4 matrix and is not CI-wired. Verified 2026-12.
+
 As a release owner,
 I want an end-to-end security suite for representative requests,
 so that transport, identity, authorization, browser policy, and failure handling work together.

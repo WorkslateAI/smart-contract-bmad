@@ -6,6 +6,9 @@ EPIC-09-CAMUNDA-DOCKER-001
 ## Epic Title
 Containerize Camunda 8.9.18 Application and Infrastructure
 
+## Status
+Done - accepted 2026-12. All ten stories are Done, the unified orchestration/connectors compose stack exists, and the validation script (tests/e2e-workflow.sh) was repaired for the unified stack. Note: the script deploys a simple smoke BPMN, not the full Epic 2 transfer workflow. Final reconciliation 2026-12.
+
 ## Epic Description
 As a platform engineering team, we want to containerize the existing Camunda 8.9.18 application and its required infrastructure using Docker and Docker Compose, so that the platform can be deployed consistently across development, testing, and supported deployment environments.
 

@@ -1,5 +1,7 @@
 # Story 2.7 — Implement authenticated screening-message ingestion
 
+**Status:** Done ? ingestion boundary authenticates providers via HmacScreeningResultAuthenticator, validates schema/integrity/correlation, and rejects duplicates or unauthenticated messages; ScreeningResultIngestionServiceTest and ScreeningResultValidatorTest verify. Verified 2026-12.
+
 **Story Points:** 5
 
 As a screening provider and the transfer platform,

@@ -1,5 +1,7 @@
 # Story 8.2 — Harden remote spec fetch against SSRF
 
+**Status:** Done ? parsing/loader.py implements the full egress policy: https-by-default with opt-in, host allowlist, post-DNS private/loopback/reserved blocking re-checked per redirect hop, bounded redirects, streamed byte cap, SHA-256 pinning. Verified 2026-12.
+
 **Story Points:** 5
 
 As a platform engineer,

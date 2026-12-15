@@ -1,5 +1,7 @@
 # Story 2.5 — Initiate AML screening and correlate results
 
+**Status:** Done ? AML screening requests carry unique request IDs with instruction/correlation identifiers and provider-authorized context only; publisher verified by KafkaScreeningRequestPublisherTest. Verified 2026-12.
+
 **Story Points:** 3
 
 As the transfer workflow,

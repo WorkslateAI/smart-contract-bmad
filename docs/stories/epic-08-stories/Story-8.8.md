@@ -1,5 +1,7 @@
 # Story 8.8 — Secure configuration warnings and strict mode
 
+**Status:** Done ? config/settings.py security_warnings() emits structured insecure_config warnings for all five insecure combinations and enforce_security_policy() refuses boot under MCP_SECURITY_STRICT; verified in the settings code directly. Verified 2026-12.
+
 **Story Points:** 3
 
 As a platform engineer,

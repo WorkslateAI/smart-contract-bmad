@@ -1,5 +1,7 @@
 # Story 1.7 — Standardize security failures and audit events
 
+**Status:** Done ? generic 401/403 failure surfaces with no internal detail leakage; SecurityAuditLogger records security-relevant outcomes; failure-shape verification in SecurityConfigurationTest. Verified 2026-12.
+
 As an operations engineer,
 I want authentication and authorization failures to be consistent and auditable,
 so that security decisions can be investigated without exposing sensitive data.

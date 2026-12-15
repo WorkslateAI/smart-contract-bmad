@@ -1,5 +1,7 @@
 # Story: Implement Consistent JWT Signing and JWK-Based Signature Validation
 
+**Status:** Done ? JWK-based signature validation implemented with kid resolution, algorithm enforcement, key-rotation support; JwtPolicyValidatorTest and SecurityConfigurationJwtDecoderTest cover rejection of unauthorized keys, tampered signatures, expired tokens, unknown kids. Verified 2026-12.
+
 **Story Points:** 8  
 **Priority:** High  
 **Type:** Security / Technical Enhancement

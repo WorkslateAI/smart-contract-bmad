@@ -1,5 +1,7 @@
 # Story 8.5 — Bound upstream responses and redirect credential safety
 
+**Status:** Done ? execution/client.py streams bounded responses aborting over-limit bodies, bounds redirects with cross-origin credential stripping, and rejects CR/LF in header/cookie arguments. Verified 2026-12.
+
 **Story Points:** 5
 
 As a platform engineer,

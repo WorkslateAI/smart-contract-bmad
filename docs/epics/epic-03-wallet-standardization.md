@@ -1,5 +1,7 @@
 # Epic03: Standardized BPMN Design and Reusable Workflow Generator
 
+**Status:** Done - generator stories 3.1-3.7 evidence-verified complete; Story 3.8 and backlog proposals 3.9/3.10/3.11 closed as descoped by owner decision 2026-12-15. Final reconciliation 2026-12.
+
 ## Epic Goal
 
 Implement an automated BPMN workflow standardization engine that accepts `transfer-lifecycle-source.bpmn` as input, analyzes its process structure, and generates standardized, executable Camunda 8 BPMN models following enterprise workflow design best practices.

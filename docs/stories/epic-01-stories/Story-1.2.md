@@ -1,5 +1,7 @@
 # Story 1.2 — Centralize request security and deny by default
 
+**Status:** Done ? central deny-by-default route policy in SecurityConfiguration with the approved route inventory documented as the authority table in docs/security.md; health/docs public, everything else denied unless listed. Verified 2026-12.
+
 As a platform engineer,
 I want a central Spring Security policy for every application route,
 so that protected endpoints cannot bypass authentication through controller-level omissions.

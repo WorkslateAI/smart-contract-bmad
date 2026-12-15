@@ -25,12 +25,15 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, create_mod
 
 from mcp_server.observability.errors import SpecLoadError
 from mcp_server.parsing.guards import SchemaGuards
-from mcp_server.parsing.model import Operation, Parameter
+from mcp_server.parsing.model import Operation
 from mcp_server.parsing.resolver import CIRCULAR_MARKER
 
 _IDENT_SAFE = re.compile(r"[^a-zA-Z0-9_]")
 _MAX_MODEL_DEPTH = 64
-_FORMATS_STRING = {"date-time", "date", "time", "duration", "uuid", "email", "uri", "hostname", "ipv4", "ipv6", "byte", "password", "binary"}
+_FORMATS_STRING = {
+    "date-time", "date", "time", "duration", "uuid", "email", "uri",
+    "hostname", "ipv4", "ipv6", "byte", "password", "binary",
+}
 
 
 def _safe_field_name(name: str, used: set[str]) -> str:
@@ -77,7 +80,9 @@ def _schema_to_annotation(
                 _schema_to_annotation(sub, name_hint, _depth + 1)
                 for sub in schema[combiner]
             ]
-            return Union[tuple(options)] if options else Any
+            # Dynamic union from a runtime tuple — the `X | Y` syntax cannot
+            # express tuple expansion, so typing.Union is required here.
+            return Union[tuple(options)] if options else Any  # noqa: UP007
 
     if "allOf" in schema and isinstance(schema["allOf"], list):
         merged = _allof_merge(schema["allOf"])
@@ -88,13 +93,13 @@ def _schema_to_annotation(
                 _schema_to_annotation(sub, name_hint, _depth + 1)
                 for sub in schema["allOf"]
             ]
-            return Union[tuple(options)] if options else Any
+            return Union[tuple(options)] if options else Any  # noqa: UP007 — runtime tuple union, pipe syntax impossible
 
     if "enum" in schema and isinstance(schema["enum"], list) and schema["enum"]:
         values = tuple(schema["enum"])
         annotation = Literal[values]  # type: ignore[valid-type]
         if schema.get("nullable") and None not in values:
-            return Union[annotation, None]
+            return annotation | None
         return annotation
 
     schema_type = schema.get("type")
@@ -105,7 +110,7 @@ def _schema_to_annotation(
             name_hint,
             _depth + 1,
         )
-        return Union[inner, None]
+        return inner | None
 
     if schema_type == "string" or schema_type is None:
         fmt = schema.get("format")
@@ -152,7 +157,7 @@ def _schema_to_annotation(
         if "maxItems" in schema:
             meta["max_length"] = schema["maxItems"]
         return (
-            Annotated[list[item_type], Field(**meta)] if meta else list[item_type]  # type: ignore[misc]
+            Annotated[list[item_type], Field(**meta)] if meta else list[item_type]  # type: ignore[valid-type]
         )
 
     if schema_type == "object" or "properties" in schema:
@@ -191,13 +196,13 @@ def _build_object_model(
             fields[field_name] = (annotation, Field(**kwargs))
         else:
             fields[field_name] = (
-                Union[annotation, None],
+                annotation | None,
                 Field(default=None, **kwargs),
             )
     return create_model(
         f"{name_hint}_model",
         __config__=ConfigDict(populate_by_name=True),
-        **fields,  # type: ignore[call-overload]
+        **fields,
     )
 
 
@@ -251,7 +256,7 @@ def build_argument_spec(
             fields[field_name] = (annotation, Field(**kwargs))
         else:
             fields[field_name] = (
-                Union[annotation, None],
+                annotation | None,
                 Field(default=None, **kwargs),
             )
         wire_names[field_name] = wire_name
@@ -298,7 +303,7 @@ def build_argument_spec(
         # Optional in the schema — the authorizer produces the typed denial so
         # the decision is logged/auditable rather than rejected as bad input.
         fields["confirmation_token"] = (
-            Union[str, None],
+            str | None,
             Field(
                 default=None,
                 description="Authorization token required for this sensitive operation",
@@ -309,7 +314,7 @@ def build_argument_spec(
     model = create_model(
         f"{operation.name}_arguments",
         __config__=ConfigDict(populate_by_name=True),
-        **fields,  # type: ignore[call-overload]
+        **fields,
     )
     return ArgumentSpec(
         model=model,

@@ -6,6 +6,7 @@
 **Epic Name:** Kafka Integration – Contract Initialization Consumer  
 **Priority:** High  
 **Category:** Event-Driven Architecture / Messaging Infrastructure  
+**Status:** Done - all 12 stories resolved: 11 evidence-verified complete (configuration, serde, idempotent production, manual acknowledgment, inbox idempotency, transactional processing, retry/DLT, metrics, Testcontainers pipeline integration) and Story 7.12 closed as descoped by owner decision 2026-12-15 (fault drills not required; retry/DLT unit tests and pipeline integration coverage stand). Final reconciliation 2026-12.
 **Target Topic:** `incoming.message.contracts.init`  
 **Consumer Group:** `contract-initialization-consumer-group`  
 **Delivery Semantics:** At-Least-Once  

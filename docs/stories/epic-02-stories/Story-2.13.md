@@ -1,5 +1,7 @@
 # Story 2.13 — Implement reconciliation and final transfer status
 
+**Status:** Done ? reconciliation reads authoritative transaction/receipt data after finality and verifies network, contract, transfer event, parties, and exact amount; AuthoritativeTransferEventSource and reconciliation engine implement the verification chain. Verified 2026-12.
+
 **Story Points:** 5
 
 As a transfer operations team,

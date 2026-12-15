@@ -1,5 +1,7 @@
 # Story 1.6 — Apply a restrictive Content Security Policy
 
+**Status:** Done ? restrictive Content Security Policy configured in SecurityConfiguration (line ~176) with coverage verified in SecurityConfigurationTest. Verified 2026-12.
+
 As a browser-client user,
 I want browser-facing responses to enforce a tested Content Security Policy,
 so that injected content has fewer opportunities to execute or exfiltrate data.

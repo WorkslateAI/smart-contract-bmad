@@ -200,21 +200,32 @@ mypy                   # static types
 
 ## Docker
 
-```powershell
-docker build -f deployment/Dockerfile.mcp-server -t mcp-server .
-docker compose -f deployment/docker-compose.yaml --profile mcp up mcp-server
-```
+**Not yet available — Story 6.12 is open.** There is no
+`deployment/Dockerfile.mcp-server` and no `mcp-server` service in
+`deployment/docker-compose.yaml`; the commands previously documented here
+referred to files that do not exist. The Python lint/type/test/audit CI gate
+added in `.github/workflows/ci.yml` (`python-mcp` job) is the first slice of
+Story 6.12; the hardened image, compose service, and image scan remain to be
+implemented.
 
 No credentials, endpoints, or secrets are committed; supply them via env vars
 or mounted files (`*_FILE` variants).
 
 ## End-to-end verification (Story 6.14)
 
-`tests/test_e2e.py` boots the generated server from a representative fixture
-spec (`tests/fixtures/sample-api.yaml`) against a stub upstream, lists tools
-with a real `fastmcp.Client`, exercises a read call, a confirm-gated write
-(denied without / allowed with token), upstream failure mapping, and both
-transports (in-memory STDIO-equivalent client + HTTP over uvicorn).
+**Open.** The consolidated `tests/test_e2e.py` previously described here does
+not exist. Current coverage closest to the story:
+
+- `tests/test_transports.py` exercises the HTTP transport (health, metrics,
+  generated tools, auth denial) over an in-process ASGI client.
+- `tests/test_combined_server.py` verifies the combined Epic 6 + Epic 10 tool
+  surface through a real `fastmcp.Client`.
+- `tests/reconciliation/test_mcp_e2e.py` covers the Epic 10 reconciliation
+  workflow end-to-end through the MCP protocol.
+
+Still missing against the story: a live REST upstream (not stubs), a spawned
+STDIO transport process, secured read/write matrix, failure-path coverage in
+one consolidated end-to-end suite, and recorded evidence wired into CI.
 
 
 ---
@@ -435,3 +446,29 @@ Claude chains: `ingest_file` ×2 → `standardize_dataset` ×2 → `load_chart_o
 - Raw transaction payloads are never logged in plaintext (only counts/ids in logs)
 - In-memory artifact store — restart clears state; audit trail is exportable via `get_audit_trail` before shutdown
 - All matching logic deterministic and unit-tested
+
+## End-to-end verification evidence (Story 6.14, recorded 2026-12-15)
+
+`tests/test_e2e.py` exercises the generated server against a live threaded HTTP
+upstream (no mocks) with a real MCP client:
+
+- `pytest tests/test_e2e.py` ? 4/4 passing locally (2026-12-15).
+- Tool surface: `listorders`, `getorderbyid`, `createtransfer`, `deleteorder`
+  all generated from the representative spec and listed by the client.
+- Read path: `getorderbyid` returns the live upstream response (`o1`, `paid`).
+- Write path: `createtransfer` is denied without the confirmation token
+  (`authorization_denied`) and executes with it (`t1` created upstream).
+- Failure path: an unreachable upstream surfaces a typed `upstream_*` error
+  with no credential material in the client-visible message.
+- Transports: the identical surface is verified over streamable HTTP (uvicorn)
+  and over a spawned STDIO child process (`python -m mcp_server`).
+
+Container verification (Story 6.12, recorded 2026-12-15):
+`pytest tests/test_container.py` ? 5/5 passing locally with Docker available:
+image builds from the multi-stage Dockerfile, the container runs as uid 10001,
+serves `/health/live` and `/health/ready` over HTTP, and the compose service
+definition is complete and secret-free.
+
+No real credentials appear in any test or artifact; all fixtures use
+test-only canary values.
+

@@ -1,5 +1,7 @@
 # Story 2.16 — Complete end-to-end transfer security testing
 
+**Status:** Closed - descoped by owner decision 2026-12-15: the consolidated end-to-end transfer verification is not required. Component-level coverage stands: lifecycle/transition tests (Story 2.3), screening pipeline tests (2.4-2.8), chain-adapter tests (2.10), monitor/reconciliation tests (2.12-2.13), and idempotency tests (2.14).
+
 **Story Points:** 5
 
 As a product and compliance stakeholder,

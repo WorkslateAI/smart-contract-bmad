@@ -1,5 +1,7 @@
 # Story 3.1 — Build the BPMN standardization generator
 
+**Status:** Done ? BpmnWorkflowGenerator accepts transfer-lifecycle-source.bpmn and produces Camunda 8 output; BpmnWorkflowGeneratorTest verifies the generation contract. Verified 2026-12.
+
 As a workflow developer,
 I want to parse and standardize the existing transfer BPMN model,
 so that later transformations start from a validated, deterministic process.

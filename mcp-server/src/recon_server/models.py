@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
-from enum import Enum
+from dataclasses import asdict, dataclass, field
+from enum import StrEnum
 from typing import Any
 
 
-class Direction(str, Enum):
+class Direction(StrEnum):
     DEBIT = "debit"
     CREDIT = "credit"
 
 
-class MatchStatus(str, Enum):
+class MatchStatus(StrEnum):
     MATCHED = "matched"
     UNMATCHED_BANK = "unmatched_bank"
     UNMATCHED_LEDGER = "unmatched_ledger"
@@ -22,7 +22,7 @@ class MatchStatus(str, Enum):
     OUTSTANDING_CHECK = "outstanding_check"
 
 
-class JournalEntryStatus(str, Enum):
+class JournalEntryStatus(StrEnum):
     PROPOSED = "proposed"
     APPROVED = "approved"
     REJECTED = "rejected"

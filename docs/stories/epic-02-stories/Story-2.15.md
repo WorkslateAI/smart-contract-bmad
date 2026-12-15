@@ -1,5 +1,7 @@
 # Story 2.15 — Implement audit trail, monitoring, and alerts
 
+**Status:** Done - alert delivery gap closed 2026-12. `OperationalAlert`/`OperationalAlertRepository` provide append-only durable alerts deduplicated per (instructionId, alertType) through a unique index; `TransferAlertService` raises deduplicated alerts and delivers them through sinks with failure isolation; `LoggingAlertSink` (always-on) and `WebhookAlertSink` (configured via `app.transfer.alerts.webhook-url`, bounded timeout, never throws) implement delivery channels; `StuckTransferDetector` sweeps non-terminal instructions past the configured threshold (`app.transfer.alerts.stuck-threshold-minutes`); `TransferLifecycleService` raises alerts on signal statuses (workflow failure, screening timeout, unknown transaction, reconciliation mismatch) alongside the existing audit path. Verified by TransferAlertServiceTest (8), WebhookAlertSinkTest (4, includes sensitive-material redaction), StuckTransferDetectorTest (4) - 16/16 green plus the full domain-service suite without regressions. The open retention/SLA decision below remains an operations-policy decision, not an implementation gap.
+
 **Story Points:** 5
 
 As a compliance operations team,

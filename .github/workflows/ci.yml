@@ -64,6 +64,42 @@ jobs:
           path: "**/build/reports/jacoco/**/*.xml"
           if-no-files-found: ignore
 
+  python-mcp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: mcp-server/uv.lock
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+      - name: Ruff lint
+        run: uv run ruff check src tests
+      - name: mypy type check
+        run: uv run mypy
+      - name: pytest
+        run: uv run pytest --junitxml=pytest-results.xml
+      - name: Audit Python dependencies
+        # Story 8.9: un-triaged vulnerable dependencies fail the build.
+        # Triage findings by fixing, bumping the pin, or recording an
+        # accepted-risk note in docs/security/threat-model-epic-08.md.
+        run: uv run --with pip-audit pip-audit --skip-editable
+      - name: Upload Python test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-test-results
+          path: mcp-server/pytest-results.xml
+          if-no-files-found: ignore
+
   end-to-end:
     runs-on: ubuntu-latest
     steps:
@@ -114,3 +150,18 @@ jobs:
           name: smart-contract-app-image
           path: smart-contract-app.tar
           if-no-files-found: error
+      - name: Build MCP server image
+        uses: docker/build-push-action@v7
+        with:
+          context: mcp-server
+          file: mcp-server/Dockerfile
+          tags: smart-contract-mcp-server:ci
+          outputs: type=docker,dest=mcp-server-image.tar
+      - name: Scan MCP server image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: mcp-server-image.tar
+          scan-type: image
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

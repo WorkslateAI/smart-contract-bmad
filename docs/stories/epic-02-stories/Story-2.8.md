@@ -1,5 +1,7 @@
 # Story 2.8 — Aggregate compliance decisions and enforce timeout policies
 
+**Status:** Done ? ScreeningDecisionAggregator waits for all mandatory decisions regardless of arrival order and produces eligible/ineligible outcomes per policy; ScreeningDecisionAggregatorTest verifies. Verified 2026-12.
+
 **Story Points:** 5
 
 As the transfer workflow,

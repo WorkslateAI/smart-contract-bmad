@@ -1,5 +1,7 @@
 # Story 6.1 — Python project scaffold and engineering foundation
 
+**Status:** Done ? mcp-server/pyproject.toml targets Python 3.12+ with pinned FastMCP/HTTPX/Pydantic/PyYAML/openapi-spec-validator; ruff, mypy, pytest configured and green locally and in the python-mcp CI job (104 tests pass). Verified 2026-12.
+
 **Priority:** P0 — foundation for all other epic stories.
 
 As a platform engineer,

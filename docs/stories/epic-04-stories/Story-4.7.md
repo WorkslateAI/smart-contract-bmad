@@ -1,5 +1,7 @@
 # Story 4.7 — Validate certificates, keystores, and truststores
 
+**Status:** Done ? scripts/validate-mtls.sh implements chain verification, SAN/EKU/algorithm/key-size/expiry checks, keystore/truststore inspection, and the negative foreign-CA check. Verified 2026-12.
+
 As a platform engineer,
 I want an automated validation script that checks every generated artifact,
 so that misconfigured certificates or stores are caught before they are mounted into services.

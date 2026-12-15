@@ -1,5 +1,7 @@
 # Story 8.1 — Threat model and OWASP control baseline
 
+**Status:** Done ? docs/security/threat-model-epic-08.md published covering all three adversary classes, four trust boundaries, the confirmed-controls inventory, gap register, and accepted risks. Verified 2026-12.
+
 **Story Points:** 2
 
 As a security engineer,

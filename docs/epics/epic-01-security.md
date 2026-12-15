@@ -6,7 +6,7 @@
 **Epic Name:** Enterprise API Security and Access Control
 **Priority:** Critical
 **Category:** Security Architecture
-**Status:** Proposed
+**Status:** Done - All 10 stories evidence-verified: deny-by-default routing, JWT validation, scope/role authorization, tenant entitlements, CSP, generic error surfaces with audit logging, security operations documentation, CI scanning gates, and the focused security test suite. Final reconciliation 2026-12.
 
 ### Epic Goal
 

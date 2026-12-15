@@ -1,5 +1,7 @@
 # Story 4.5 — Create the PKCS12 keystores
 
+**Status:** Done ? scripts/generate-keystores.sh exists; keystores/server-keystore.p12 and client-keystore.p12 present and untracked in git; passwords are not committed. Verified 2026-12.
+
 As a platform engineer,
 I want a script that packages each private key with its certificate chain into Java-compatible PKCS12 keystores,
 so that Spring Boot services can load their identities through the standard `server.ssl.key-store` mechanism.

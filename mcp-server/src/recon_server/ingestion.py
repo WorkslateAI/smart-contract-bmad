@@ -8,7 +8,7 @@ from typing import Any
 
 import openpyxl
 
-from .storage import ArtifactStore, MAX_UPLOAD_BYTES
+from .storage import MAX_UPLOAD_BYTES, ArtifactStore
 
 
 class IngestionError(Exception):
@@ -71,8 +71,9 @@ def parse_excel(content: bytes) -> list[dict[str, Any]]:
         row = {}
         for i, col in enumerate(columns):
             value = raw[i] if i < len(raw) else None
-            if hasattr(value, "isoformat"):
-                value = value.isoformat()
+            isoformat = getattr(value, "isoformat", None)
+            if callable(isoformat):
+                value = isoformat()
             row[col] = value
         rows.append(row)
     wb.close()

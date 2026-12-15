@@ -1,5 +1,7 @@
 Story 0.11 — Configure Docker Compose
 
+**Status:** Done ? deployment/docker-compose.yaml orchestrates the full stack (app, mongodb, kafka KRaft, kafka-ui, anvil, keycloak, orchestration, connectors); tests/e2e-smoke.sh performs smoke verification. Verified 2026-12.
+
 As a developer,
 I want the complete development infrastructure available through Docker Compose,
 so that a new developer can start the platform consistently.

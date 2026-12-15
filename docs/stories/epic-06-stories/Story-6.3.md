@@ -1,5 +1,7 @@
 # Story 6.3 — Operation and schema parsing with `$ref` resolution
 
+**Status:** Done ? parsing/parser.py extracts full operation surface with nested $ref resolution, circular-ref markers, and deterministic naming; test_parser.py covers all acceptance behaviors including unresolvable-ref skipping. Verified 2026-12.
+
 **Priority:** P0 — produces the normalized model consumed by generation.
 
 As an integration engineer,

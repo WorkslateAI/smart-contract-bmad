@@ -1,5 +1,7 @@
 # Story 7.10 — Testcontainers integration suite for delivery guarantees
 
+**Status:** Done ? ContractInitPipelineIntegrationTest provisions Kafka via Testcontainers and covers the AC-08 scenarios (success, duplicate, rollback, retry exhaustion, DLT, malformed payload); CI runs on ubuntu-latest where Docker is available so the suite does not skip. Verified 2026-12.
+
 **Story Points:** 5
 
 As a development team,

@@ -1,5 +1,7 @@
 # Story 8.3 — Bound spec parsing and $ref resolution
 
+**Status:** Done ? parsing/guards.py and resolver enforce configurable $ref depth, resolved-node, doc-depth, and operation/schema ceilings raising typed SpecLoadError; circular refs yield x-circular-ref markers; test_parser.py covers circular and nested resolution. Verified 2026-12.
+
 **Story Points:** 3
 
 As a platform engineer,

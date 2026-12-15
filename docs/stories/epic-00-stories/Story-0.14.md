@@ -1,5 +1,7 @@
 Story 0.14 — Configure Automated Testing
 
+**Status:** Done ? JUnit/Mockito unit tests and Testcontainers integration tests exist across modules; Solidity test framework runs in CI. Verified 2026-12.
+
 As a developer,
 I want automated testing available from the beginning,
 so that every subsequent story can be validated automatically.

@@ -1,5 +1,7 @@
 # Story 8.4 — Constrain dynamic model generation
 
+**Status:** Done ? spec patterns pass the catastrophic-backtracking guard before StringConstraints construction; constraint magnitudes clamp to MCP_* ceilings; test_parser.py verifies the guard accepts benign production patterns and rejects nested quantifiers. Verified 2026-12.
+
 **Story Points:** 3
 
 As a platform engineer,

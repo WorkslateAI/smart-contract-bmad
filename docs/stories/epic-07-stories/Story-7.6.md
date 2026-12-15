@@ -1,5 +1,7 @@
 # Story 7.6 — Transactional contract processing flow
 
+**Status:** Done ? ContractProcessingService implements the transactional process flow with retryable/non-retryable exception separation; ContractProcessingServiceTest plus the pipeline integration test verify rollback and redelivery-skip behavior. Verified 2026-12.
+
 **Story Points:** 5
 
 As a backend engineer,

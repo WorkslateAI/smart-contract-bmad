@@ -1,5 +1,7 @@
 # Story 5.3 — Map Keycloak realm and client roles to Spring authorities
 
+**Status:** Done ? KeycloakJwtAuthenticationConverter extracts realm_access and resource_access roles with ROLE_ prefixing and deduplication against the configured client id; KeycloakJwtAuthenticationConverterTest verifies. Verified 2026-12.
+
 As an API owner,
 I want realm and client roles from the JWT converted into granted authorities,
 so that route authorization can use the role model managed in Keycloak rather than hardcoded identities.

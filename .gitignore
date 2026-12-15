@@ -65,3 +65,4 @@ _bmad/
 .claude/
 # Camunda connector secrets - never commit
 deployment/connector-secrets.txt
+/.windsurf/

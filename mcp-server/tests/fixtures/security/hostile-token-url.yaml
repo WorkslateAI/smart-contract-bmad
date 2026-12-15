@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: fixture
+  version: 1.0.0
+paths:
+  /secured:
+    get:
+      operationId: secured
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+      security:
+      - oauth: []
+components:
+  schemas: {}
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: http://169.254.169.254/latest/token
+          scopes: {}
+security:
+- oauth: []

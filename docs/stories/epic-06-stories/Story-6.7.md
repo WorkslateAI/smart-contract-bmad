@@ -1,5 +1,7 @@
 # Story 6.7 — Authentication strategies for upstream REST calls
 
+**Status:** Done ? security/auth.py implements apiKey/bearer/oauth2-client-credentials strategies with token caching and refresh; test_auth.py covers injection, passthrough, fail-fast on missing credentials, and OAuth2 lifecycle (11 tests). Verified 2026-12.
+
 **Priority:** P1 — required before secured operations can execute.
 
 As an API consumer,

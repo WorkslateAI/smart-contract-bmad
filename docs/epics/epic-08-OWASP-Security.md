@@ -6,6 +6,7 @@
 **Epic Name:** OWASP Security Hardening — Dynamic MCP Server  
 **Priority:** Critical  
 **Category:** Application Security / Security Architecture  
+**Status:** Done - All 12 stories evidence-verified complete: threat model, egress/ingest hardening, bounded parsing and execution, inbound authentication, OAuth2 token-endpoint validation, insecure-configuration enforcement, dependency gates with published SECURITY.md (8.9), canary redaction sweep with a real reflected-credential leak found and fixed (8.10), trust-boundary ownership, and the hostile-corpus end-to-end verification suite (8.12, 19/19 green). Final reconciliation 2026-12.
 **Baseline:** OWASP Top 10 (2021) + OWASP API Security Top 10 (2023)  
 **Component:** `mcp-server` (Python, FastMCP)  
 **Threat Model Scope:** Untrusted OpenAPI specs, untrusted MCP clients, hostile upstream APIs

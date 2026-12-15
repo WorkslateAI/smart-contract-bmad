@@ -1,5 +1,7 @@
 # Story 8.7 — Harden credential handling and OAuth2 token endpoint validation
 
+**Status:** Done ? OAuth2 tokenUrl requires HTTPS with optional host allowlist validated before any token request; cached tokens held as SecretStr; *_FILE permission warnings in settings. Verified 2026-12.
+
 **Story Points:** 3
 
 As a security engineer,

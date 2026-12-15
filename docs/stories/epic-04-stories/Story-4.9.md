@@ -1,5 +1,7 @@
 # Story 4.9 — Refactor sweep
 
+**Status:** Done ? scripts share lib-pki.sh as the common parameter source; openssl.cnf remains the single certificate-profile definition; no duplicated defaults observed across scripts. Verified 2026-12.
+
 As a development team,
 I want the PKI scripts, configuration, and documentation reviewed and consolidated after the feature stories,
 so that duplicated parameters and fragile generation seams do not remain in the certificate tooling.
