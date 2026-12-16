@@ -160,7 +160,8 @@ to `.env` and tenants are managed with an OAuth token.
 ```bash
 # Full local stack (app + infrastructure + Camunda 8.9)
 docker compose -f deployment/docker-compose.yaml up --build -d
-
+# for MCP Server
+docker compose --profile mcp up
 # Status / logs
 docker compose -f deployment/docker-compose.yaml ps
 docker compose -f deployment/docker-compose.yaml logs -f app

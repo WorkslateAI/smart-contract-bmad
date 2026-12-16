@@ -281,11 +281,14 @@ services:
         target: /application.yaml
     networks: [smart-contract]
 
-  # The MCP server starts with the rest of the stack by default. It converts
+  # The MCP server is opt-in via the `mcp` profile. It converts
   # the app's own OpenAPI document into an MCP tool surface targeting the app
   # service; point MCP_UPSTREAM_BASE_URL at any external API without code
   # changes.
   mcp-server:
+    # Opt-in only: start with `docker compose --profile mcp up` so the base
+    # stack does not boot the MCP server unless explicitly requested.
+    profiles: ["mcp"]
     build:
       context: ../mcp-server
       dockerfile: Dockerfile
