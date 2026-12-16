@@ -128,9 +128,9 @@ async def _read_capped(response: httpx.Response, max_bytes: int, source: str) ->
 # ASYNC109: the timeout parameter is intentional — spec fetching is bounded I/O
 # whose deadline callers must control; cancellation-scope-only timeouts would
 # remove that control from embedders of this library function.
-async def _fetch_remote(  # noqa: ASYNC109
+async def _fetch_remote(
     source: str,
-    timeout: float,
+    timeout: float,  # noqa: ASYNC109
     policy: SpecFetchPolicy,
     ssl_context: ssl.SSLContext | None = None,
 ) -> bytes:
