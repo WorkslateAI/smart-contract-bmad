@@ -144,7 +144,11 @@ services:
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 443
       SERVER_ADDRESS: 0.0.0.0
-      SERVER_SSL_ENABLED: "false"
+      SERVER_SSL_ENABLED: "true"
+      # Passwords for the mounted Workslate-PKI stores — supplied via
+      # deployment/.env, never hardcoded here.
+      SERVER_KEYSTORE_PASSWORD: ${SERVER_KEYSTORE_PASSWORD:-}
+      CLIENT_TRUSTSTORE_PASSWORD: ${CLIENT_TRUSTSTORE_PASSWORD:-}
       MONGODB_URI: mongodb://mongodb:27017/general-contracts?replicaSet=rs0
       MONGODB_DATABASE: general-contracts
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -183,13 +187,29 @@ services:
       identity:
         # Identity initializes the Keycloak realm and OAuth client used by the workers.
         condition: service_healthy
+    volumes:
+      # Workslate-PKI server material — the default server.ssl paths are
+      # relative to the /app workdir, so the mounts land exactly there.
+      - ../Workslate-PKI/keystores/server-keystore.p12:/app/Workslate-PKI/keystores/server-keystore.p12:ro
+      - ../Workslate-PKI/truststores/client-truststore.p12:/app/Workslate-PKI/truststores/client-truststore.p12:ro
+      # Client cert/key used only by the healthcheck probe below: with
+      # client-auth=need even actuator endpoints require a client certificate.
+      - ../Workslate-PKI/certificates/client/client.crt:/run/pki-client/client.crt:ro
+      - ../Workslate-PKI/certificates/client/client.key:/run/pki-client/client.key:ro
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:443/actuator/health/readiness"]
+      test: ["CMD", "wget", "--no-check-certificate", "--certificate", "/run/pki-client/client.crt", "--private-key", "/run/pki-client/client.key", "-q", "-O", "-", "https://127.0.0.1:443/actuator/health/readiness"]
       interval: 10s
       timeout: 5s
       retries: 20
       start_period: 60s
-    networks: [smart-contract]
+    networks:
+      smart-contract:
+        aliases:
+          # The server certificate's SANs cover workslate.ai but not the
+          # compose service name — this alias lets TLS clients inside the
+          # compose network verify the certificate properly instead of
+          # disabling verification.
+          - workslate.ai
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -329,6 +349,77 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # The MCP server starts with the rest of the stack by default. It converts
+  # the app's own OpenAPI document into an MCP tool surface targeting the app
+  # service; point MCP_UPSTREAM_BASE_URL at any external API without code
+  # changes.
+  mcp-server:
+    build:
+      context: ../mcp-server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      app:
+        # Must be service_healthy, not service_started: the server fails fast
+        # at startup when the OpenAPI spec fetch fails, and the app serves
+        # /v3/api-docs only once it is actually ready.
+        condition: service_healthy
+        required: false
+    ports:
+      - "127.0.0.1:${MCP_HOST_PORT:-8090}:8090"
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HTTP_HOST: 0.0.0.0
+      MCP_HTTP_PORT: 8090
+      # The spec source and upstream target are fully externalized; the defaults
+      # point at the compose app service. Insecure HTTP and private-address
+      # resolution are allowed here only because this is a loopback development
+      # stack targeting a compose-internal service - never carry these two
+      # settings into a shared deployment.
+      # Targets the workslate.ai network alias on the app service so the
+      # server certificate verifies against its SANs over HTTPS.
+      # Never use localhost here: inside the container that resolves to the
+      # container itself. workslate.ai is the network alias on the app service
+      # and is covered by the server certificate's SANs, so upstream TLS
+      # verification against the Workslate-PKI root CA succeeds.
+      MCP_SPEC_SOURCE: ${MCP_SPEC_SOURCE:-https://workslate.ai:443/v3/api-docs}
+      MCP_UPSTREAM_BASE_URL: ${MCP_UPSTREAM_BASE_URL:-https://workslate.ai:443}
+      MCP_SPEC_ALLOW_INSECURE_HTTP: "true"
+      MCP_SPEC_BLOCK_PRIVATE_IPS: "false"
+      # Bearer pass-through: the Authorization header the MCP client presents
+      # on the inbound request is forwarded verbatim to the upstream API, so
+      # each caller's own JWT — not a shared static token — reaches the app.
+      MCP_BEARER_PASSTHROUGH: "true"
+      # Upstream TLS: verify the app against the Workslate-PKI root CA and
+      # present the dev client certificate — the app requires client-auth.
+      MCP_TLS_CA_BUNDLE: /run/pki/root-ca.crt
+      MCP_TLS_CLIENT_CERT: /run/pki-client/client.crt
+      MCP_TLS_CLIENT_KEY: /run/pki-client/client.key
+      # Secret material is never set here: API keys/tokens arrive via
+      # MCP_CRED_* environment variables supplied by the operator or mounted
+      # secret files referenced through MCP_CRED_*_FILE paths.
+    volumes:
+      # Workslate-PKI material (read-only): root CA for upstream verification
+      # and the dev client certificate the app requires for mTLS.
+      - ../Workslate-PKI/ca/root-ca.crt:/run/pki/root-ca.crt:ro
+      - ../Workslate-PKI/certificates/client/client.crt:/run/pki-client/client.crt:ro
+      - ../Workslate-PKI/certificates/client/client.key:/run/pki-client/client.key:ro
+    extra_hosts:
+      # During development the app usually runs from the IDE on the host, not
+      # as a compose container. host-gateway makes workslate.ai resolve to the
+      # host machine, and since workslate.ai is a SAN on the server certificate,
+      # upstream TLS verification still passes. When the app does run as a
+      # compose container this entry must be removed so the network alias on
+      # the app service wins instead.
+      - "workslate.ai:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/health/live', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+    networks: [smart-contract]
 
   optimize: # https://docs.camunda.io/docs/self-managed/setup/deploy/other/docker/#optimize
     image: camunda/optimize:${CAMUNDA_OPTIMIZE_VERSION:-8.9.31}
@@ -441,26 +532,26 @@ services:
     volumes:
       - postgres-web:/var/lib/postgresql/data
 
-  mailpit:
-    # If you want to use your own SMTP server, you can remove this container
-    # and configure RESTAPI_MAIL_HOST, RESTAPI_MAIL_PORT, REST_API_MAIL_USER,
-    # REST_API_MAIL_PASSWORD and RESTAPI_MAIL_ENABLE_TLS in web-modeler-restapi
-    container_name: mailpit
-    image: axllent/mailpit:${MAILPIT_VERSION:-v1.21.8}
-    ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8075:8025"
-    restart: on-failure
-    healthcheck:
-      test: ["CMD", "/usr/bin/nc", "-z", "localhost", "1025"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    networks:
-      - smart-contract
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+#  mailpit:
+#    # If you want to use your own SMTP server, you can remove this container
+#    # and configure RESTAPI_MAIL_HOST, RESTAPI_MAIL_PORT, REST_API_MAIL_USER,
+#    # REST_API_MAIL_PASSWORD and RESTAPI_MAIL_ENABLE_TLS in web-modeler-restapi
+#    container_name: mailpit
+#    image: axllent/mailpit:${MAILPIT_VERSION:-v1.21.8}
+#    ports:
+#      - "127.0.0.1:1025:1025"
+#      - "127.0.0.1:8075:8025"
+#    restart: on-failure
+#    healthcheck:
+#      test: ["CMD", "/usr/bin/nc", "-z", "localhost", "1025"]
+#      interval: 30s
+#      timeout: 5s
+#      retries: 5
+#      start_period: 10s
+#    networks:
+#      - smart-contract
+#    extra_hosts:
+#      - "host.docker.internal:host-gateway"
 
   web-modeler-restapi:
     container_name: web-modeler-restapi
@@ -473,8 +564,8 @@ services:
     depends_on:
       web-modeler-db:
         condition: service_healthy
-      mailpit:
-        condition: service_healthy
+      #mailpit:
+        #condition: service_healthy
       identity:
         condition: service_healthy
     healthcheck:

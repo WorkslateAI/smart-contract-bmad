@@ -62,6 +62,10 @@ async def build_server(settings: Settings) -> BuiltServer:
         settings.spec_source,
         timeout=settings.spec_fetch_timeout,
         policy=fetch_policy,
+        # Same trust/mTLS configuration as runtime upstream calls: endpoints
+        # requiring client-auth or serving private-CA certificates otherwise
+        # fail the spec fetch during the TLS handshake.
+        ssl_context=settings.upstream_ssl_context(),
     )
     guards = SchemaGuards(
         max_enum_values=settings.spec_max_enum_values,

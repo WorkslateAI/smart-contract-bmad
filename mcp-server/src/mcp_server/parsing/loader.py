@@ -19,6 +19,7 @@ import ipaddress
 import json
 import logging
 import socket
+import ssl
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -127,10 +128,24 @@ async def _read_capped(response: httpx.Response, max_bytes: int, source: str) ->
 # ASYNC109: the timeout parameter is intentional — spec fetching is bounded I/O
 # whose deadline callers must control; cancellation-scope-only timeouts would
 # remove that control from embedders of this library function.
-async def _fetch_remote(source: str, timeout: float, policy: SpecFetchPolicy) -> bytes:  # noqa: ASYNC109
-    """Fetch a remote spec under the egress policy with a bounded redirect loop."""
+async def _fetch_remote(  # noqa: ASYNC109
+    source: str,
+    timeout: float,
+    policy: SpecFetchPolicy,
+    ssl_context: ssl.SSLContext | None = None,
+) -> bytes:
+    """Fetch a remote spec under the egress policy with a bounded redirect loop.
+
+    ``ssl_context`` carries the same trust/mTLS configuration as upstream
+    calls: without it the fetch cannot present a client certificate to
+    endpoints requiring client-auth, nor trust private-CA server certificates.
+    """
     url = source
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        follow_redirects=False,
+        verify=ssl_context if ssl_context is not None else True,
+    ) as client:
         for _ in range(policy.max_redirects + 1):
             _check_url_allowed(url, policy)
             try:
@@ -203,11 +218,12 @@ async def load_spec(
     *,
     timeout: float = 30.0,  # noqa: ASYNC109 — caller-controlled bounded I/O, see _fetch_remote
     policy: SpecFetchPolicy | None = None,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> dict[str, Any]:
     """Fetch and return the raw spec mapping from a file path or URL."""
     effective = policy or SpecFetchPolicy()
     if source.startswith(("http://", "https://")):
-        content = await _fetch_remote(source, timeout, effective)
+        content = await _fetch_remote(source, timeout, effective, ssl_context)
     else:
         path = Path(source)
         try:
@@ -245,7 +261,10 @@ async def load_validated_spec(
     *,
     timeout: float = 30.0,  # noqa: ASYNC109 — caller-controlled bounded I/O, see _fetch_remote
     policy: SpecFetchPolicy | None = None,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> dict[str, Any]:
     """Load + validate in one call. Raises SpecLoadError on any failure."""
-    doc = await load_spec(source, timeout=timeout, policy=policy)
+    doc = await load_spec(
+        source, timeout=timeout, policy=policy, ssl_context=ssl_context
+    )
     return validate_spec(doc, source)
