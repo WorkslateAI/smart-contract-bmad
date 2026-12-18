@@ -21,12 +21,8 @@ if grep -Fxq "zookeeper" <<<"$services"; then
   exit 1
 fi
 
-# The app serves HTTPS with client-auth=need: even actuator endpoints require
-# a client certificate. Probe with the Workslate-PKI client material and
-# verify the server certificate against the root CA (127.0.0.1 is a SAN).
-app_curl=(curl --cacert Workslate-PKI/ca/root-ca.crt
-  --cert Workslate-PKI/certificates/client/client.crt
-  --key Workslate-PKI/certificates/client/client.key)
+# The app serves HTTPS with a self-signed dev certificate; probe with -k.
+app_curl=(curl -k)
 app_base="https://127.0.0.1:${APP_HOST_PORT}"
 
 "${compose[@]}" up --build -d

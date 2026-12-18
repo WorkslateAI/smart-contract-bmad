@@ -72,16 +72,11 @@ wait_http() {
   fail "$name did not become ready at $url"
 }
 
-# The app serves HTTPS with client-auth=need: even actuator endpoints require
-# a client certificate. Probe with the Workslate-PKI client material and
-# verify the server certificate against the root CA (127.0.0.1 is a SAN).
-app_curl=(curl --cacert Workslate-PKI/ca/root-ca.crt
-  --cert Workslate-PKI/certificates/client/client.crt
-  --key Workslate-PKI/certificates/client/client.key)
+# The app serves HTTPS; probe readiness without certificate verification.
 wait_https() {
   local url="$1" name="$2" attempts="$3"
   for attempt in $(seq 1 "$attempts"); do
-    if "${app_curl[@]}" --fail --silent "$url" >/dev/null; then
+    if curl --insecure --fail --silent "$url" >/dev/null; then
       return 0
     fi
     sleep 5

@@ -66,3 +66,6 @@ _bmad/
 # Camunda connector secrets - never commit
 deployment/connector-secrets.txt
 /.windsurf/
+
+# Workslate PKI - certificates, keys and keystores must never be committed
+Workslate-PKI/
