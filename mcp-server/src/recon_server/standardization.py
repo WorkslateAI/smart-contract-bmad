@@ -251,12 +251,9 @@ def standardize_group(
     for file in ingested["files"]:
         file_id = file["file_id"]
         extraction = file["extraction"]
-        if file["format"] == "pdf":
-            # PDF text lines are parsed heuristically; each line that looks
-            # like a transaction (date + amount) becomes a row
-            rows = _pdf_rows(file)
-        else:
-            rows = file["rows"]
+        # PDF text lines are parsed heuristically; each line that looks
+        # like a transaction (date + amount) becomes a row
+        rows = _pdf_rows(file) if file["format"] == "pdf" else file["rows"]
 
         for row in rows:
             location = row["location"]
@@ -284,7 +281,10 @@ def standardize_group(
                 rec.duplicate_group_id = group_id
                 rec.validation["issues"].append({
                     "type": "suspected_duplicate",
-                    "detail": f"shares amount, date and reference with {len(group) - 1} other record(s); group {group_id}",
+                    "detail": (
+                        f"shares amount, date and reference with {len(group) - 1} "
+                        f"other record(s); group {group_id}"
+                    ),
                 })
                 rec.validation["status"] = "flagged"
 
