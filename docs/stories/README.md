@@ -154,18 +154,18 @@
 
 ## Epic 10: Intelligent Accounting Reconciliation MCP Platform
 
-All ten stories are marked Done; the epic itself is Done, with the design decisions recorded in [the epic](../epics/epic-10-reconciliation.md).
+Epic scope was revised 2026-12-16 (see [the epic](../epics/epic-10-reconciliation.md)). Under the revised five-stage workflow, Stage 1 covers ingestion AND standardization, and the MCP server exposes exactly one tool, `reconcile` (actions: run, review, approve, reject). Stories 10.2, 10.3, 10.5, 10.7, 10.8, and 10.9 carry revised acceptance criteria (marked † in the story files) that are not yet evidence-verified; Stories 10.4 and 10.6 were renumbered only; Stories 10.1 and 10.10 are unchanged.
 
-- [Story 10.1: Design MCP server foundation for the reconciliation platform](epic-10-stories/Story-10.1.md) — Done ? **Done**
-- [Story 10.2: Implement stage 1 — raw financial file ingestion (Excel/CSV)](epic-10-stories/Story-10.2.md) — Done ? **Done**
-- [Story 10.3: Implement stage 2 — transaction standardization](epic-10-stories/Story-10.3.md) — Done ? **Done**
-- [Story 10.4: Implement stage 3 — transaction categorization with chart of accounts](epic-10-stories/Story-10.4.md) — Done ? **Done**
-- [Story 10.5: Implement stage 4 — deterministic bank-to-ledger reconciliation](epic-10-stories/Story-10.5.md) — Done ? **Done**
-- [Story 10.6: Implement stage 5 — reconciliation reporting and adjusting journal entries](epic-10-stories/Story-10.6.md) — Done ? **Done**
-- [Story 10.7: Implement AI-powered financial insights and exception explanations](epic-10-stories/Story-10.7.md) — Done ? **Done**
-- [Story 10.8: Implement human review and approval workflow](epic-10-stories/Story-10.8.md) — Done ? **Done**
-- [Story 10.9: Expose the full five-stage workflow as MCP tools](epic-10-stories/Story-10.9.md) — Done ? **Done**
-- [Story 10.10: Establish audit trail, security, and operational hardening](epic-10-stories/Story-10.10.md) — Done ? **Done**
+- [Story 10.1: Design MCP Server Foundation for Reconciliation Platform](epic-10-stories/Story-10.1.md) — 5 points ? **Done**
+- [Story 10.2: Implement Stage 1 Ingestion — Multi-Source File Intake (XLSX/CSV/PDF), bmad-reconcile-ingest](epic-10-stories/Story-10.2.md) — 8 points ? **Revised**
+- [Story 10.3: Implement Stage 1 Standardization — Unified Transaction Data Model](epic-10-stories/Story-10.3.md) — 8 points ? **Revised**
+- [Story 10.4: Implement Stage 2 — Transaction Categorization with Chart of Accounts](epic-10-stories/Story-10.4.md) — 8 points ? **Done** (renumbered)
+- [Story 10.5: Implement Stage 3 — Deterministic Cross-Source Reconciliation (Invoices, Bank, Ledger)](epic-10-stories/Story-10.5.md) — 13 points ? **Revised**
+- [Story 10.6: Implement Stage 4 — Reconciliation Reporting and Proposed Adjusting Journal Entries](epic-10-stories/Story-10.6.md) — 8 points ? **Done** (renumbered)
+- [Story 10.7: Implement Stage 5 AI Insights — Financial Insights and Exception Explanations](epic-10-stories/Story-10.7.md) — 8 points ? **Revised**
+- [Story 10.8: Implement Human Review and Approval Workflow (reconcile review/approve/reject)](epic-10-stories/Story-10.8.md) — 5 points ? **Revised**
+- [Story 10.9: Expose Single reconcile Tool with One-Shot Five-Stage Orchestration](epic-10-stories/Story-10.9.md) — 8 points ? **Revised**
+- [Story 10.10: Establish Audit Trail, Security, and Operational Hardening](epic-10-stories/Story-10.10.md) — 5 points ? **Done**
 
 ## Ad hoc stories
 

@@ -54,6 +54,8 @@ def test_image_builds():
         ["docker", "build", "-t", IMAGE_TAG, "-f", str(MCP_DIR / "Dockerfile"), str(MCP_DIR)],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=1200,
     )
     assert result.returncode == 0, f"image build failed:\n{result.stderr[-3000:]}"
@@ -66,6 +68,8 @@ def test_container_runs_non_root():
         ["docker", "run", "--rm", "--entrypoint", "id", IMAGE_TAG, "-u"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
     )
     assert result.returncode == 0
@@ -101,6 +105,8 @@ def test_container_serves_health_and_tool_surface(tmp_path):
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
     )
     assert container.returncode == 0, f"container start failed: {container.stderr}"

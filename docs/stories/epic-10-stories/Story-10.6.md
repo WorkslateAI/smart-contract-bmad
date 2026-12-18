@@ -1,7 +1,9 @@
-# Story 10.6 — Implement Stage 5: Reconciliation Reporting and Adjusting Journal Entries
+# Story 10.6 — Implement Stage 4: Reconciliation Reporting and Proposed Adjusting Journal Entries
 
 **Story Points:** 8
-**Status:** Done
+**Status:** Done — renumbered to Stage 4 per the revised epic workflow (2026-12-16); acceptance criteria unchanged.
+
+> Stage numbering note: under the revised epic, reporting & proposed adjusting entries is Stage 4 (previously numbered Stage 5). Approval marks entries as approved only — the platform never posts entries to any ledger.
 
 As an accountant,
 I want structured reconciliation reports and proposed adjusting journal entries generated automatically,

@@ -1,17 +1,20 @@
-"""Stage 4 — Deterministic bank-to-ledger reconciliation matching engine.
+"""Stage 3 — Deterministic cross-source reconciliation.
 
-Fully deterministic: identical inputs always produce identical outputs.
-Matching proceeds in strict phases (exact reference, amount+date, tolerance)
-so results never depend on iteration ordering side effects.
+Matches across all three sources: invoices, bank statements and ledger.
+Invoice-to-bank matching verifies invoice settlement against bank receipts;
+bank-to-ledger matching pairs cash movements. Fully deterministic: identical
+inputs and configuration always produce identical outputs. Matching operates
+on signed_amount as normalized in Stage 1 — no re-normalization here.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
-from .storage import ArtifactStore
+from .models import UnifiedRecord, decimal_str
 
 
 def _parse_date(s: str) -> date:
@@ -22,201 +25,221 @@ def _date_diff_days(a: str, b: str) -> int:
     return abs((_parse_date(a) - _parse_date(b)).days)
 
 
-def _amount_key(amount: float) -> str:
-    return f"{amount:.2f}"
+def _money_key(amount: Decimal, currency: str) -> str:
+    return decimal_str(amount, currency)
 
 
-def reconcile(
-    store: ArtifactStore,
-    bank_dataset: str,
-    ledger_dataset: str,
-    date_tolerance_days: int = 3,
-    amount_tolerance: float = 0.0,
+def _same_money(a: UnifiedRecord, b: UnifiedRecord) -> bool:
+    return a.currency == b.currency and _money_key(a.amount, a.currency) == _money_key(b.amount, b.currency)
+
+
+def _match_pair(
+    phase: str,
+    a: UnifiedRecord,
+    b: UnifiedRecord,
+    a_label: str,
+    b_label: str,
+    day_gap: int,
 ) -> dict[str, Any]:
-    """Run deterministic reconciliation between two standardized+categorized datasets.
+    basis_base = {
+        "exact_reference": "exact match on amount and reference",
+        "amount_date": "exact match on amount and date",
+        "tolerance": "match within configured amount/date tolerance",
+    }[phase]
+    basis = basis_base
+    if day_gap > 0:
+        basis += f"; dates differ by {day_gap} day(s) — timing difference"
+    return {
+        f"{a_label}_record_id": a.record_id,
+        f"{b_label}_record_id": b.record_id,
+        "sources": sorted({a.source_type, b.source_type}),
+        "amount": decimal_str(a.amount, a.currency),
+        "currency": a.currency,
+        f"{a_label}_date": a.transaction_date,
+        f"{b_label}_date": b.transaction_date,
+        "reference": a.reference,
+        "description": a.description_normalized,
+        "match_phase": phase,
+        "match_basis": basis,
+        "timing_difference": day_gap > 0,
+        "date_gap_days": day_gap,
+    }
 
-    Direction semantics: bank credits (money in) correspond to ledger debits on the
-    cash account and vice versa, so matching compares amounts regardless of direction
-    but classifies unmatched items by direction for outstanding deposit/check analysis.
-    """
-    bank_art = store.get_dataset(bank_dataset)["artifacts"].get("categorized") or store.get_dataset(
-        bank_dataset
-    )["artifacts"].get("standardized")
-    ledger_art = store.get_dataset(ledger_dataset)["artifacts"].get("categorized") or store.get_dataset(
-        ledger_dataset
-    )["artifacts"].get("standardized")
-    if bank_art is None:
-        raise ValueError(f"bank dataset {bank_dataset} is not standardized")
-    if ledger_art is None:
-        raise ValueError(f"ledger dataset {ledger_dataset} is not standardized")
 
-    bank_txns = [dict(t) for t in bank_art["transactions"]]
-    ledger_txns = [dict(t) for t in ledger_art["transactions"]]
-
-    # Sort for determinism.
-    bank_txns.sort(key=lambda t: (t["date"], t["transaction_id"]))
-    ledger_txns.sort(key=lambda t: (t["date"], t["transaction_id"]))
-
-    # --- duplicate detection (within each source) -----------------------
-    duplicates: list[dict[str, Any]] = []
-    dup_ids: set[str] = set()
-
-    def detect_duplicates(txns: list[dict[str, Any]], source: str) -> None:
-        seen: dict[tuple[str, str, str], dict[str, Any]] = {}
-        for t in txns:
-            key = (_amount_key(t["amount"]), t["date"], (t.get("reference") or "").lower())
-            if key in seen:
-                duplicates.append(
-                    {
-                        "source": source,
-                        "transaction_id": t["transaction_id"],
-                        "duplicate_of": seen[key]["transaction_id"],
-                        "amount": t["amount"],
-                        "date": t["date"],
-                        "reference": t.get("reference", ""),
-                        "description": t.get("description", ""),
-                    }
-                )
-                dup_ids.add(t["transaction_id"])
-            else:
-                seen[key] = t
-
-    detect_duplicates(bank_txns, "bank")
-    detect_duplicates(ledger_txns, "ledger")
-
-    eligible_bank = [t for t in bank_txns if t["transaction_id"] not in dup_ids]
-    eligible_ledger = [t for t in ledger_txns if t["transaction_id"] not in dup_ids]
-
+def _pair_match(
+    pool_a: list[UnifiedRecord],
+    pool_b: list[UnifiedRecord],
+    a_label: str,
+    b_label: str,
+    date_tolerance_days: int,
+    amount_tolerance: Decimal,
+) -> tuple[list[dict[str, Any]], set[str], set[str]]:
+    """Match two pools in strict deterministic phases. Returns (matches,
+    used ids in pool a, used ids in pool b)."""
     matched: list[dict[str, Any]] = []
-    used_bank: set[str] = set()
-    used_ledger: set[str] = set()
+    used_a: set[str] = set()
+    used_b: set[str] = set()
 
-    def try_match(phase: str, predicate: Callable[[dict[str, Any], dict[str, Any]], Any]) -> None:
-        for b in eligible_bank:
-            if b["transaction_id"] in used_bank:
+    def try_match(phase: str, predicate: Callable[[UnifiedRecord, UnifiedRecord], bool]) -> None:
+        for a in pool_a:
+            if a.record_id in used_a:
                 continue
             best = None
-            for led in eligible_ledger:
-                if led["transaction_id"] in used_ledger:
+            for b in pool_b:
+                if b.record_id in used_b:
                     continue
-                if predicate(b, led) and (
+                if predicate(a, b) and (
                     best is None
-                    or led["date"] < best["date"]
-                    or (led["date"] == best["date"] and led["transaction_id"] < best["transaction_id"])
+                    or b.transaction_date < best.transaction_date
+                    or (b.transaction_date == best.transaction_date and b.record_id < best.record_id)
                 ):
-                    best = led
+                    best = b
             if best is not None:
-                used_bank.add(b["transaction_id"])
-                used_ledger.add(best["transaction_id"])
-                day_gap = _date_diff_days(b["date"], best["date"])
-                matched.append(
-                    {
-                        "bank_transaction_id": b["transaction_id"],
-                        "ledger_transaction_id": best["transaction_id"],
-                        "amount": b["amount"],
-                        "bank_date": b["date"],
-                        "ledger_date": best["date"],
-                        "reference": b.get("reference", ""),
-                        "description": b.get("description", ""),
-                        "match_phase": phase,
-                        "match_basis": _basis(phase, day_gap),
-                        "timing_difference": day_gap > 0,
-                        "date_gap_days": day_gap,
-                    }
-                )
-
-    def _basis(phase: str, day_gap: int) -> str:
-        base = {
-            "exact_reference": "exact match on amount and reference",
-            "amount_date": "exact match on amount and date",
-            "tolerance": "match within configured amount/date tolerance",
-        }[phase]
-        if day_gap > 0:
-            base += f"; dates differ by {day_gap} day(s) — timing difference"
-        return base
+                used_a.add(a.record_id)
+                used_b.add(best.record_id)
+                day_gap = _date_diff_days(a.transaction_date, best.transaction_date)
+                matched.append(_match_pair(phase, a, best, a_label, b_label, day_gap))
 
     # Phase 1: exact amount + matching non-empty reference
     try_match(
         "exact_reference",
-        lambda b, led: b.get("reference")
-        and led.get("reference")
-        and b["reference"].strip().lower() == led["reference"].strip().lower()
-        and _amount_key(b["amount"]) == _amount_key(led["amount"]),
+        lambda a, b: bool(a.reference)
+        and bool(b.reference)
+        and a.reference.strip().lower() == b.reference.strip().lower()
+        and _same_money(a, b),
     )
 
     # Phase 2: exact amount + exact date
     try_match(
         "amount_date",
-        lambda b, led: _amount_key(b["amount"]) == _amount_key(led["amount"]) and b["date"] == led["date"],
+        lambda a, b: _same_money(a, b) and a.transaction_date == b.transaction_date,
     )
 
-    # Phase 3: tolerance matching — amount within tolerance, date within window
-    tol = float(amount_tolerance)
-    try_match(
-        "tolerance",
-        lambda b, led: abs(b["amount"] - led["amount"]) <= max(tol, 0.005)
-        and _date_diff_days(b["date"], led["date"]) <= date_tolerance_days,
+    # Phase 3: tolerance — amount within tolerance, date within window
+    def within_tolerance(a: UnifiedRecord, b: UnifiedRecord) -> bool:
+        if a.currency != b.currency:
+            return False
+        floor = Decimal("0.005")
+        return (
+            abs(a.amount - b.amount) <= max(amount_tolerance, floor)
+            and _date_diff_days(a.transaction_date, b.transaction_date) <= date_tolerance_days
+        )
+
+    try_match("tolerance", within_tolerance)
+    return matched, used_a, used_b
+
+
+def _unmatched_item(rec: UnifiedRecord) -> dict[str, Any]:
+    return {
+        "record_id": rec.record_id,
+        "source_file_id": rec.source_file_id,
+        "date": rec.transaction_date,
+        "amount": decimal_str(rec.amount, rec.currency),
+        "currency": rec.currency,
+        "signed_amount": decimal_str(rec.signed_amount, rec.currency),
+        "reference": rec.reference,
+        "description": rec.description_normalized,
+    }
+
+
+def reconcile(
+    invoices: list[UnifiedRecord],
+    bank: list[UnifiedRecord],
+    ledger: list[UnifiedRecord],
+    date_tolerance_days: int = 3,
+    amount_tolerance: Decimal = Decimal("0"),
+) -> dict[str, Any]:
+    """Cross-source reconciliation across invoices, bank and ledger.
+
+    Two pairing passes run in deterministic order:
+      1. invoice-to-bank — verifies invoice settlement against bank cash movements
+      2. bank-to-ledger — pairs bank cash movements with ledger entries
+    A bank record consumed by an invoice match remains available for the
+    bank-to-ledger pass: settlement and posting are independent facts.
+    """
+    for pool in (invoices, bank, ledger):
+        pool.sort(key=lambda r: (r.transaction_date, r.record_id))
+
+    # Pass 1: invoice → bank (settlement)
+    ib_matched, used_invoices, used_bank_by_invoice = _pair_match(
+        invoices, bank, "invoice", "bank", date_tolerance_days, amount_tolerance
     )
 
-    # --- classify unmatched items ---------------------------------------
-    unmatched_bank: list[dict[str, Any]] = []
-    unmatched_ledger: list[dict[str, Any]] = []
-    outstanding_deposits: list[dict[str, Any]] = []
-    outstanding_checks: list[dict[str, Any]] = []
+    # Pass 2: bank → ledger (posting) — full bank pool participates
+    bl_matched, used_bank, used_ledger = _pair_match(
+        bank, ledger, "bank", "ledger", date_tolerance_days, amount_tolerance
+    )
 
-    for b in eligible_bank:
-        if b["transaction_id"] in used_bank:
-            continue
-        item = {
-            "transaction_id": b["transaction_id"],
-            "date": b["date"],
-            "amount": b["amount"],
-            "direction": b["direction"],
-            "reference": b.get("reference", ""),
-            "description": b.get("description", ""),
-        }
-        unmatched_bank.append(item)
-        # bank credit not yet in ledger → deposit in transit/outstanding deposit
-        if b["direction"] == "credit":
-            outstanding_deposits.append({**item, "classification": "outstanding_deposit"})
+    # duplicates reported from Stage 1 flagging (shared duplicate-group ids)
+    duplicates: list[dict[str, Any]] = []
+    for pool in (invoices, bank, ledger):
+        for rec in pool:
+            if rec.duplicate_group_id:
+                duplicates.append({
+                    "source": rec.source_type,
+                    "record_id": rec.record_id,
+                    "duplicate_group_id": rec.duplicate_group_id,
+                    "amount": decimal_str(rec.amount, rec.currency),
+                    "currency": rec.currency,
+                    "date": rec.transaction_date,
+                    "reference": rec.reference,
+                    "description": rec.description_normalized,
+                })
 
-    for led in eligible_ledger:
-        if led["transaction_id"] in used_ledger:
-            continue
-        item = {
-            "transaction_id": led["transaction_id"],
-            "date": led["date"],
-            "amount": led["amount"],
-            "direction": led["direction"],
-            "reference": led.get("reference", ""),
-            "description": led.get("description", ""),
-        }
-        unmatched_ledger.append(item)
-        # ledger debit (payment recorded) not yet cleared the bank → outstanding check
-        if led["direction"] == "debit":
-            outstanding_checks.append({**item, "classification": "outstanding_check"})
+    unmatched_invoices = [_unmatched_item(r) for r in invoices if r.record_id not in used_invoices]
+    unmatched_bank = [_unmatched_item(r) for r in bank if r.record_id not in used_bank]
+    unmatched_ledger = [_unmatched_item(r) for r in ledger if r.record_id not in used_ledger]
 
+    # outstanding classification from signed amounts (positive = money in)
+    outstanding_deposits = [
+        {**item, "classification": "outstanding_deposit"}
+        for item, rec in zip(
+            unmatched_bank,
+            [r for r in bank if r.record_id not in used_bank],
+            strict=True,
+        )
+        if rec.signed_amount > 0
+    ]
+    outstanding_checks = [
+        {**item, "classification": "outstanding_check"}
+        for item, rec in zip(
+            unmatched_ledger,
+            [r for r in ledger if r.record_id not in used_ledger],
+            strict=True,
+        )
+        if rec.signed_amount < 0
+    ]
+
+    matched = ib_matched + bl_matched
     timing_differences = [m for m in matched if m["timing_difference"]]
 
-    bank_total = sum(t["amount"] for t in eligible_bank)
-    ledger_total = sum(t["amount"] for t in eligible_ledger)
+    dep_total = sum(Decimal(d["amount"]) for d in outstanding_deposits)
+    chk_total = sum(Decimal(c["amount"]) for c in outstanding_checks)
 
-    result = {
-        "parameters": {"date_tolerance_days": date_tolerance_days, "amount_tolerance": amount_tolerance},
+    return {
+        "parameters": {
+            "date_tolerance_days": date_tolerance_days,
+            "amount_tolerance": str(amount_tolerance),
+        },
         "summary": {
-            "bank_transaction_count": len(bank_txns),
-            "ledger_transaction_count": len(ledger_txns),
+            "invoice_count": len(invoices),
+            "bank_transaction_count": len(bank),
+            "ledger_transaction_count": len(ledger),
             "matched_count": len(matched),
+            "invoice_bank_matched_count": len(ib_matched),
+            "bank_ledger_matched_count": len(bl_matched),
+            "unmatched_invoice_count": len(unmatched_invoices),
             "unmatched_bank_count": len(unmatched_bank),
             "unmatched_ledger_count": len(unmatched_ledger),
             "duplicate_count": len(duplicates),
             "timing_difference_count": len(timing_differences),
-            "outstanding_deposits_total": round(sum(d["amount"] for d in outstanding_deposits), 2),
-            "outstanding_checks_total": round(sum(c["amount"] for c in outstanding_checks), 2),
-            "bank_total": round(bank_total, 2),
-            "ledger_total": round(ledger_total, 2),
+            "outstanding_deposits_total": decimal_str(dep_total) if dep_total else "0.00",
+            "outstanding_checks_total": decimal_str(chk_total) if chk_total else "0.00",
         },
         "matched": matched,
+        "invoice_bank_matches": ib_matched,
+        "bank_ledger_matches": bl_matched,
+        "unmatched_invoices": unmatched_invoices,
         "unmatched_bank": unmatched_bank,
         "unmatched_ledger": unmatched_ledger,
         "duplicates": duplicates,
@@ -224,8 +247,3 @@ def reconcile(
         "outstanding_checks": outstanding_checks,
         "timing_differences": timing_differences,
     }
-
-    run_id = store.create_run(bank_dataset, ledger_dataset)
-    result["run_id"] = run_id
-    store.put_run_result(run_id, result)
-    return result

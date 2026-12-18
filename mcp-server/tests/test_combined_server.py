@@ -1,16 +1,11 @@
 """Combined-server test: one mcp_server process must expose both the
-OpenAPI-generated tools (Epic 06) and all 13 reconciliation tools (Epic 10)."""
+OpenAPI-generated tools (Epic 06) and the single reconcile tool (Epic 10)."""
 
 import pytest
 
 from mcp_server.server import build_server
 
-RECON_TOOLS = {
-    "ingest_file", "standardize_dataset", "load_chart_of_accounts", "categorize_dataset",
-    "reconcile_datasets", "generate_report", "generate_insights", "get_review_queue",
-    "approve_journal_entry", "reject_journal_entry", "export_approved_entries",
-    "get_audit_trail", "health",
-}
+RECON_TOOLS = {"reconcile"}
 
 
 @pytest.mark.asyncio

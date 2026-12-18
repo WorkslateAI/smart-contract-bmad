@@ -1,8 +1,8 @@
 Date,Description,Reference,Amount
-2024-01-02,Opening deposit,DEP-001,5000.00
-2024-01-05,Check payment to Acme,CHK-1001,-1200.00
-2024-01-07,Wire receipt from Globex,WIRE-200,3400.00
-2024-01-10,Bank service fee,FEE-01,-25.00
-2024-01-12,Check payment to Initech,CHK-1002,-800.00
-2024-01-15,Deposit branch,DEP-002,1500.00
-2024-01-15,Deposit branch,DEP-002,1500.00
+2024-01-02,Opening deposit,DEP-001,5000
+2024-01-05,Check payment to Acme,CHK-1001,-1200
+2024-01-07,Wire receipt from Globex,WIRE-200,3400
+2024-01-10,Bank service fee,FEE-01,-25
+2024-01-12,Check payment to Initech,CHK-1002,-800
+2024-01-15,Deposit branch,DEP-002,1500
+2024-01-15,Deposit branch,DEP-002,1500

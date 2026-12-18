@@ -1,43 +1,251 @@
-"""MCP server exposing the five-stage reconciliation workflow as tools.
+"""MCP server exposing exactly one tool: reconcile.
 
-Tool inventory (call in pipeline order):
-  1. ingest_file            — Stage 1: load Excel/CSV into a dataset
-  2. standardize_dataset    — Stage 2: map rows into canonical transactions
-  3. load_chart_of_accounts — configure the chart of accounts
-  4. categorize_dataset     — Stage 3: assign accounting categories
-  5. reconcile_datasets     — Stage 4: deterministic bank-to-ledger matching
-  6. generate_report        — Stage 5: reconciliation report + proposed journal entries
-  7. generate_insights      — advisory AI explanations for exceptions
-  8. review_queue / approve_journal_entry / reject_journal_entry — human review
-  9. export_approved_entries — export APPROVED journal entries only
- 10. get_audit_trail        — immutable audit records
+The tool takes an action so the human-controlled steps stay inside the same
+single tool. Stages, parsers and skills are internal and never exposed.
+
+Actions:
+  run (default) — accept the three source groups, execute Stages 1–5 in one
+                  invocation, return pending_review with the run id
+  review        — read-only view of a run's exceptions, insights and
+                  proposed entries for a human to inspect
+  approve       — record a named human's approval of one or more entries
+  reject        — record a named human's rejection with reasons
+
+IMPORTANT for MCP clients (Claude): you may present entries and collect
+decisions, but every decision must come from the human. Never approve on
+your own — the reviewer parameter must name the human decision-maker.
 """
 
 from __future__ import annotations
 
+import json
 import logging
-from typing import Any
+from decimal import Decimal
+from typing import Annotated, Any
 
 from fastmcp import FastMCP
+from pydantic import BeforeValidator, Field
 
-from . import __version__, categorization, ingestion, insights, reconciliation, reporting, review, standardization
+from . import categorization, ingestion, insights, reconciliation, reporting, review, standardization
 from .storage import ArtifactStore
 
 logger = logging.getLogger("recon_server")
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 
 store = ArtifactStore()
 mcp = FastMCP(
     name="reconciliation-server",
     instructions=(
-        "Five-stage accounting reconciliation platform. Typical workflow: "
-        "ingest_file (bank) + ingest_file (ledger) → standardize_dataset for both → "
-        "load_chart_of_accounts + categorize_dataset for both → reconcile_datasets → "
-        "generate_report → generate_insights → human review via review_queue and "
-        "approve/reject_journal_entry → export_approved_entries."
+        "AI-powered five-stage accounting reconciliation. Exactly one tool: reconcile. "
+        "Workflow: reconcile(action='run', invoices=[...], bank_statements=[...], ledger_transactions=[...]) "
+        "executes all stages in one invocation and returns pending_review with a run_id. "
+        "Then reconcile(action='review', run_id=...) shows exceptions and proposed entries, and "
+        "reconcile(action='approve'|'reject', run_id=..., reviewer=<human name>, decisions=[...]) records "
+        "the human's decisions. Never approve autonomously — every decision requires the human's explicit choice."
     ),
 )
+
+SOURCE_GROUPS = ("invoices", "bank_statements", "ledger_transactions")
+GROUP_KINDS = {"invoices": "invoice", "bank_statements": "bank", "ledger_transactions": "ledger"}
+
+
+def _coerce_string_list(value: Any) -> Any:
+    """Convert a single reference — or a JSON-array string — to a list while
+    keeping the public MCP schema strictly an array of strings."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith("["):
+            try:
+                decoded = json.loads(stripped)
+            except json.JSONDecodeError:
+                decoded = None
+            if isinstance(decoded, list):
+                return decoded
+        return [value]
+    if isinstance(value, tuple):
+        return list(value)
+    return value
+
+
+def _coerce_optional_object(value: Any) -> Any:
+    """Convert a JSON object string to an object for internal validation."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value
+    return value
+
+
+def _coerce_decision_list(value: Any) -> Any:
+    """Convert one decision object — or a JSON representation — to a list."""
+    value = _coerce_optional_object(value)
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, tuple):
+        return list(value)
+    return value
+
+
+StringList = Annotated[list[str], BeforeValidator(_coerce_string_list)]
+OptionsInput = Annotated[dict[str, Any] | None, BeforeValidator(_coerce_optional_object)]
+DecisionList = Annotated[list[dict[str, Any]] | None, BeforeValidator(_coerce_decision_list)]
+
+
+def _input_validation_error(errors: list[dict[str, Any]]) -> dict[str, Any]:
+    details = "; ".join(f"{error['field']}: {error['error']}" for error in errors)
+    return {
+        "status": "invalid_input",
+        "error": True,
+        "type": "InputValidationError",
+        "message": f"Invalid reconcile input - {details}",
+        "validation_errors": errors,
+    }
+
+
+def _validate_reference_values(
+    invoices: Any,
+    bank_statements: Any,
+    ledger_transactions: Any,
+) -> tuple[dict[str, list[str]], list[dict[str, Any]]]:
+    """Validate run input shape and file-reference existence before a run starts."""
+    values = {
+        "invoices": invoices,
+        "bank_statements": bank_statements,
+        "ledger_transactions": ledger_transactions,
+    }
+    normalized: dict[str, list[str]] = {}
+    errors: list[dict[str, Any]] = []
+
+    for group, value in values.items():
+        refs = _coerce_string_list(value)
+        if not isinstance(refs, list):
+            normalized[group] = []
+            errors.append({
+                "group": group,
+                "field": group,
+                "error": f"expected an array of file reference strings; got {type(value).__name__}",
+            })
+            continue
+
+        cleaned: list[str] = []
+        for index, ref in enumerate(refs):
+            field = f"{group}[{index}]"
+            if not isinstance(ref, str):
+                errors.append({
+                    "group": group,
+                    "field": field,
+                    "error": f"expected a file reference string; got {type(ref).__name__}",
+                })
+                continue
+            reference = ref.strip()
+            if not reference:
+                errors.append({"group": group, "field": field, "error": "file reference must not be empty"})
+                continue
+
+            path = None
+            reason = None
+            try:
+                inline = ingestion.decode_inline_reference(reference)
+                if inline is None:
+                    path = ingestion.resolve_reference(reference)
+                    if not path.exists():
+                        reason = "file not found"
+                    elif not path.is_file():
+                        reason = "reference is not a file"
+            except (OSError, ValueError, ingestion.IngestionError) as exc:
+                reason = f"invalid or inaccessible file reference: {exc}"
+
+            if reason:
+                error = {"group": group, "field": field, "error": reason}
+                if len(reference) <= 260:
+                    error["reference"] = reference
+                else:
+                    error["reference"] = f"{reference[:80]}… ({len(reference)} characters)"
+                if path is not None:
+                    error["resolved_path"] = str(path.absolute())
+                errors.append(error)
+                continue
+            cleaned.append(reference)
+        normalized[group] = cleaned
+
+    return normalized, errors
+
+
+def _normalize_required_string(value: Any, field: str, errors: list[dict[str, Any]]) -> str | None:
+    """Normalize a required string field or append a validation error."""
+    if not isinstance(value, str):
+        errors.append({"field": field, "error": f"expected a string; got {type(value).__name__}"})
+        return None
+    normalized = value.strip()
+    if not normalized:
+        errors.append({"field": field, "error": "must not be empty"})
+        return None
+    return normalized
+
+
+def _normalize_action(action: Any) -> tuple[str | None, list[dict[str, Any]]]:
+    errors: list[dict[str, Any]] = []
+    normalized = _normalize_required_string(action, "action", errors)
+    if normalized is None:
+        return None, errors
+    normalized = normalized.lower()
+    if normalized not in {"run", "review", "approve", "reject"}:
+        errors.append({
+            "field": "action",
+            "error": f"unknown action {normalized!r}; expected run, review, approve or reject",
+        })
+        return None, errors
+    return normalized, errors
+
+
+def _normalize_options(options: Any) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Normalize the optional options object without interpreting its keys."""
+    options = _coerce_optional_object(options)
+    if options is None:
+        return None, []
+    if not isinstance(options, dict):
+        return None, [{"field": "options", "error": f"expected an object; got {type(options).__name__}"}]
+    invalid_keys = [key for key in options if not isinstance(key, str)]
+    if invalid_keys:
+        return None, [{"field": "options", "error": "all option keys must be strings"}]
+    return dict(options), []
+
+
+def _normalize_decisions(decisions: Any) -> tuple[list[dict[str, Any]] | None, list[dict[str, Any]]]:
+    """Normalize decision input to a list of objects and validate required shape."""
+    decisions = _coerce_decision_list(decisions)
+    if decisions is None:
+        return None, []
+    if not isinstance(decisions, list):
+        return None, [{"field": "decisions", "error": f"expected an array of objects; got {type(decisions).__name__}"}]
+
+    errors: list[dict[str, Any]] = []
+    normalized: list[dict[str, Any]] = []
+    for index, decision in enumerate(decisions):
+        field = f"decisions[{index}]"
+        if not isinstance(decision, dict):
+            errors.append({"field": field, "error": f"expected an object; got {type(decision).__name__}"})
+            continue
+        entry_id = decision.get("entry_id")
+        if not isinstance(entry_id, str) or not entry_id.strip():
+            errors.append({"field": f"{field}.entry_id", "error": "required non-empty string"})
+            continue
+        cleaned = dict(decision)
+        cleaned["entry_id"] = entry_id.strip()
+        for text_field in ("comment", "reason"):
+            if text_field in cleaned and cleaned[text_field] is not None and not isinstance(cleaned[text_field], str):
+                errors.append({
+                    "field": f"{field}.{text_field}",
+                    "error": f"expected a string or null; got {type(cleaned[text_field]).__name__}",
+                })
+        normalized.append(cleaned)
+    return normalized, errors
 
 
 def _error(exc: Exception) -> dict[str, Any]:
@@ -45,189 +253,257 @@ def _error(exc: Exception) -> dict[str, Any]:
     return {"error": True, "type": type(exc).__name__, "message": str(exc)}
 
 
-# ---------------------------------------------------------------- stage 1
-@mcp.tool(
-    description=(
-        "Stage 1 — Ingest a raw bank statement or ledger export file (.xlsx or .csv, base64-encoded). "
-        "Returns a dataset_id used by all downstream pipeline stages. kind must be 'bank' or 'ledger'."
-    )
-)
-def ingest_file(filename: str, content_base64: str, kind: str) -> dict[str, Any]:
-    if kind not in ("bank", "ledger"):
-        return _error(ValueError("kind must be 'bank' or 'ledger'"))
-    try:
-        result = ingestion.ingest_file(store, filename, content_base64, kind)
-        result["schema_version"] = SCHEMA_VERSION
-        return result
-    except Exception as exc:
-        logger.warning("ingestion failed: %s", exc)
-        return _error(exc)
+def _load_chart_option(chart_option: Any) -> dict[str, Any] | None:
+    """Resolve the chart_of_accounts option: an inline chart dict, or a file
+    reference to a JSON document."""
+    if chart_option is None:
+        return None
+    if isinstance(chart_option, dict):
+        return chart_option
+    if isinstance(chart_option, str):
+        import json
+
+        from .ingestion import read_reference
+
+        _, content = read_reference(chart_option)
+        return json.loads(content.decode("utf-8"))
+    raise ValueError("chart_of_accounts must be an inline object or a file reference")
 
 
-# ---------------------------------------------------------------- stage 2
-@mcp.tool(
-    description=(
-        "Stage 2 — Standardize an ingested dataset into canonical transactions (ISO dates, positive "
-        "amounts with debit/credit direction). Optionally pass column_mapping to override automatic "
-        "column detection, e.g. {'date': 'Posted Date', 'amount': 'Amt'}. Unmappable rows are quarantined."
-    )
-)
-def standardize_dataset(dataset_id: str, source: str, column_mapping: dict[str, str] | None = None) -> dict[str, Any]:
-    if source not in ("bank", "ledger"):
-        return _error(ValueError("source must be 'bank' or 'ledger'"))
-    try:
-        return standardization.standardize_dataset(store, dataset_id, source, column_mapping)
-    except Exception as exc:
-        logger.warning("standardization failed: %s", exc)
-        return _error(exc)
-
-
-# ---------------------------------------------------------------- stage 3
-@mcp.tool(
-    description=(
-        "Load or update a chart of accounts. Chart format: {'accounts': [{'code': '6100', 'name': "
-        "'Bank Fees', 'rules': [{'contains': 'fee'}]}]}. Rules support: contains, pattern (regex), "
-        "reference_prefix, min_amount, max_amount, direction. Every load is versioned for audit."
-    )
-)
-def load_chart_of_accounts(chart_id: str, version: int, chart: dict[str, Any]) -> dict[str, Any]:
-    try:
-        return categorization.load_chart(store, chart_id, version, chart)
-    except Exception as exc:
-        return _error(exc)
-
-
-@mcp.tool(
-    description=(
-        "Stage 3 — Categorize a standardized dataset using a loaded chart of accounts. "
-        "First matching account in chart order wins (deterministic). Uncategorized items "
-        "are reported as exceptions for human review."
-    )
-)
-def categorize_dataset(dataset_id: str, chart_id: str, chart_version: int | None = None) -> dict[str, Any]:
-    try:
-        return categorization.categorize_dataset(store, dataset_id, chart_id, chart_version)
-    except Exception as exc:
-        return _error(exc)
-
-
-# ---------------------------------------------------------------- stage 4
-@mcp.tool(
-    description=(
-        "Stage 4 — Deterministic bank-to-ledger reconciliation. Matches transactions in three phases: "
-        "(1) exact amount+reference, (2) exact amount+date, (3) amount/date within tolerance windows. "
-        "Identifies matched, unmatched, duplicate, timing-difference items plus outstanding deposits "
-        "and checks. Returns run_id for reporting. Identical inputs always produce identical results."
-    )
-)
-def reconcile_datasets(
-    bank_dataset_id: str,
-    ledger_dataset_id: str,
-    date_tolerance_days: int = 3,
-    amount_tolerance: float = 0.0,
+def _run_pipeline(
+    invoices: list[str],
+    bank_statements: list[str],
+    ledger_transactions: list[str],
+    options: dict[str, Any] | None,
 ) -> dict[str, Any]:
+    """Execute Stages 1–5 in one invocation. Halting rules per run-level
+    behaviour: a source group with no valid records after Stage 1 halts the
+    run as failed; individually rejected records do not halt. A failure in
+    any stage stops the run at that stage and returns completed outputs."""
+    options = options or {}
+    groups = {"invoices": invoices, "bank_statements": bank_statements, "ledger_transactions": ledger_transactions}
+
+    missing = [name for name, refs in groups.items() if not refs]
+    if missing:
+        return {
+            "status": "needs_input",
+            "missing": missing,
+            "message": f"Missing or empty source group(s): {', '.join(missing)}. "
+            "Supply file references or base64 data URIs for each of invoices, bank_statements and ledger_transactions.",
+        }
+
+    run_id = store.create_run({name: list(refs) for name, refs in groups.items()})
+    run = store.get_run(run_id)
+    completed: dict[str, Any] = {}
+
+    def failed(stage: str, detail: str) -> dict[str, Any]:
+        store.fail_run(run_id, stage, detail)
+        return {
+            "status": "failed",
+            "run_id": run_id,
+            "failed_stage": stage,
+            "detail": detail,
+            "completed_stages": completed,
+        }
+
     try:
-        return reconciliation.reconcile(
-            store, bank_dataset_id, ledger_dataset_id, date_tolerance_days, amount_tolerance
+        # ---- Stage 1: ingestion & standardization -------------------------
+        chart = _load_chart_option(options.get("chart_of_accounts"))
+        declared_currency = options.get("currency")
+        datasets: dict[str, dict[str, Any]] = {}
+        ingestion_report: dict[str, Any] = {"groups": {}, "files_processed": 0, "rejected_records": []}
+
+        for group_name, refs in groups.items():
+            kind = GROUP_KINDS[group_name]
+            ingested = ingestion.ingest_group(list(refs), kind)
+            if not ingested["files"]:
+                return failed(
+                    "stage_1_ingestion",
+                    f"source group '{group_name}' produced no readable files: "
+                    + "; ".join(e["reason"] for e in ingested["file_errors"] or [{"reason": "no files"}]),
+                )
+            std = standardization.standardize_group(
+                ingested,
+                declared_currency=declared_currency,
+                column_mappings=options.get("column_mappings"),
+            )
+            datasets[kind] = std
+            ingestion_report["groups"][group_name] = {
+                "files": [
+                    {"reference": f["reference"], "format": f["format"], "rows": f["row_count"]}
+                    for f in ingested["files"]
+                ],
+                "file_errors": ingested["file_errors"],
+                "valid_records": std["record_count"],
+                "rejected_records": std["rejected_count"],
+                "sign_convention": std["sign_convention"],
+            }
+            ingestion_report["files_processed"] += ingested["file_count"]
+            ingestion_report["rejected_records"].extend(r.to_dict() for r in std["rejected"])
+
+        # halt when any group has no valid records after Stage 1
+        for group_name, kind in GROUP_KINDS.items():
+            if datasets[kind]["record_count"] == 0:
+                return failed(
+                    "stage_1_standardization",
+                    f"source group '{group_name}' has no valid records after standardization; "
+                    "rejected records are listed in the ingestion report",
+                ) | {"ingestion_report": ingestion_report}
+
+        store.record_stage(run_id, "stage_1_ingestion_standardization", None)
+        run["ingestion_report"] = ingestion_report
+        store.audit.record(
+            "ingestion_completed",
+            run_id=run_id,
+            files=ingestion_report["files_processed"],
+            rejected=sum(g["rejected_records"] for g in ingestion_report["groups"].values()),
         )
+        completed["stage_1"] = {
+            "invoice_records": datasets["invoice"]["record_count"],
+            "bank_records": datasets["bank"]["record_count"],
+            "ledger_records": datasets["ledger"]["record_count"],
+        }
+
+        # ---- Stage 2: categorization --------------------------------------
+        cat_summary = {}
+        for kind in ("invoice", "bank", "ledger"):
+            cat_summary[kind] = categorization.categorize_records(datasets[kind]["records"], chart)
+        store.record_stage(run_id, "stage_2_categorization", None)
+        store.audit.record(
+            "categorization_completed",
+            run_id=run_id,
+            **{f"{k}_uncategorized": v["uncategorized_count"] for k, v in cat_summary.items()},
+        )
+        completed["stage_2"] = {k: {"categorized": v["categorized"], "uncategorized": v["uncategorized_count"]}
+                                for k, v in cat_summary.items()}
+
+        # ---- Stage 3: deterministic reconciliation -------------------------
+        result = reconciliation.reconcile(
+            datasets["invoice"]["records"],
+            datasets["bank"]["records"],
+            datasets["ledger"]["records"],
+            date_tolerance_days=int(options.get("date_tolerance_days", 3)),
+            amount_tolerance=Decimal(str(options.get("amount_tolerance", "0"))),
+        )
+        run["result"] = result
+        store.record_stage(run_id, "stage_3_reconciliation", None)
+        store.audit.record("reconciliation_completed", run_id=run_id, matched=result["summary"]["matched_count"])
+        completed["stage_3"] = result["summary"]
+
+        # ---- Stage 4: reporting & proposed journal entries -----------------
+        report, entries = reporting.generate_report(
+            result,
+            run_id,
+            run["created_at"],
+            beginning_balance=Decimal(str(options.get("beginning_balance", "0"))),
+            cash_account_code=str(options.get("cash_account_code", "1000")),
+            expense_account_code=str(options.get("expense_account_code", "6900")),
+        )
+        for entry in entries:
+            store.put_journal_entry(entry)
+        run["report"] = report
+        store.record_stage(run_id, "stage_4_reporting", None)
+        store.audit.record("report_generated", run_id=run_id, journal_entry_count=len(entries))
+        completed["stage_4"] = {"proposed_journal_entries": len(entries)}
+
+        # ---- Stage 5: AI insights (automatic portion) ----------------------
+        insight_record = insights.generate_insights(result, run_id)
+        run["insights"] = insight_record
+        store.record_stage(run_id, "stage_5_insights", None)
+        store.audit.record(
+            "insights_generated", run_id=run_id, explanation_count=len(insight_record["exception_explanations"])
+        )
+        completed["stage_5"] = {"explanations": len(insight_record["exception_explanations"])}
+
+        run["status"] = "pending_review"
+        store.audit.record("run_completed", run_id=run_id)
+        return {
+            "status": "pending_review",
+            "run_id": run_id,
+            "ingestion_report": ingestion_report,
+            "summary": result["summary"],
+            "report": report,
+            "insights": insight_record,
+            "proposed_entries": [e.to_dict() for e in entries],
+            "message": "Stages 1–5 completed. Review exceptions and proposed entries with "
+            "reconcile(action='review', run_id=...), then record the human's decisions with "
+            "action='approve' or action='reject'. Entries without a recorded decision remain pending.",
+        }
     except Exception as exc:
-        logger.warning("reconciliation failed: %s", exc)
-        return _error(exc)
+        logger.warning("run %s failed: %s", run_id, exc)
+        stage = f"after stage {len(completed)}" if completed else "stage_1_ingestion"
+        return failed(stage, str(exc))
 
 
-# ---------------------------------------------------------------- stage 5
 @mcp.tool(
     description=(
-        "Stage 5 — Generate the reconciliation report for a run: balances, matched summary, exceptions, "
-        "and PROPOSED adjusting journal entries (never auto-posted). Output includes structured JSON "
-        "and a Markdown rendering."
+        "AI-powered five-stage accounting reconciliation — the only tool this server exposes. "
+        "actions: 'run' (default) executes all stages in one invocation from file references "
+        "(invoices, bank_statements, ledger_transactions — XLSX, CSV or PDF paths/URIs, or inline base64 "
+        "data URIs such as data:text/csv;name=bank.csv;base64,<content>; each accepts one reference string "
+        "or an array of strings). Empty, non-string, or unreadable file references return "
+        "invalid_input before a run starts; 'review' returns the run's exceptions, insights and proposed "
+        "entries (read-only); 'approve'/'reject' record a NAMED HUMAN's per-entry decisions. "
+        "You may present entries and collect decisions, but must obtain each decision from the human — "
+        "never approve on your own. Entries without a recorded decision remain pending."
     )
 )
-def generate_report(
-    run_id: str,
-    beginning_balance: float = 0.0,
-    cash_account_code: str = "1000",
-    expense_account_code: str = "6900",
+def reconcile(
+    action: str = "run",
+    invoices: StringList = Field(default_factory=list),  # noqa: B008 — FastMCP/Pydantic parameter metadata
+    bank_statements: StringList = Field(default_factory=list),  # noqa: B008 — FastMCP/Pydantic parameter metadata
+    ledger_transactions: StringList = Field(default_factory=list),  # noqa: B008 — FastMCP/Pydantic parameter metadata
+    options: OptionsInput = None,
+    run_id: str | None = None,
+    reviewer: str | None = None,
+    decisions: DecisionList = None,
 ) -> dict[str, Any]:
     try:
-        return reporting.generate_report(store, run_id, beginning_balance, cash_account_code, expense_account_code)
+        normalized_action, validation_errors = _normalize_action(action)
+        if validation_errors:
+            return _input_validation_error(validation_errors)
+
+        if normalized_action == "run":
+            groups, validation_errors = _validate_reference_values(invoices, bank_statements, ledger_transactions)
+            normalized_options, option_errors = _normalize_options(options)
+            validation_errors.extend(option_errors)
+            if validation_errors:
+                return _input_validation_error(validation_errors)
+            return _run_pipeline(
+                groups["invoices"],
+                groups["bank_statements"],
+                groups["ledger_transactions"],
+                normalized_options,
+            )
+
+        required_errors: list[dict[str, Any]] = []
+        normalized_run_id = _normalize_required_string(run_id, "run_id", required_errors)
+        if required_errors or normalized_run_id is None:
+            return _input_validation_error(required_errors)
+
+        if normalized_action == "review":
+            return review.review_run(store, normalized_run_id)
+
+        normalized_reviewer = _normalize_required_string(reviewer, "reviewer", required_errors)
+        normalized_decisions, decision_errors = _normalize_decisions(decisions)
+        required_errors.extend(decision_errors)
+        if not normalized_decisions:
+            required_errors.append({"field": "decisions", "error": "required — one object per entry"})
+        if required_errors or normalized_reviewer is None or normalized_decisions is None:
+            return _input_validation_error(required_errors)
+        return review.record_decisions(
+            store,
+            normalized_run_id,
+            normalized_reviewer,
+            normalized_decisions,
+            approve=(normalized_action == "approve"),
+        )
+    except KeyError as exc:
+        # in-memory storage: unknown or expired run/entry id — same-process constraint
+        return _error(ValueError(
+            f"{exc}. Runs exist only in the server process that executed them; "
+            "unknown ids mean the run is in another process or the server restarted."
+        ))
     except Exception as exc:
+        logger.warning("reconcile action %s failed: %s", action, exc)
         return _error(exc)
-
-
-# ---------------------------------------------------------------- insights
-@mcp.tool(
-    description=(
-        "Generate advisory AI-powered insights and natural-language explanations for reconciliation "
-        "exceptions (duplicates, unmatched items, timing differences). Output is labeled ADVISORY — "
-        "deterministic reconciliation results remain authoritative. Never mutates results."
-    )
-)
-def generate_insights(run_id: str) -> dict[str, Any]:
-    try:
-        return insights.generate_insights(store, run_id)
-    except Exception as exc:
-        return _error(exc)
-
-
-# ---------------------------------------------------------------- review
-@mcp.tool(
-    description="List journal entries pending human review plus already-decided entries."
-)
-def get_review_queue() -> dict[str, Any]:
-    try:
-        return review.review_queue(store)
-    except Exception as exc:
-        return _error(exc)
-
-
-@mcp.tool(
-    description=(
-        "Approve a PROPOSED journal entry. Requires reviewer identity; records reviewer, timestamp "
-        "and comment in the immutable audit trail. Decisions are final."
-    )
-)
-def approve_journal_entry(entry_id: str, reviewer: str, comment: str = "") -> dict[str, Any]:
-    try:
-        return review.approve_entry(store, entry_id, reviewer, comment)
-    except Exception as exc:
-        return _error(exc)
-
-
-@mcp.tool(
-    description=(
-        "Reject a PROPOSED journal entry. Requires reviewer identity and a reason. "
-        "Rejected items return for re-investigation. Decisions are final."
-    )
-)
-def reject_journal_entry(entry_id: str, reviewer: str, reason: str) -> dict[str, Any]:
-    try:
-        return review.reject_entry(store, entry_id, reviewer, reason)
-    except Exception as exc:
-        return _error(exc)
-
-
-@mcp.tool(
-    description=(
-        "Export journal entries for posting. ONLY approved entries are exported — proposed or "
-        "rejected entries can never appear in the export."
-    )
-)
-def export_approved_entries() -> dict[str, Any]:
-    try:
-        return review.export_approved_entries(store)
-    except Exception as exc:
-        return _error(exc)
-
-
-# ---------------------------------------------------------------- audit
-@mcp.tool(
-    description="Query the immutable audit trail. Optionally filter by event type."
-)
-def get_audit_trail(event: str | None = None) -> dict[str, Any]:
-    return {"records": store.audit.query(event)}
-
-
-@mcp.tool(description="Server health check and version info.")
-def health() -> dict[str, Any]:
-    return {"status": "ok", "version": __version__, "schema_version": SCHEMA_VERSION}

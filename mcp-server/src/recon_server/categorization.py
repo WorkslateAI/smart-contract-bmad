@@ -1,11 +1,17 @@
-"""Stage 3 — Transaction categorization using a configurable chart of accounts."""
+"""Stage 2 — Transaction categorization using a configurable chart of accounts.
+
+Accounts are evaluated in chart order; the first account whose any rule
+matches wins — deterministic conflict resolution. Uncategorized records are
+reported as exceptions for human review.
+"""
 
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import Any
 
-from .storage import ArtifactStore
+from .models import UnifiedRecord
 
 
 def validate_chart(chart: dict[str, Any]) -> list[str]:
@@ -36,18 +42,9 @@ def validate_chart(chart: dict[str, Any]) -> list[str]:
     return problems
 
 
-def load_chart(store: ArtifactStore, chart_id: str, version: int, chart: dict[str, Any]) -> dict[str, Any]:
-    problems = validate_chart(chart)
-    if problems:
-        raise ValueError("invalid chart of accounts: " + "; ".join(problems))
-    store.put_chart(chart_id, version, chart)
-    return {"chart_id": chart_id, "version": version, "account_count": len(chart["accounts"])}
-
-
-def _rule_matches(rule: dict[str, Any], txn: dict[str, Any]) -> tuple[bool, str]:
-    """Evaluate a single rule against a transaction. Deterministic ordering of criteria."""
-    haystacks = [txn.get("description", ""), txn.get("reference", "")]
-    text = " ".join(h for h in haystacks if h)
+def _rule_matches(rule: dict[str, Any], txn: UnifiedRecord) -> tuple[bool, str]:
+    """Evaluate a single rule against a unified record."""
+    text = f"{txn.description_normalized} {txn.reference}".strip()
     reasons = []
 
     if "contains" in rule:
@@ -62,92 +59,70 @@ def _rule_matches(rule: dict[str, Any], txn: dict[str, Any]) -> tuple[bool, str]
         reasons.append(f"pattern '{rule['pattern']}'")
 
     if "reference_prefix" in rule:
-        ref = (txn.get("reference") or "").lower()
-        if not ref.startswith(str(rule["reference_prefix"]).lower()):
+        if not txn.reference.lower().startswith(str(rule["reference_prefix"]).lower()):
             return False, ""
         reasons.append(f"reference prefix '{rule['reference_prefix']}'")
 
-    amount = float(txn.get("amount", 0))
-    if "min_amount" in rule and amount < float(rule["min_amount"]):
+    amount = txn.amount
+    if "min_amount" in rule and amount < Decimal(str(rule["min_amount"])):
         return False, ""
-    if "max_amount" in rule and amount > float(rule["max_amount"]):
+    if "max_amount" in rule and amount > Decimal(str(rule["max_amount"])):
         return False, ""
     if "min_amount" in rule or "max_amount" in rule:
-        reasons.append(
-            f"amount in [{rule.get('min_amount', '-inf')}, {rule.get('max_amount', '+inf')}]"
-        )
+        reasons.append(f"amount in [{rule.get('min_amount', '-inf')}, {rule.get('max_amount', '+inf')}]")
 
-    if "direction" in rule and txn.get("direction") != rule["direction"]:
-        return False, ""
+    if "direction" in rule:
+        direction = "credit" if txn.signed_amount >= 0 else "debit"
+        if direction != rule["direction"]:
+            return False, ""
 
     return True, "; ".join(reasons)
 
 
-def categorize_dataset(
-    store: ArtifactStore,
-    dataset_id: str,
-    chart_id: str,
-    chart_version: int | None = None,
+def categorize_records(
+    records: list[UnifiedRecord],
+    chart: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Categorize standardized transactions against the chart of accounts.
+    """Categorize unified records against the chart of accounts.
 
-    Deterministic conflict resolution: accounts are evaluated in chart order;
-    the first account whose any rule matches wins. A rule with more criteria
-    (higher specificity) within the same account does not reorder accounts.
+    When no chart is supplied every record stays 'uncategorized'. Matching
+    mutates only category fields — never amounts, dates or references.
     """
-    dataset = store.get_dataset(dataset_id)
-    artifact = dataset["artifacts"].get("standardized")
-    if artifact is None:
-        raise ValueError(f"dataset {dataset_id} has no standardized artifact")
-
-    chart_entry = store.get_chart(chart_id, chart_version)
-    chart = chart_entry["chart"]
-    used_version = chart_entry["version"]
-
-    transactions = artifact["transactions"]
-    categorized = 0
     uncategorized: list[dict[str, Any]] = []
+    categorized = 0
 
-    for txn in transactions:
+    if chart:
+        problems = validate_chart(chart)
+        if problems:
+            raise ValueError("invalid chart of accounts: " + "; ".join(problems))
+
+    for txn in records:
         matched = False
-        for acct in chart["accounts"]:
-            for rule in acct.get("rules", []):
-                ok, basis = _rule_matches(rule, txn)
-                if ok:
-                    txn["category"] = acct["code"]
-                    txn["category_basis"] = f"account '{acct['name']}' matched by {basis}"
-                    matched = True
-                    categorized += 1
+        if chart:
+            for acct in chart["accounts"]:
+                for rule in acct.get("rules", []):
+                    ok, basis = _rule_matches(rule, txn)
+                    if ok:
+                        txn.category = acct["code"]
+                        txn.category_basis = f"account '{acct['name']}' matched by {basis}"
+                        matched = True
+                        categorized += 1
+                        break
+                if matched:
                     break
-            if matched:
-                break
         if not matched:
-            txn["category"] = "uncategorized"
-            txn["category_basis"] = "no chart rule matched"
-            uncategorized.append(
-                {
-                    "transaction_id": txn["transaction_id"],
-                    "date": txn["date"],
-                    "amount": txn["amount"],
-                    "description": txn["description"],
-                    "reference": txn["reference"],
-                }
-            )
+            txn.category = "uncategorized"
+            txn.category_basis = "no chart rule matched" if chart else "no chart of accounts supplied"
+            uncategorized.append({
+                "record_id": txn.record_id,
+                "source_type": txn.source_type,
+                "date": txn.transaction_date,
+                "description": txn.description_normalized,
+                "reference": txn.reference,
+            })
 
-    store.put_artifact(dataset_id, "categorized", artifact)
-    store.audit.record(
-        "categorization_completed",
-        dataset_id=dataset_id,
-        chart_id=chart_id,
-        chart_version=used_version,
-        categorized=categorized,
-        uncategorized=len(uncategorized),
-    )
     return {
-        "dataset_id": dataset_id,
-        "chart_id": chart_id,
-        "chart_version": used_version,
-        "total": len(transactions),
+        "total": len(records),
         "categorized": categorized,
         "uncategorized_count": len(uncategorized),
         "uncategorized": uncategorized,

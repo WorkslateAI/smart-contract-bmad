@@ -1,7 +1,9 @@
-# Story 10.4 — Implement Stage 3: Transaction Categorization with Chart of Accounts
+# Story 10.4 — Implement Stage 2: Transaction Categorization with Chart of Accounts
 
 **Story Points:** 8
-**Status:** Done
+**Status:** Done — renumbered to Stage 2 per the revised epic workflow (2026-12-16); acceptance criteria unchanged.
+
+> Stage numbering note: under the revised epic, Stage 1 now covers ingestion AND standardization, so categorization is Stage 2 (previously numbered Stage 3).
 
 As an accountant,
 I want transactions automatically categorized using a configurable chart of accounts,

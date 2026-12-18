@@ -21,10 +21,18 @@ if grep -Fxq "zookeeper" <<<"$services"; then
   exit 1
 fi
 
+# The app serves HTTPS with client-auth=need: even actuator endpoints require
+# a client certificate. Probe with the Workslate-PKI client material and
+# verify the server certificate against the root CA (127.0.0.1 is a SAN).
+app_curl=(curl --cacert Workslate-PKI/ca/root-ca.crt
+  --cert Workslate-PKI/certificates/client/client.crt
+  --key Workslate-PKI/certificates/client/client.key)
+app_base="https://127.0.0.1:${APP_HOST_PORT}"
+
 "${compose[@]}" up --build -d
 
 for attempt in $(seq 1 90); do
-  if curl --fail --silent "http://127.0.0.1:${APP_HOST_PORT}/actuator/health/readiness" >/dev/null; then
+  if "${app_curl[@]}" --fail --silent "${app_base}/actuator/health/readiness" >/dev/null; then
     break
   fi
   if [[ "$attempt" -eq 90 ]]; then
@@ -35,8 +43,8 @@ for attempt in $(seq 1 90); do
   sleep 5
 done
 
-health_headers="$(curl --silent --show-error --dump-header - --output /dev/null \
-  "http://127.0.0.1:${APP_HOST_PORT}/actuator/health")"
+health_headers="$("${app_curl[@]}" --silent --show-error --dump-header - --output /dev/null \
+  "${app_base}/actuator/health")"
 awk -F ': ' '
   tolower($1) == "content-security-policy" {
     count++
@@ -52,8 +60,8 @@ awk -F ': ' '
 quorum_status="$("${compose[@]}" exec -T kafka kafka-metadata-quorum --bootstrap-server kafka:29092 describe --status)"
 grep -Eq '^LeaderId:[[:space:]]*1$' <<<"$quorum_status"
 
-denied_response="$(curl --silent --show-error --write-out '\n%{http_code}' \
-  "http://127.0.0.1:${APP_HOST_PORT}/api/chain/status")"
+denied_response="$("${app_curl[@]}" --silent --show-error --write-out '\n%{http_code}' \
+  "${app_base}/api/chain/status")"
 [[ "${denied_response##*$'\n'}" == "401" ]]
 [[ "${denied_response%$'\n'*}" == *'"error":"unauthorized"'* ]]
 

@@ -1,0 +1,205 @@
+{
+  "info": {
+    "name": "Reconcile MCP Server",
+    "description": "Postman collection for testing the reconcile MCP tool over HTTP (streamable HTTP transport, JSON-RPC 2.0).\n\nUsage:\n1. Start the server (e.g. http://127.0.0.1:8090/mcp).\n2. Run '1. initialize' first — copy the 'mcp-session-id' response header into the {{session_id}} collection variable (or use the test script, which does it automatically).\n3. Run '2. notifications/initialized', then any tools/call request.\n4. For approve/reject/review, replace {{run_id}} and {{entry_id}} with values returned by the run call — the test script on '3. reconcile - run' captures run_id automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8090" },
+    { "key": "session_id", "value": "" },
+    { "key": "run_id", "value": "" },
+    { "key": "entry_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. initialize",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sid = pm.response.headers.get('mcp-session-id');",
+              "if (sid) { pm.collectionVariables.set('session_id', sid); console.log('session_id captured:', sid); }",
+              "pm.test('initialize ok', function () { pm.expect(pm.response.code).to.eql(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": {},\n    \"clientInfo\": { \"name\": \"postman\", \"version\": \"1.0\" }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "2. notifications/initialized",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"notifications/initialized\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. tools/list",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. reconcile - run",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const text = pm.response.text();",
+              "const dataLine = text.split('\\n').find(l => l.startsWith('data:'));",
+              "const payload = JSON.parse(dataLine ? dataLine.slice(5) : text);",
+              "const inner = JSON.parse(payload.result.content[0].text);",
+              "if (inner.run_id) { pm.collectionVariables.set('run_id', inner.run_id); console.log('run_id captured:', inner.run_id); }",
+              "if (inner.proposed_entries && inner.proposed_entries.length) { pm.collectionVariables.set('entry_id', inner.proposed_entries[0].entry_id); console.log('entry_id captured:', inner.proposed_entries[0].entry_id); }",
+              "pm.test('status pending_review', function () { pm.expect(inner.status).to.eql('pending_review'); });",
+              "pm.test('3 invoice-bank matches', function () { pm.expect(inner.summary.invoice_bank_matched_count).to.eql(3); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"run\",\n      \"invoices\": [\"tests/fixtures/invoices-jan.csv\"],\n      \"bank_statements\": [\"tests/fixtures/bank-statement-jan.csv\"],\n      \"ledger_transactions\": [\"tests/fixtures/ledger-jan.csv\"]\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "5. reconcile - run with options",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"run\",\n      \"invoices\": [\"tests/fixtures/invoices-jan.csv\"],\n      \"bank_statements\": [\"tests/fixtures/bank-statement-jan.csv\"],\n      \"ledger_transactions\": [\"tests/fixtures/ledger-jan.csv\"],\n      \"options\": {\n        \"currency\": \"USD\",\n        \"date_tolerance_days\": 3,\n        \"amount_tolerance\": \"0.00\",\n        \"beginning_balance\": \"10000.00\",\n        \"cash_account_code\": \"1000\",\n        \"expense_account_code\": \"6900\",\n        \"chart_of_accounts\": {\n          \"accounts\": [\n            { \"code\": \"1000\", \"name\": \"Cash\", \"rules\": [{ \"contains\": \"deposit\" }] },\n            { \"code\": \"6100\", \"name\": \"Bank Fees\", \"rules\": [{ \"contains\": \"fee\" }] },\n            { \"code\": \"4000\", \"name\": \"Revenue\", \"rules\": [{ \"reference_prefix\": \"INV\" }] }\n          ]\n        }\n      }\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "6. reconcile - review",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 5,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"review\",\n      \"run_id\": \"{{run_id}}\"\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "7. reconcile - approve",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 6,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"approve\",\n      \"run_id\": \"{{run_id}}\",\n      \"reviewer\": \"jane.cfo@example.com\",\n      \"decisions\": [\n        { \"entry_id\": \"{{entry_id}}\", \"comment\": \"verified against bank statement\" }\n      ]\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "8. reconcile - reject",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 7,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"reject\",\n      \"run_id\": \"{{run_id}}\",\n      \"reviewer\": \"jane.cfo@example.com\",\n      \"decisions\": [\n        { \"entry_id\": \"{{entry_id}}\", \"reason\": \"duplicate deposit needs investigation\" }\n      ]\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "9. negative - run missing invoices",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 8,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"run\",\n      \"invoices\": [],\n      \"bank_statements\": [\"tests/fixtures/bank-statement-jan.csv\"],\n      \"ledger_transactions\": [\"tests/fixtures/ledger-jan.csv\"]\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "10. negative - approve without reviewer",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json, text/event-stream" },
+          { "key": "mcp-session-id", "value": "{{session_id}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/mcp", "host": ["{{baseUrl}}"], "path": ["mcp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 9,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reconcile\",\n    \"arguments\": {\n      \"action\": \"approve\",\n      \"run_id\": \"{{run_id}}\",\n      \"decisions\": [\n        { \"entry_id\": \"{{entry_id}}\" }\n      ]\n    }\n  }\n}"
+        }
+      }
+    }
+  ]
+}

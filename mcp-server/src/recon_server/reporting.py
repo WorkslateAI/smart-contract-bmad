@@ -1,98 +1,114 @@
-"""Stage 5 — Reconciliation reporting and proposed adjusting journal entries."""
+"""Stage 4 — Reconciliation reporting and proposed adjusting journal entries.
+
+Journal entries are always created in PROPOSED status — never auto-posted.
+Approval marks entries as approved only; the platform never posts entries
+to any ledger. Entry ids are content-derived so Stage 4 stays deterministic:
+the same run inputs produce the same proposed entries.
+"""
 
 from __future__ import annotations
 
-import uuid
+from decimal import Decimal
 from typing import Any
 
-from .models import JournalEntry, JournalEntryStatus
-from .storage import ArtifactStore
+from .models import JournalEntry, JournalEntryStatus, decimal_str, stable_id
 
 
 def generate_report(
-    store: ArtifactStore,
+    result: dict[str, Any],
     run_id: str,
-    beginning_balance: float = 0.0,
+    created_at: str,
+    beginning_balance: Decimal = Decimal("0"),
     cash_account_code: str = "1000",
     expense_account_code: str = "6900",
-) -> dict[str, Any]:
-    """Generate a structured reconciliation report plus PROPOSED adjusting journal entries.
+) -> tuple[dict[str, Any], list[JournalEntry]]:
+    """Generate a structured reconciliation report plus PROPOSED entries.
 
-    Journal entries are always created in PROPOSED status — they can never be
-    exported as final without human approval (see review module).
+    Returns (report_json, journal_entries) — entries are stored by the
+    caller so report generation itself stays a pure function of the run.
     """
-    run = store.get_run(run_id)
-    result = run.get("result")
-    if result is None:
-        raise ValueError(f"run {run_id} has no reconciliation result")
-
     summary = result["summary"]
-    out_dep_total = summary["outstanding_deposits_total"]
-    out_chk_total = summary["outstanding_checks_total"]
+    out_dep_total = Decimal(summary["outstanding_deposits_total"])
+    out_chk_total = Decimal(summary["outstanding_checks_total"])
 
-    # Adjusted bank balance computation: bank balance + deposits in transit - outstanding checks
-    adjusted_bank = round(beginning_balance + out_dep_total - out_chk_total, 2)
+    adjusted_bank = beginning_balance + out_dep_total - out_chk_total
 
     journal_entries: list[JournalEntry] = []
 
     def add_entry(entry_type: str, lines: list[dict[str, Any]], justification: str, refs: list[str]) -> None:
-        entry = JournalEntry(
-            entry_id=f"je-{uuid.uuid4().hex[:10]}",
+        entry_id = stable_id("je", run_id, entry_type, *refs, justification)
+        journal_entries.append(JournalEntry(
+            entry_id=entry_id,
             status=JournalEntryStatus.PROPOSED,
             entry_type=entry_type,
             lines=lines,
             justification=justification,
             transaction_refs=refs,
-        )
-        store.put_journal_entry(entry)
-        journal_entries.append(entry)
+            run_id=run_id,
+        ))
 
-    # Bank-side items present in bank but missing in ledger require ledger adjustments.
+    # Bank-side outflows missing in ledger require ledger adjustments.
     for item in result["unmatched_bank"]:
-        if item["direction"] == "debit":
-            # money left the bank but no ledger entry — record expense/payment
+        if Decimal(item["signed_amount"]) < 0:
+            amount = item["amount"]
             add_entry(
                 "bank_unrecorded_payment",
                 [
-                    {"account": expense_account_code, "debit": item["amount"], "credit": 0.0,
+                    {"account": expense_account_code, "debit": amount, "credit": "0",
                      "memo": f"Unrecorded bank payment: {item.get('description', '')}"},
-                    {"account": cash_account_code, "debit": 0.0, "credit": item["amount"],
+                    {"account": cash_account_code, "debit": "0", "credit": amount,
                      "memo": "Cash reduction per bank statement"},
                 ],
-                f"Bank statement shows payment of {item['amount']:.2f} on {item['date']} "
+                f"Bank statement shows payment of {amount} {item['currency']} on {item['date']} "
                 f"(ref {item.get('reference', 'n/a')}) with no corresponding ledger entry.",
-                [item["transaction_id"]],
+                [item["record_id"]],
             )
 
+    # Ledger receipts not yet in bank — deposit in transit.
     for item in result["unmatched_ledger"]:
-        if item["direction"] == "credit":
-            # ledger shows receipt not yet in bank — informational entry, deposit in transit
+        if Decimal(item["signed_amount"]) > 0:
+            amount = item["amount"]
             add_entry(
                 "deposit_in_transit",
                 [
-                    {"account": cash_account_code, "debit": item["amount"], "credit": 0.0,
+                    {"account": cash_account_code, "debit": amount, "credit": "0",
                      "memo": f"Deposit in transit: {item.get('description', '')}"},
-                    {"account": expense_account_code, "debit": 0.0, "credit": item["amount"],
+                    {"account": expense_account_code, "debit": "0", "credit": amount,
                      "memo": "Offset pending bank clearance"},
                 ],
-                f"Ledger records receipt of {item['amount']:.2f} on {item['date']} not yet "
+                f"Ledger records receipt of {amount} {item['currency']} on {item['date']} not yet "
                 f"appearing on the bank statement.",
-                [item["transaction_id"]],
+                [item["record_id"]],
             )
+
+    # Unsettled invoices — informational proposed receivable follow-up entries.
+    for item in result["unmatched_invoices"]:
+        amount = item["amount"]
+        add_entry(
+            "unsettled_invoice",
+            [
+                {"account": cash_account_code, "debit": "0", "credit": "0",
+                 "memo": f"Invoice unsettled: {item.get('description', '')}"},
+            ],
+            f"Invoice of {amount} {item['currency']} dated {item['date']} "
+            f"(ref {item.get('reference', 'n/a')}) has no matching bank settlement.",
+            [item["record_id"]],
+        )
 
     report_json: dict[str, Any] = {
         "run_id": run_id,
-        "created_at": run["created_at"],
+        "created_at": created_at,
         "parameters": result["parameters"],
         "balances": {
-            "beginning_balance": beginning_balance,
-            "outstanding_deposits_total": out_dep_total,
-            "outstanding_checks_total": out_chk_total,
-            "adjusted_bank_balance": adjusted_bank,
+            "beginning_balance": decimal_str(beginning_balance),
+            "outstanding_deposits_total": summary["outstanding_deposits_total"],
+            "outstanding_checks_total": summary["outstanding_checks_total"],
+            "adjusted_bank_balance": decimal_str(adjusted_bank),
         },
         "summary": summary,
         "matched": result["matched"],
         "exceptions": {
+            "unmatched_invoices": result["unmatched_invoices"],
             "unmatched_bank": result["unmatched_bank"],
             "unmatched_ledger": result["unmatched_ledger"],
             "duplicates": result["duplicates"],
@@ -100,39 +116,33 @@ def generate_report(
         },
         "proposed_journal_entries": [e.to_dict() for e in journal_entries],
     }
-
-    store.put_artifact(run["bank_dataset"], "report", report_json)
-    store.audit.record(
-        "report_generated",
-        run_id=run_id,
-        journal_entry_count=len(journal_entries),
-    )
-
-    markdown = render_markdown_report(report_json)
-    report_json["markdown"] = markdown
-    return report_json
+    report_json["markdown"] = render_markdown_report(report_json)
+    return report_json, journal_entries
 
 
 def render_markdown_report(report: dict[str, Any]) -> str:
     s = report["summary"]
     b = report["balances"]
     lines = [
-        f"# Bank Reconciliation Report — Run `{report['run_id']}`",
+        f"# Reconciliation Report — Run `{report['run_id']}`",
         "",
         f"Generated: {report['created_at']}",
         "",
         "## Balances",
         "",
-        f"- Beginning balance: {b['beginning_balance']:.2f}",
-        f"- Add: outstanding deposits (in transit): {b['outstanding_deposits_total']:.2f}",
-        f"- Less: outstanding checks: {b['outstanding_checks_total']:.2f}",
-        f"- **Adjusted bank balance: {b['adjusted_bank_balance']:.2f}**",
+        f"- Beginning balance: {b['beginning_balance']}",
+        f"- Add: outstanding deposits (in transit): {b['outstanding_deposits_total']}",
+        f"- Less: outstanding checks: {b['outstanding_checks_total']}",
+        f"- **Adjusted bank balance: {b['adjusted_bank_balance']}**",
         "",
         "## Summary",
         "",
+        f"- Invoices: {s['invoice_count']}",
         f"- Bank transactions: {s['bank_transaction_count']}",
         f"- Ledger transactions: {s['ledger_transaction_count']}",
-        f"- Matched: {s['matched_count']}",
+        f"- Matched (total): {s['matched_count']} "
+        f"(invoice↔bank {s['invoice_bank_matched_count']}, bank↔ledger {s['bank_ledger_matched_count']})",
+        f"- Unmatched invoices: {s['unmatched_invoice_count']}",
         f"- Unmatched bank items: {s['unmatched_bank_count']}",
         f"- Unmatched ledger items: {s['unmatched_ledger_count']}",
         f"- Duplicates flagged: {s['duplicate_count']}",
@@ -146,10 +156,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         lines.append("")
         if items:
             for it in items[:50]:
-                tid = it.get("transaction_id", it.get("bank_transaction_id", ""))
+                rid = it.get("record_id", it.get("invoice_record_id", it.get("bank_record_id", "")))
                 lines.append(
-                    f"- `{tid}` — {it.get('date', it.get('bank_date', ''))} — "
-                    f"{it.get('amount', 0):.2f} — {it.get('description', '')}"
+                    f"- `{rid}` — {it.get('date', it.get('bank_date', ''))} — "
+                    f"{it.get('amount', '0')} — {it.get('description', '')}"
                 )
         else:
             lines.append("- None")
@@ -163,13 +173,11 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             lines.append(je["justification"])
             lines.append("")
             for line in je["lines"]:
-                lines.append(
-                    f"- {line['account']}: debit {line['debit']:.2f} / credit {line['credit']:.2f} — {line['memo']}"
-                )
+                lines.append(f"- {line['account']}: debit {line['debit']} / credit {line['credit']} — {line['memo']}")
             lines.append("")
     else:
         lines.append("- None required")
         lines.append("")
     lines.append("---")
-    lines.append("*Journal entries are PROPOSED and require human approval before posting.*")
+    lines.append("*Journal entries are PROPOSED and require human approval. The platform never posts entries to any ledger.*")
     return "\n".join(lines)

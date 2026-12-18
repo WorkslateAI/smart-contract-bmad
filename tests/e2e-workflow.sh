@@ -72,9 +72,27 @@ wait_http() {
   fail "$name did not become ready at $url"
 }
 
+# The app serves HTTPS with client-auth=need: even actuator endpoints require
+# a client certificate. Probe with the Workslate-PKI client material and
+# verify the server certificate against the root CA (127.0.0.1 is a SAN).
+app_curl=(curl --cacert Workslate-PKI/ca/root-ca.crt
+  --cert Workslate-PKI/certificates/client/client.crt
+  --key Workslate-PKI/certificates/client/client.key)
+wait_https() {
+  local url="$1" name="$2" attempts="$3"
+  for attempt in $(seq 1 "$attempts"); do
+    if "${app_curl[@]}" --fail --silent "$url" >/dev/null; then
+      return 0
+    fi
+    sleep 5
+  done
+  "${compose[@]}" logs --no-color "$name" || true
+  fail "$name did not become ready at $url"
+}
+
 # Health checks verified: orchestration topology, app readiness, connectors readiness.
 wait_http "${zeebe_rest}/v2/topology" orchestration 60
-wait_http "http://127.0.0.1:${APP_HOST_PORT}/actuator/health/readiness" app 90
+wait_https "https://127.0.0.1:${APP_HOST_PORT}/actuator/health/readiness" app 90
 wait_http "http://127.0.0.1:${CONNECTORS_HOST_PORT}/actuator/health/readiness" connectors 60
 
 # Application-to-orchestration connectivity: the app container must resolve the

@@ -1,38 +1,59 @@
-"""Stage 2 — Transaction standardization into the canonical schema."""
+"""Stage 1 (standardization) — unified transaction data model.
+
+Maps raw ingested rows from invoices, bank statements and ledger exports
+into UnifiedRecords. Deterministic: re-running on the same files and
+configuration produces identical datasets (stable content-derived ids).
+
+Debit/credit convention normalization: bank and ledger sources use opposite
+conventions for the same cash movement. Each record keeps the source's own
+debit and credit as stated, plus a signed_amount from a single declared
+perspective (positive = money in). The conversion rule per source is
+recorded in the extraction metadata. This is normalization only — no
+matching happens here.
+"""
 
 from __future__ import annotations
 
 import re
-import uuid
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from .models import CanonicalTransaction, Direction, QuarantinedRecord
-from .storage import ArtifactStore
+from .models import (
+    DEFAULT_CURRENCY,
+    RejectedRecord,
+    UnifiedRecord,
+    normalize_whitespace,
+    quantize_amount,
+    stable_id,
+)
 
-# Heuristic column aliases used when no explicit mapping is supplied.
+# Conversion rules recorded in extraction metadata. Perspective: positive
+# signed_amount means money in.
+SIGN_CONVENTIONS = {
+    "invoice": "invoice totals are positive money-in (receivable); signed_amount = +amount",
+    "bank": "bank credits are money in; signed_amount = credit - debit",
+    "ledger": "ledger debits to cash are money in; signed_amount = debit - credit",
+}
+
 _COLUMN_ALIASES: dict[str, list[str]] = {
-    "date": ["date", "transaction date", "posted date", "posting date", "value date", "txn date"],
-    "amount": ["amount", "amt", "value", "transaction amount", "sum"],
+    "date": ["date", "transaction date", "posted date", "posting date", "value date", "txn date", "invoice date"],
+    "amount": ["amount", "amt", "value", "transaction amount", "sum", "total", "total amount"],
     "debit": ["debit", "debit amount", "withdrawal", "withdrawals", "money out", "paid out"],
     "credit": ["credit", "credit amount", "deposit", "deposits", "money in", "paid in"],
-    "reference": ["reference", "ref", "check number", "cheque", "transaction id", "confirmation", "doc number"],
-    "description": ["description", "memo", "narrative", "details", "payee", "particulars"],
+    "reference": ["reference", "ref", "check number", "cheque", "transaction id", "confirmation", "doc number",
+                  "invoice number", "invoice no", "inv no", "journal id"],
+    "description": ["description", "memo", "narrative", "details", "payee", "particulars", "account description"],
     "account": ["account", "account number", "acct", "gl account", "ledger account"],
+    "currency": ["currency", "curr", "ccy"],
 }
 
 _DATE_FORMATS = [
-    "%Y-%m-%d",
-    "%m/%d/%Y",
-    "%d/%m/%Y",
-    "%m-%d-%Y",
-    "%d-%m-%Y",
-    "%Y/%m/%d",
-    "%d %b %Y",
-    "%d %B %Y",
-    "%m/%d/%y",
-    "%d/%m/%y",
+    "%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%m-%d-%Y", "%d-%m-%Y",
+    "%Y/%m/%d", "%d %b %Y", "%d %B %Y", "%m/%d/%y", "%d/%m/%y",
 ]
+
+_ISO4217 = re.compile(r"^[A-Z]{3}$")
 
 
 def _norm(name: str) -> str:
@@ -49,7 +70,6 @@ def detect_mapping(columns: list[str]) -> dict[str, str]:
                 mapping[field] = lowered[alias]
                 break
         else:
-            # partial containment fallback
             for c in columns:
                 cn = _norm(c)
                 if any(alias in cn or cn in alias for alias in aliases if len(alias) > 3):
@@ -59,13 +79,12 @@ def detect_mapping(columns: list[str]) -> dict[str, str]:
 
 
 def normalize_date(value: Any) -> str:
-    """Normalize assorted date representations to ISO YYYY-MM-DD."""
+    """Normalize assorted date representations to ISO 8601 YYYY-MM-DD."""
     if isinstance(value, datetime):
         return value.date().isoformat()
     text = str(value).strip()
     if not text:
         raise ValueError("empty date")
-    # ISO datetime with time component
     iso_match = re.match(r"^(\d{4}-\d{2}-\d{2})([T ].*)?$", text)
     if iso_match:
         return iso_match.group(1)
@@ -77,14 +96,20 @@ def normalize_date(value: Any) -> str:
     raise ValueError(f"unrecognized date format: {text!r}")
 
 
-def _parse_amount(value: Any) -> float:
-    if isinstance(value, (int, float)):
-        return float(value)
+def parse_amount(value: Any) -> Decimal:
+    """Parse an amount into Decimal — never binary floating point."""
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, int):
+        return Decimal(value)
+    if isinstance(value, float):
+        # float input comes from spreadsheet cells; convert via repr to
+        # avoid binary floating point artifacts
+        return Decimal(repr(value))
     text = str(value).strip()
     if not text:
         raise ValueError("empty amount")
     negative = False
-    # accounting-style parentheses negative: (1,234.56)
     if text.startswith("(") and text.endswith(")"):
         negative = True
         text = text[1:-1]
@@ -92,106 +117,212 @@ def _parse_amount(value: Any) -> float:
     if text.startswith("-"):
         negative = True
         text = text[1:].strip()
-    number = float(text)
+    try:
+        number = Decimal(text)
+    except InvalidOperation as exc:
+        raise ValueError(f"invalid amount: {value!r}") from exc
     return -number if negative else number
 
 
-def standardize_dataset(
-    store: ArtifactStore,
-    dataset_id: str,
-    source: str,
-    column_mapping: dict[str, str] | None = None,
-) -> dict[str, Any]:
-    """Map ingested rows into canonical transactions.
+def _decimal_or_none(value: Decimal) -> Decimal | None:
+    return value if value != 0 else None
 
-    Amount sign normalization: a single signed 'amount' column is split into
-    positive amount + direction; separate debit/credit columns determine
-    direction by which column is populated.
-    """
-    dataset = store.get_dataset(dataset_id)
-    artifact = dataset["artifacts"].get("ingested")
-    if artifact is None:
-        raise ValueError(f"dataset {dataset_id} has no ingested artifact")
 
-    rows: list[dict[str, Any]] = artifact["rows"]
-    columns = list(rows[0].keys()) if rows else []
-    mapping = column_mapping or detect_mapping(columns)
-
+def standardize_row(
+    columns: dict[str, Any],
+    mapping: dict[str, str],
+    source_type: str,
+    file_id: str,
+    location: dict[str, Any],
+    extraction: dict[str, Any],
+    declared_currency: str | None = None,
+) -> UnifiedRecord:
+    """Map one raw row into a UnifiedRecord. Raises ValueError with the
+    reason when the row is malformed or invalid."""
     if "date" not in mapping:
-        raise ValueError(f"unable to map a date column from: {columns}")
-    if "amount" not in mapping and not ("debit" in mapping or "credit" in mapping):
-        raise ValueError(f"unable to map amount/debit/credit columns from: {columns}")
+        raise ValueError("no date column mapped")
+    date = normalize_date(columns.get(mapping["date"], ""))
 
-    transactions: list[CanonicalTransaction] = []
-    quarantined: list[QuarantinedRecord] = []
+    debit = credit = Decimal(0)
+    if "amount" in mapping and mapping.get("amount") in columns and columns.get(mapping["amount"]) not in (None, ""):
+        value = parse_amount(columns[mapping["amount"]])
+        if value >= 0:
+            credit = value
+        else:
+            debit = abs(value)
+    else:
+        if "debit" in mapping:
+            raw_d = columns.get(mapping["debit"])
+            if raw_d not in (None, ""):
+                debit = abs(parse_amount(raw_d))
+        if "credit" in mapping:
+            raw_c = columns.get(mapping["credit"])
+            if raw_c not in (None, ""):
+                credit = abs(parse_amount(raw_c))
 
-    for idx, row in enumerate(rows):
-        try:
-            date = normalize_date(row.get(mapping["date"], ""))
+    if debit and credit:
+        raise ValueError("row has both debit and credit populated")
+    if not debit and not credit:
+        raise ValueError("row has zero/empty amount")
 
-            debit = credit = 0.0
-            if "amount" in mapping and mapping.get("amount") in row:
-                value = _parse_amount(row[mapping["amount"]])
-                if value >= 0:
-                    credit = value
-                else:
-                    debit = abs(value)
-            else:
-                if "debit" in mapping:
-                    raw_d = row.get(mapping["debit"])
-                    if raw_d not in (None, ""):
-                        debit = abs(_parse_amount(raw_d))
-                if "credit" in mapping:
-                    raw_c = row.get(mapping["credit"])
-                    if raw_c not in (None, ""):
-                        credit = abs(_parse_amount(raw_c))
+    amount = debit or credit
 
-            if debit and credit:
-                raise ValueError("row has both debit and credit populated")
-            if not debit and not credit:
-                raise ValueError("row has zero/empty amount")
+    # currency: row value wins when present and valid, else declared/default
+    currency = DEFAULT_CURRENCY
+    if declared_currency:
+        currency = declared_currency.upper()
+    if "currency" in mapping:
+        raw_cur = str(columns.get(mapping["currency"], "") or "").strip().upper()
+        if raw_cur:
+            currency = raw_cur
+    if not _ISO4217.match(currency):
+        raise ValueError(f"invalid currency code: {currency!r}")
 
-            direction = Direction.DEBIT if debit else Direction.CREDIT
-            amount = debit or credit
+    amount = quantize_amount(amount, currency)
+    debit_q = quantize_amount(debit, currency) if debit else None
+    credit_q = quantize_amount(credit, currency) if credit else None
 
-            txn = CanonicalTransaction(
-                transaction_id=f"txn-{uuid.uuid4().hex[:10]}",
-                source=source,
-                date=date,
-                amount=amount,
-                direction=direction,
-                reference=str(row.get(mapping.get("reference", ""), "") or "").strip(),
-                description=str(row.get(mapping.get("description", ""), "") or "").strip(),
-                account=str(row.get(mapping.get("account", ""), "") or "").strip(),
-                original=row,
-            )
-            transactions.append(txn)
-        except Exception as exc:
-            quarantined.append(
-                QuarantinedRecord(row_index=idx, source=source, reason=str(exc), columns=dict(row))
-            )
+    # signed_amount per the source's conversion rule — positive means money in
+    if source_type == "invoice":
+        signed = amount
+    elif source_type == "bank":
+        signed = credit - debit
+    else:  # ledger
+        signed = debit - credit
 
-    artifact_out = {
-        "source": source,
-        "column_mapping": mapping,
-        "transactions": [t.to_dict() for t in transactions],
-        "quarantined": [
-            {"row_index": q.row_index, "source": q.source, "reason": q.reason, "columns": q.columns}
-            for q in quarantined
-        ],
-    }
-    store.put_artifact(dataset_id, "standardized", artifact_out)
-    store.audit.record(
-        "standardization_completed",
-        dataset_id=dataset_id,
-        transaction_count=len(transactions),
-        quarantined_count=len(quarantined),
+    description_raw = str(columns.get(mapping.get("description", ""), "") or "")
+    reference = str(columns.get(mapping.get("reference", ""), "") or "").strip()
+
+    # type-specific fields are preserved in source_attributes
+    known = {mapping.get(f) for f in ("date", "amount", "debit", "credit", "reference", "description", "currency")}
+    source_attributes = {k: v for k, v in columns.items() if k not in known and v not in (None, "")}
+
+    issues: list[dict[str, str]] = []
+    if extraction.get("confidence", 1.0) < 1.0:
+        issues.append({
+            "type": "low_extraction_confidence",
+            "detail": f"extracted from {extraction.get('method')} with confidence {extraction.get('confidence')}",
+        })
+    if declared_currency and currency != declared_currency.upper():
+        issues.append({
+            "type": "currency_mismatch",
+            "detail": f"record currency {currency} differs from declared {declared_currency.upper()}",
+        })
+
+    record_id = stable_id(
+        "rec", file_id, location.get("sheet", ""), location.get("page", ""),
+        location.get("row", ""), location.get("line", ""), date, str(amount), reference,
     )
+
+    return UnifiedRecord(
+        record_id=record_id,
+        source_type=source_type,
+        source_file_id=file_id,
+        source_location=location,
+        transaction_date=date,
+        currency=currency,
+        amount=amount,
+        debit=debit_q,
+        credit=credit_q,
+        signed_amount=quantize_amount(signed, currency),
+        reference=reference,
+        description_raw=description_raw,
+        description_normalized=normalize_whitespace(description_raw),
+        source_attributes=source_attributes,
+        extraction=dict(extraction),
+        validation={"status": "flagged" if issues else "valid", "issues": issues},
+    )
+
+
+def standardize_group(
+    ingested: dict[str, Any],
+    declared_currency: str | None = None,
+    column_mappings: dict[str, dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    """Standardize all files of one ingested source group into UnifiedRecords.
+
+    Rejected records are excluded but reported with reason and source
+    location. Suspected duplicates are flagged and kept with a shared
+    duplicate-group id. Returns records sorted for determinism.
+    """
+    records: list[UnifiedRecord] = []
+    rejected: list[RejectedRecord] = []
+
+    for file in ingested["files"]:
+        file_id = file["file_id"]
+        extraction = file["extraction"]
+        if file["format"] == "pdf":
+            # PDF text lines are parsed heuristically; each line that looks
+            # like a transaction (date + amount) becomes a row
+            rows = _pdf_rows(file)
+        else:
+            rows = file["rows"]
+
+        for row in rows:
+            location = row["location"]
+            columns = row["columns"]
+            mapping = (column_mappings or {}).get(file_id) or detect_mapping(list(columns.keys()))
+            try:
+                record = standardize_row(
+                    columns, mapping, ingested["kind"], file_id, location, extraction, declared_currency
+                )
+                records.append(record)
+            except Exception as exc:
+                rejected.append(RejectedRecord(
+                    source_file_id=file_id, source_location=location, reason=str(exc), raw=dict(columns),
+                ))
+
+    # duplicate detection — flag and keep, never remove; shared group id
+    seen: dict[tuple[str, str, str], list[UnifiedRecord]] = {}
+    for rec in records:
+        key = (str(rec.amount), rec.transaction_date, rec.reference.lower())
+        seen.setdefault(key, []).append(rec)
+    for group in seen.values():
+        if len(group) > 1:
+            group_id = stable_id("dup", *sorted(r.record_id for r in group))
+            for rec in group:
+                rec.duplicate_group_id = group_id
+                rec.validation["issues"].append({
+                    "type": "suspected_duplicate",
+                    "detail": f"shares amount, date and reference with {len(group) - 1} other record(s); group {group_id}",
+                })
+                rec.validation["status"] = "flagged"
+
+    records.sort(key=lambda r: (r.transaction_date, r.record_id))
     return {
-        "dataset_id": dataset_id,
-        "source": source,
-        "column_mapping": mapping,
-        "transaction_count": len(transactions),
-        "quarantined_count": len(quarantined),
-        "quarantined": artifact_out["quarantined"],
+        "kind": ingested["kind"],
+        "records": records,
+        "rejected": rejected,
+        "record_count": len(records),
+        "rejected_count": len(rejected),
+        "sign_convention": SIGN_CONVENTIONS[ingested["kind"]],
     }
+
+
+# --- PDF heuristics ------------------------------------------------------
+
+_PDF_LINE = re.compile(
+    r"(?P<date>\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\s+(?P<desc>.+?)\s+(?P<amount>\(?-?[\d,]+\.\d{2}\)?)\s*$"
+)
+
+
+def _pdf_rows(file: dict[str, Any]) -> list[dict[str, Any]]:
+    """Parse PDF text lines into column-shaped rows where possible.
+
+    Lines matching 'date description amount' become rows; other lines are
+    ignored (headers, footers). Values carry the file's extraction
+    confidence, so low-confidence flags surface downstream.
+    """
+    rows = []
+    for item in file["rows"]:
+        match = _PDF_LINE.match(item["text"])
+        if match:
+            rows.append({
+                "location": item["location"],
+                "columns": {
+                    "Date": match.group("date"),
+                    "Description": match.group("desc").strip(),
+                    "Amount": match.group("amount"),
+                },
+            })
+    return rows

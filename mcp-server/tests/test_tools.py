@@ -42,7 +42,7 @@ async def test_client_lists_tools_matching_spec(env_setup):
         assert "createtransfer" in names
         # schema surfaced
         get_order = next(t for t in tools if t.name == "getorderbyid")
-        assert "orderId" in get_order.inputSchema["properties"]
+        assert "orderId" in get_order.input_schema["properties"]
     await built.executor.aclose()
 
 

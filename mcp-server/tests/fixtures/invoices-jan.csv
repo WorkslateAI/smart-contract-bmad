@@ -1,0 +1,5 @@
+Invoice Number,Customer,Invoice Date,Total Amount,Description
+INV-001,Acme Corp,2024-01-05,1200,Consulting services
+INV-002,Globex,2024-01-07,3400,Licensing fee
+INV-003,Initech,2024-01-12,800,Support contract
+INV-004,Hooli,2024-01-20,950,Setup fee

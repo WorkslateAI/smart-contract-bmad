@@ -167,6 +167,10 @@ docker compose -f deployment/docker-compose.yaml ps
 docker compose -f deployment/docker-compose.yaml logs -f app
 docker compose -f deployment/docker-compose.yaml logs -f orchestration connectors
 ```
+## Recreate Conatiner service
+```bash
+docker compose -f deployment/docker-compose.yaml up --build -d --force-recreate mcp-server
+```
 
 ## Shutdown and restart
 

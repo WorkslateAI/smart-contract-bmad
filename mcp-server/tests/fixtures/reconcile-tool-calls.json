@@ -1,0 +1,119 @@
+{
+  "description": "Sample MCP tool-call payloads for the reconcile tool (recon_server / mcp_server). Use with any MCP client: pass the 'arguments' object to the 'reconcile' tool. Source files are inline base64 data URIs, so the server does not need filesystem access to this repository.",
+  "tool": "reconcile",
+  "calls": [
+    {
+      "name": "run_full_pipeline",
+      "comment": "Executes Stages 1-5 in one invocation. Returns pending_review with a run_id.",
+      "arguments": {
+        "action": "run",
+        "invoices": ["data:text/csv;name=invoices-jan.csv;base64,SW52b2ljZSBOdW1iZXIsQ3VzdG9tZXIsSW52b2ljZSBEYXRlLFRvdGFsIEFtb3VudCxEZXNjcmlwdGlvbg0KSU5WLTAwMSxBY21lIENvcnAsMjAyNC0wMS0wNSwxMjAwLENvbnN1bHRpbmcgc2VydmljZXMNCklOVi0wMDIsR2xvYmV4LDIwMjQtMDEtMDcsMzQwMCxMaWNlbnNpbmcgZmVlDQpJTlYtMDAzLEluaXRlY2gsMjAyNC0wMS0xMiw4MDAsU3VwcG9ydCBjb250cmFjdA0KSU5WLTAwNCxIb29saSwyMDI0LTAxLTIwLDk1MCxTZXR1cCBmZWUNCg=="],
+        "bank_statements": ["data:text/csv;name=bank-statement-jan.csv;base64,RGF0ZSxEZXNjcmlwdGlvbixSZWZlcmVuY2UsQW1vdW50DQoyMDI0LTAxLTAyLE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLDUwMDANCjIwMjQtMDEtMDUsQ2hlY2sgcGF5bWVudCB0byBBY21lLENISy0xMDAxLC0xMjAwDQoyMDI0LTAxLTA3LFdpcmUgcmVjZWlwdCBmcm9tIEdsb2JleCxXSVJFLTIwMCwzNDAwDQoyMDI0LTAxLTEwLEJhbmsgc2VydmljZSBmZWUsRkVFLTAxLC0yNQ0KMjAyNC0wMS0xMixDaGVjayBwYXltZW50IHRvIEluaXRlY2gsQ0hLLTEwMDIsLTgwMA0KMjAyNC0wMS0xNSxEZXBvc2l0IGJyYW5jaCxERVAtMDAyLDE1MDANCjIwMjQtMDEtMTUsRGVwb3NpdCBicmFuY2gsREVQLTAwMiwxNTAwDQo="],
+        "ledger_transactions": ["data:text/csv;name=ledger-jan.csv;base64,UG9zdGVkIERhdGUsTWVtbyxSZWYsRGViaXQsQ3JlZGl0DQowMS8wMi8yMDI0LE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLCw1MDAwDQowMS8wNS8yMDI0LFBheW1lbnQgdG8gQWNtZSxDSEstMTAwMSwxMjAwLA0KMDEvMDYvMjAyNCxXaXJlIHJlY2VpcHQgR2xvYmV4LFdJUkUtMjAwLCwzNDAwDQowMS8xMi8yMDI0LFBheW1lbnQgdG8gSW5pdGVjaCxDSEstMTAwMiw4MDAsDQowMS8yMC8yMDI0LENoZWNrIGlzc3VlZCB0byBIb29saSxDSEstMTAwMyw5NTAsDQo="]
+      }
+    },
+    {
+      "name": "run_with_options",
+      "comment": "Same run, but with matching tolerances, beginning balance and a chart of accounts for categorization.",
+      "arguments": {
+        "action": "run",
+        "invoices": ["data:text/csv;name=invoices-jan.csv;base64,SW52b2ljZSBOdW1iZXIsQ3VzdG9tZXIsSW52b2ljZSBEYXRlLFRvdGFsIEFtb3VudCxEZXNjcmlwdGlvbg0KSU5WLTAwMSxBY21lIENvcnAsMjAyNC0wMS0wNSwxMjAwLENvbnN1bHRpbmcgc2VydmljZXMNCklOVi0wMDIsR2xvYmV4LDIwMjQtMDEtMDcsMzQwMCxMaWNlbnNpbmcgZmVlDQpJTlYtMDAzLEluaXRlY2gsMjAyNC0wMS0xMiw4MDAsU3VwcG9ydCBjb250cmFjdA0KSU5WLTAwNCxIb29saSwyMDI0LTAxLTIwLDk1MCxTZXR1cCBmZWUNCg=="],
+        "bank_statements": ["data:text/csv;name=bank-statement-jan.csv;base64,RGF0ZSxEZXNjcmlwdGlvbixSZWZlcmVuY2UsQW1vdW50DQoyMDI0LTAxLTAyLE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLDUwMDANCjIwMjQtMDEtMDUsQ2hlY2sgcGF5bWVudCB0byBBY21lLENISy0xMDAxLC0xMjAwDQoyMDI0LTAxLTA3LFdpcmUgcmVjZWlwdCBmcm9tIEdsb2JleCxXSVJFLTIwMCwzNDAwDQoyMDI0LTAxLTEwLEJhbmsgc2VydmljZSBmZWUsRkVFLTAxLC0yNQ0KMjAyNC0wMS0xMixDaGVjayBwYXltZW50IHRvIEluaXRlY2gsQ0hLLTEwMDIsLTgwMA0KMjAyNC0wMS0xNSxEZXBvc2l0IGJyYW5jaCxERVAtMDAyLDE1MDANCjIwMjQtMDEtMTUsRGVwb3NpdCBicmFuY2gsREVQLTAwMiwxNTAwDQo="],
+        "ledger_transactions": ["data:text/csv;name=ledger-jan.csv;base64,UG9zdGVkIERhdGUsTWVtbyxSZWYsRGViaXQsQ3JlZGl0DQowMS8wMi8yMDI0LE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLCw1MDAwDQowMS8wNS8yMDI0LFBheW1lbnQgdG8gQWNtZSxDSEstMTAwMSwxMjAwLA0KMDEvMDYvMjAyNCxXaXJlIHJlY2VpcHQgR2xvYmV4LFdJUkUtMjAwLCwzNDAwDQowMS8xMi8yMDI0LFBheW1lbnQgdG8gSW5pdGVjaCxDSEstMTAwMiw4MDAsDQowMS8yMC8yMDI0LENoZWNrIGlzc3VlZCB0byBIb29saSxDSEstMTAwMyw5NTAsDQo="],
+        "options": {
+          "currency": "USD",
+          "date_tolerance_days": 3,
+          "amount_tolerance": "0.00",
+          "beginning_balance": "10000.00",
+          "cash_account_code": "1000",
+          "expense_account_code": "6900",
+          "chart_of_accounts": {
+            "accounts": [
+              { "code": "1000", "name": "Cash", "rules": [{ "contains": "deposit" }] },
+              { "code": "6100", "name": "Bank Fees", "rules": [{ "contains": "fee" }] },
+              { "code": "4000", "name": "Revenue", "rules": [{ "reference_prefix": "INV" }] }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "review_run",
+      "comment": "Read-only view of a run's exceptions, insights and proposed entries. Replace run_id with the value returned by run.",
+      "arguments": {
+        "action": "review",
+        "run_id": "<run_id from run response>"
+      }
+    },
+    {
+      "name": "approve_entry",
+      "comment": "Record a named human's approval. Replace run_id and entry_id (je-...) from the run response. reviewer is REQUIRED — the human decision-maker.",
+      "arguments": {
+        "action": "approve",
+        "run_id": "<run_id from run response>",
+        "reviewer": "jane.cfo@example.com",
+        "decisions": [
+          { "entry_id": "<entry_id je-...>", "comment": "verified against bank statement" }
+        ]
+      }
+    },
+    {
+      "name": "reject_entry",
+      "comment": "Record a named human's rejection. 'reason' is required for reject.",
+      "arguments": {
+        "action": "reject",
+        "run_id": "<run_id from run response>",
+        "reviewer": "jane.cfo@example.com",
+        "decisions": [
+          { "entry_id": "<entry_id je-...>", "reason": "duplicate deposit needs investigation" }
+        ]
+      }
+    },
+    {
+      "name": "negative_missing_group",
+      "comment": "Negative test: omitting a source group returns needs_input with no run executed.",
+      "arguments": {
+        "action": "run",
+        "invoices": [],
+        "bank_statements": ["data:text/csv;name=bank-statement-jan.csv;base64,RGF0ZSxEZXNjcmlwdGlvbixSZWZlcmVuY2UsQW1vdW50DQoyMDI0LTAxLTAyLE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLDUwMDANCjIwMjQtMDEtMDUsQ2hlY2sgcGF5bWVudCB0byBBY21lLENISy0xMDAxLC0xMjAwDQoyMDI0LTAxLTA3LFdpcmUgcmVjZWlwdCBmcm9tIEdsb2JleCxXSVJFLTIwMCwzNDAwDQoyMDI0LTAxLTEwLEJhbmsgc2VydmljZSBmZWUsRkVFLTAxLC0yNQ0KMjAyNC0wMS0xMixDaGVjayBwYXltZW50IHRvIEluaXRlY2gsQ0hLLTEwMDIsLTgwMA0KMjAyNC0wMS0xNSxEZXBvc2l0IGJyYW5jaCxERVAtMDAyLDE1MDANCjIwMjQtMDEtMTUsRGVwb3NpdCBicmFuY2gsREVQLTAwMiwxNTAwDQo="],
+        "ledger_transactions": ["data:text/csv;name=ledger-jan.csv;base64,UG9zdGVkIERhdGUsTWVtbyxSZWYsRGViaXQsQ3JlZGl0DQowMS8wMi8yMDI0LE9wZW5pbmcgZGVwb3NpdCxERVAtMDAxLCw1MDAwDQowMS8wNS8yMDI0LFBheW1lbnQgdG8gQWNtZSxDSEstMTAwMSwxMjAwLA0KMDEvMDYvMjAyNCxXaXJlIHJlY2VpcHQgR2xvYmV4LFdJUkUtMjAwLCwzNDAwDQowMS8xMi8yMDI0LFBheW1lbnQgdG8gSW5pdGVjaCxDSEstMTAwMiw4MDAsDQowMS8yMC8yMDI0LENoZWNrIGlzc3VlZCB0byBIb29saSxDSEstMTAwMyw5NTAsDQo="]
+      }
+    },
+    {
+      "name": "negative_approve_without_reviewer",
+      "comment": "Negative test: approve without reviewer is denied — the tool enforces the human-in-the-loop gate.",
+      "arguments": {
+        "action": "approve",
+        "run_id": "<run_id from run response>",
+        "decisions": [
+          { "entry_id": "<entry_id je-...>" }
+        ]
+      }
+    }
+  ],
+  "expected_results": {
+    "run_full_pipeline": {
+      "status": "pending_review",
+      "summary": {
+        "invoice_count": 4,
+        "bank_transaction_count": 7,
+        "ledger_transaction_count": 5,
+        "invoice_bank_matched_count": 3,
+        "bank_ledger_matched_count": 4,
+        "unmatched_invoice_count": 1,
+        "unmatched_bank_count": 3,
+        "unmatched_ledger_count": 1,
+        "duplicate_count": 2,
+        "timing_difference_count": 1,
+        "outstanding_deposits_total": "3000.00"
+      },
+      "notes": [
+        "INV-004 (Hooli 950) unmatched — no bank payment received",
+        "DEP-002 appears twice in the bank statement — flagged as duplicates",
+        "WIRE-200 is a timing difference — bank 2024-01-07 vs ledger 01/06/2024",
+        "CHK-1003 in the ledger has no bank match — outstanding check",
+        "3 journal entries proposed (bank fee, etc.), all status=proposed"
+      ]
+    }
+  }
+}
