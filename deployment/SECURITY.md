@@ -17,7 +17,7 @@ Provide these runtime settings from the deployment secret/configuration service:
 
 The `prod` profile fails startup when these properties are missing, HTTPS is disabled, client-auth is not `want`, or MongoDB TLS/hostname verification is weakened. JWT access tokens must have `typ` set to `at+jwt` or `JWT`. `/actuator/health` and its readiness/liveness descendants are the only unauthenticated routes and clients should omit certificates for them. Every protected route requires a valid JWT and a certificate trusted by the TLS connector. A missing certificate receives a generic `403` after authentication; a presented untrusted/invalid certificate fails the handshake. Other Actuator endpoints additionally require `OPS_READ`.
 
-The `local` Compose deployment deliberately remains plain HTTP on a loopback-published port and has no identity provider or default password. It is a development stack, not a secure production model; its protected routes fail closed. Do not expose it to a shared/public network.
+The `local` Compose deployment terminates HTTPS with a disposable certificate authority and server certificate generated at stack startup. That material is loopback-development-only and is not a production trust model; its protected routes fail closed. Do not expose it to a shared/public network.
 
 Application responses set the exact API policy `Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'` and the configured content-type, frame, referrer, and permissions headers. No browser client or external resource allowlist is defined. Changes to this policy require an explicit review and test update; the security test and local smoke check assert the full CSP value.
 

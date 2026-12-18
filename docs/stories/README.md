@@ -167,6 +167,20 @@ Epic scope was revised 2026-12-16 (see [the epic](../epics/epic-10-reconciliatio
 - [Story 10.9: Expose Single reconcile Tool with One-Shot Five-Stage Orchestration](epic-10-stories/Story-10.9.md) — 8 points ? **Revised**
 - [Story 10.10: Establish Audit Trail, Security, and Operational Hardening](epic-10-stories/Story-10.10.md) — 5 points ? **Done**
 
+
+## Epic 11: Camunda BPMN Reconciliation Workflow
+
+- [Story 11.1: Process Design, Architecture Diagram, and Central Variable Schema](epic-11-stories/Story-11.1.md) — 5 points — **Ready**
+- [Story 11.2: Dual Process Entry Points - Form Start Event and MCP Trigger](epic-11-stories/Story-11.2.md) — 8 points — **Ready**
+- [Story 11.3: AWS Bedrock AI Agent Task - Initial Data Analysis](epic-11-stories/Story-11.3.md) — 8 points — **Ready**
+- [Story 11.4: Ad-Hoc Subprocess - MCP-Based Reconciliation Activities](epic-11-stories/Story-11.4.md) — 13 points — **Ready**
+- [Story 11.5: Iterative Reconciliation Loop with Controlled Exit](epic-11-stories/Story-11.5.md) — 8 points — **Ready**
+- [Story 11.6: Human Approval User Task](epic-11-stories/Story-11.6.md) — 5 points — **Ready**
+- [Story 11.7: Dispute Gateway and Kafka Dispute Event Publication](epic-11-stories/Story-11.7.md) — 8 points — **Ready**
+- [Story 11.8: Consolidated Reconciliation Response to Claude MCP Client](epic-11-stories/Story-11.8.md) — 8 points — **Ready**
+- [Story 11.9: Cross-Cutting Error Handling, Retry, Timeout, and Audit Logging](epic-11-stories/Story-11.9.md) — 5 points — **Ready**
+- [Story 11.10: BPMN Validation and End-to-End Deployment Verification](epic-11-stories/Story-11.10.md) — 5 points — **Ready**
+
 ## Ad hoc stories
 
 - [Integrate Renovate bot for automated dependency management](adhoc-stories/Story-renovate-001.md)
