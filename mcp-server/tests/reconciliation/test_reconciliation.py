@@ -6,11 +6,10 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
+from conftest import BANK_CSV, INVOICES_CSV, LEDGER_CSV
 from recon_server.ingestion import ingest_group
 from recon_server.reconciliation import reconcile
 from recon_server.standardization import standardize_group
-
-from conftest import BANK_CSV, INVOICES_CSV, LEDGER_CSV
 
 
 def _pools(tmp_path: Path):
@@ -76,7 +75,7 @@ def test_outstanding_deposits_and_checks(tmp_path):
 def test_determinism_identical_inputs(tmp_path):
     pools = _pools(tmp_path)
     first = reconcile(
-        [r for r in pools["invoice"]], [r for r in pools["bank"]], [r for r in pools["ledger"]]
+        list(pools["invoice"]), list(pools["bank"]), list(pools["ledger"])
     )
     pools2 = _pools(tmp_path)
     second = reconcile(pools2["invoice"], pools2["bank"], pools2["ledger"])
@@ -109,6 +108,6 @@ def test_no_currency_conversion_mixed_currencies_not_matched(tmp_path):
     pools = {}
     for name, kind in (("i.csv", "invoice"), ("b.csv", "bank")):
         pools[kind] = standardize_group(ingest_group([str(tmp_path / name)], kind))["records"]
-    result = reconcile(pools["invoice"], pools["bank"], pools["ledger"] if "ledger" in pools else [])
+    result = reconcile(pools["invoice"], pools["bank"], pools.get("ledger", []))
     # EUR invoice vs USD bank record — different currencies never match
     assert result["summary"]["invoice_bank_matched_count"] == 0

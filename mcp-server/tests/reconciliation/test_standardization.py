@@ -8,10 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from conftest import BANK_CSV, LEDGER_CSV
 from recon_server.ingestion import ingest_group
 from recon_server.standardization import normalize_date, parse_amount, standardize_group
-
-from conftest import BANK_CSV, LEDGER_CSV
 
 
 def _write(tmp_path: Path, name: str, content: str) -> str:

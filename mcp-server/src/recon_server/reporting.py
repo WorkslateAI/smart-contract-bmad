@@ -179,5 +179,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         lines.append("- None required")
         lines.append("")
     lines.append("---")
-    lines.append("*Journal entries are PROPOSED and require human approval. The platform never posts entries to any ledger.*")
+    lines.append(
+        "*Journal entries are PROPOSED and require human approval. "
+        "The platform never posts entries to any ledger.*"
+    )
     return "\n".join(lines)

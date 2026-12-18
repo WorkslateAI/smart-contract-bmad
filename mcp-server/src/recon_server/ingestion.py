@@ -173,7 +173,7 @@ def resolve_reference(reference: str) -> Path:
     """Resolve a file reference (filesystem path or file:// URI) to a Path."""
     if reference.startswith("file://"):
         parsed = urlparse(reference)
-        path = Path(unquote(parsed.path.lstrip("/"))) if parsed.netloc == "" else Path(unquote(parsed.path))
+        path = Path(unquote(parsed.path))
         # Windows file URIs: file:///C:/... → strip the leading slash before drive letter
         text = unquote(parsed.path)
         if re.match(r"^/[A-Za-z]:/", text):

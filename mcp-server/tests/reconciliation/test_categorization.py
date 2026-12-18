@@ -6,11 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from conftest import BANK_CSV, CHART
 from recon_server.categorization import categorize_records, validate_chart
 from recon_server.ingestion import ingest_group
 from recon_server.standardization import standardize_group
-
-from conftest import BANK_CSV, CHART
 
 
 def _records(tmp_path: Path, content: str = BANK_CSV, kind: str = "bank"):
