@@ -10,7 +10,7 @@
 # `connectors` bundle. There are no separate zeebe/operate/tasklist services.
 set -euo pipefail
 
-compose=(docker compose -p "smart-contract-workflow-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yaml)
+compose=(docker compose -p "smart-contract-workflow-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yaml -f tests/docker-compose.e2e.yaml)
 export APP_HOST_PORT="${APP_HOST_PORT:-3443}"
 export KEYCLOAK_HOST_PORT="${KEYCLOAK_HOST_PORT:-37090}"
 export MONGODB_HOST_PORT="${MONGODB_HOST_PORT:-38017}"
@@ -58,7 +58,11 @@ if "${compose[@]}" config | grep -Eq '([0-9]{1,3}\.){3}[0-9]{1,3}' ; then
   fi
 fi
 
-"${compose[@]}" up --build -d
+build_args=()
+if [[ "${E2E_BUILD:-true}" == "true" ]]; then
+  build_args+=(--build)
+fi
+"${compose[@]}" up "${build_args[@]}" -d
 
 wait_http() {
   local url="$1" name="$2" attempts="$3"

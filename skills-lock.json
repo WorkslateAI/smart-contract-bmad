@@ -48,12 +48,6 @@
       "source": "bmad-code-org/BMAD-METHOD",
       "sourceType": "github"
     },
-    "bmad-build": {
-      "computedHash": "",
-      "skillPath": "skills/bmad-build/SKILL.md",
-      "source": "bmad-code-org/BMAD-METHOD",
-      "sourceType": "github"
-    },
     "bmad-build-auto": {
       "computedHash": "",
       "skillPath": "skills/bmad-build-auto/SKILL.md",

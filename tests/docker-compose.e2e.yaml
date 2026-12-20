@@ -1,0 +1,21 @@
+services:
+  app:
+    image: smart-contract-app-e2e:local
+  orchestration:
+    healthcheck:
+      start_period: 300s
+      retries: 60
+  mongodb-setup:
+    environment:
+      MONGODB_REPLICA_SET_HOST: mongodb:27017
+  connectors:
+    environment:
+      CAMUNDA_CLIENT_AUTH_METHOD: none
+
+networks:
+  smart-contract:
+    name: ${COMPOSE_PROJECT_NAME}_smart-contract
+
+configs:
+  orchestration-config:
+    file: ./configuration/application-h2.yaml

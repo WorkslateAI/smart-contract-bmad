@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compose=(docker compose -p "smart-contract-e2e-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yaml)
+compose=(docker compose -p "smart-contract-e2e-${BASHPID:-$$}-${RANDOM}" -f deployment/docker-compose.yaml -f tests/docker-compose.e2e.yaml)
 export APP_HOST_PORT="${APP_HOST_PORT:-2443}"
 export MONGODB_HOST_PORT="${MONGODB_HOST_PORT:-28017}"
 export KAFKA_HOST_PORT="${KAFKA_HOST_PORT:-29092}"
 export KAFKA_UI_HOST_PORT="${KAFKA_UI_HOST_PORT:-28084}"
 export ANVIL_HOST_PORT="${ANVIL_HOST_PORT:-28545}"
 export KEYCLOAK_HOST_PORT="${KEYCLOAK_HOST_PORT:-27090}"
+export ZEEBE_GATEWAY_HOST_PORT="${ZEEBE_GATEWAY_HOST_PORT:-26501}"
+export ZEEBE_REST_HOST_PORT="${ZEEBE_REST_HOST_PORT:-28088}"
+export ZEEBE_MONITORING_HOST_PORT="${ZEEBE_MONITORING_HOST_PORT:-29600}"
+export CONNECTORS_HOST_PORT="${CONNECTORS_HOST_PORT:-28086}"
 export ANVIL_RPC_URL="http://127.0.0.1:${ANVIL_HOST_PORT}"
 
 cleanup() {
@@ -25,7 +29,11 @@ fi
 app_curl=(curl -k)
 app_base="https://127.0.0.1:${APP_HOST_PORT}"
 
-"${compose[@]}" up --build -d
+build_args=()
+if [[ "${E2E_BUILD:-true}" == "true" ]]; then
+  build_args+=(--build)
+fi
+"${compose[@]}" up "${build_args[@]}" -d
 
 for attempt in $(seq 1 90); do
   if "${app_curl[@]}" --fail --silent "${app_base}/actuator/health/readiness" >/dev/null; then

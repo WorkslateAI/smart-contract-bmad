@@ -10,7 +10,7 @@ try {
   // the replica-set redirect; containers resolve it via the host-gateway entry.
   rs.initiate({
     _id: "rs0",
-    members: [{ _id: 0, host: "host.docker.internal:27017" }]
+    members: [{ _id: 0, host: process.env.MONGODB_REPLICA_SET_HOST || "host.docker.internal:27017" }]
   });
 }'
 
