@@ -1,6 +1,6 @@
 # Camunda Containerization Inventory
 
-Analysis of the existing deployment for containerization of Camunda 8.9.18. This
+Analysis of the existing deployment for containerization of Camunda 8.10.13. This
 document is the baseline for the remaining Epic-9 work: every service, port,
 environment variable, and image that the Docker stack must preserve, plus the
 incompatibilities found and fixed during containerization.
@@ -20,9 +20,9 @@ No standalone worker containers exist; all workers run inside the single
 
 | Service | Image (before) | Image (after) | Ports | Notes |
 | --- | --- | --- | --- | --- |
-| Zeebe broker + gateway | `camunda/zeebe:8.9.18` | unchanged | `26500` gRPC, `8080` REST, `9600` monitoring | `workflow` profile; Elasticsearch exporter enabled |
-| Operate | `camunda/operate:8.9.18` | unchanged | `8080` (published as `OPERATE_HOST_PORT`, default 8081) | `workflow` profile |
-| Tasklist | `camunda/tasklist:8.9.18` | unchanged | `8080` (published as `TASKLIST_HOST_PORT`, default 8082) | `workflow` profile |
+| Zeebe broker + gateway | `camunda/zeebe:8.10.13` | unchanged | `26500` gRPC, `8080` REST, `9600` monitoring | `workflow` profile; Elasticsearch exporter enabled |
+| Operate | `camunda/operate:8.10.13` | unchanged | `8080` (published as `OPERATE_HOST_PORT`, default 8081) | `workflow` profile |
+| Tasklist | `camunda/tasklist:8.10.13` | unchanged | `8080` (published as `TASKLIST_HOST_PORT`, default 8082) | `workflow` profile |
 | Elasticsearch | `docker.elastic.co/elasticsearch/elasticsearch:8.13.0` | unchanged | `9200` (published as `ELASTICSEARCH_HOST_PORT`) | `workflow` profile, single-node, security off (dev) |
 | Keycloak | `quay.io/keycloak/keycloak:latest` | `quay.io/keycloak/keycloak:26.4` | `8080` → host `KEYCLOAK_HOST_PORT` (7090) | `start-dev`, bootstrap admin from env |
 | MongoDB | `mongo:latest` | `mongo:8.0` | `27017` → `MONGODB_HOST_PORT` | single-node replica set `rs0` |
@@ -100,12 +100,12 @@ pinned so builds are reproducible.
 8. The Keycloak healthcheck's `$status` shell variable was blanked by Compose
    interpolation, so the check never evaluated the HTTP status — escaped as
    `$$status`.
-9. Zeebe 8.9 auto-enables the unified `camundaexporter`, which defaults its
+9. Zeebe 8.10 auto-enables the unified `camundaexporter`, which defaults its
    Elasticsearch URL to `localhost:9200`; unreachable in-container, it blocked
    broker readiness — `CAMUNDA_DATA_SECONDARYSTORAGE_*` now targets
-   `elasticsearch:9200`. Operate/Tasklist 8.9 consume the unified exporter's
+   `elasticsearch:9200`. Operate/Tasklist 8.10 consume the unified exporter's
    indices; the legacy `ElasticsearchExporter` is kept for `zeebe-record`.
-10. Zeebe 8.9 rejects unauthenticated API calls by default
+10. Zeebe 8.10 rejects unauthenticated API calls by default
     (`/v2/deployments` returned 400 on a null Authentication). The dev stack
     sets `CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTED_API=true`, matching the
     app's credential-free client and the unauthenticated Elasticsearch setup.

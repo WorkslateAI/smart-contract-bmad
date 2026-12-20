@@ -1,15 +1,15 @@
-# Story 9.4 — Configure Camunda 8.9.18 Services
+# Story 9.4 — Configure Camunda 8.10.13 Services
 
 **Story Points:** 5
 **Status:** Done
 
 As an application developer,
-I want Camunda 8.9.18 components configured correctly within Docker,
+I want Camunda 8.10.13 components configured correctly within Docker,
 so that existing workflows and application integrations continue to operate.
 
 ## Acceptance Criteria
 
-- Required Camunda 8.9.18 components are configured.
+- Required Camunda 8.10.13 components are configured.
 - Component versions are compatible.
 - Zeebe connectivity is configured correctly.
 - Operate and Tasklist connectivity is validated where applicable.
@@ -24,4 +24,4 @@ so that existing workflows and application integrations continue to operate.
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-04
+- Epic — [Containerize Camunda 8.10.13 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-04

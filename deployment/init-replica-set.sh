@@ -5,9 +5,12 @@ mongosh "mongodb://mongodb:27017/admin" --quiet --eval '
 try {
   rs.status();
 } catch (error) {
+  // Advertise host.docker.internal so drivers outside the compose network
+  // (e.g. mongosh/clients on the Windows host via localhost:27017) can follow
+  // the replica-set redirect; containers resolve it via the host-gateway entry.
   rs.initiate({
     _id: "rs0",
-    members: [{ _id: 0, host: "mongodb:27017" }]
+    members: [{ _id: 0, host: "host.docker.internal:27017" }]
   });
 }'
 

@@ -1,27 +1,31 @@
-# Story 11.8 — Consolidated Reconciliation Response to Claude MCP Client
+# Story 11.8 — Dispute Gateway and Kafka Dispute Publication Worker
 
-**Story Points:** 8
+**Story Points:** 5
 **Status:** Ready
 
-As an MCP client integrator,
-I want a final response stage that returns complete, structured reconciliation results to Claude through the `reconcile-transfer` tool interaction,
-so that Claude receives machine-readable results rather than unformatted text.
+As a reconciliation platform engineer,
+I want the Step 6 Exclusive Gateway routing disputed transactions to the `reconciliation.kafka.publish-dispute` worker and bypassing publication otherwise,
+so that downstream systems receive exactly one idempotent dispute event per disputed transaction and nothing else.
 
 ## Acceptance Criteria
 
-- A final response stage returns the completed reconciliation results through the MCP tool interaction associated with `reconcile-transfer`.
-- The response contains all thirteen required elements: reconciliation execution ID; overall reconciliation status; source document references; total transactions processed; matched transaction count; unmatched transaction count; disputed transaction count; total matched financial value; total discrepancy value; approval status and approver details; Kafka dispute publication status; reconciliation evidence references; execution timestamps.
-- The response is structured (typed schema), not unformatted text; a documented Claude response contract defines field names, types, and nullability.
-- Asynchronous execution: a correlation-based completion response mechanism is implemented (correlation ID propagated from process start to response delivery).
-- Synchronous execution: the result is returned only when the workflow has completed.
-- Response assembly reads exclusively from the central process-variable schema, no ad-hoc variable access.
-- Tests cover both synchronous completion and asynchronous correlation-based delivery, including the no-dispute path (Kafka status reports skipped).
+- An Exclusive Gateway evaluates approval results and transaction dispute status with mutually exclusive and exhaustive conditions.
+- Route A (disputed transactions present): `KafkaDisputeWorker` implements job type `reconciliation.kafka.publish-dispute` using the reusable worker pattern — constructs structured Kafka events, publishes dispute transactions to the configured dispute topic, and includes transaction IDs, correlation IDs, financial differences, and evidence references in every event.
+- Route B (no disputed transactions): bypasses Kafka publication and continues directly to the final response stage.
+- Approved, non-disputed transactions are never published as dispute events.
+- Idempotency is implemented so retried or repeated worker executions never produce duplicate dispute events (deterministic event keys plus producer idempotence configuration).
+- Retry and failure handling distinguish transient broker failures (job retry with backoff) from permanent failures (BPMN error / recorded failure status) per the epic reliability requirements.
+- Kafka producer configuration — bootstrap servers, dispute topic, serialization, delivery guarantees, idempotency — is fully externalized per the Story 11.2 configuration.
+- The Kafka producer contract (topic, key, value schema, headers) is documented.
+- `disputePublicationStatus` is written to process variables per the central schema for consumption by the final response worker.
+- Tests using Testcontainers Kafka cover: publication with disputes, bypass without disputes, idempotency on retry, non-disputed transactions never being published, and producer failure handling.
 
 ## Dependencies
 
-- Story 11.7 — Kafka publication status feeds the response.
-- Story 11.2 — the `reconcile-transfer` MCP tool contract is defined at entry.
+- Story 11.1 — variable schema.
+- Story 11.2 — Kafka configuration and reusable worker pattern.
+- Story 11.7 — approval decision feeding the gateway.
 
 ## References
 
-- Epic — [Camunda BPMN Reconciliation Workflow](../../epics/epic-11-workflow.md), Step 7
+- Epic — [Implement and Deploy AI-Powered Financial Reconciliation Workflow](../../epics/epic-11-workflow.md), Section 3 Step 6 (Dispute Processing) and Section 5 (Kafka Configuration)

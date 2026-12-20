@@ -23,4 +23,4 @@ so that the same Docker images can be used across development and testing enviro
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-06
+- Epic — [Containerize camunda 8.10.13 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-06

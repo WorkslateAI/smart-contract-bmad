@@ -24,4 +24,4 @@ so that the application can be built and executed inside Docker containers.
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-02
+- Epic — [Containerize camunda 8.10.13 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-02

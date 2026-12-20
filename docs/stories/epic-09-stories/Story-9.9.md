@@ -25,4 +25,4 @@ so that the containerized Camunda environment can be tested reliably.
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-09
+- Epic — [Containerize camunda 8.10.13 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-09

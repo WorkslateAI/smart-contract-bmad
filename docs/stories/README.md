@@ -139,12 +139,12 @@
 - [Story 8.11: Refactor sweep](epic-08-stories/Story-8.11.md) — 2 points ? **Done**
 - [Story 8.12: End-to-end OWASP verification against the hostile corpus](epic-08-stories/Story-8.12.md) — 5 points ? **Done**
 
-## Epic 9: Containerize Camunda 8.9.18 Using Docker and Docker Compose
+## Epic 9: Containerize Camunda 8.10.13 Using Docker and Docker Compose
 
 - [Story 9.1: Analyze existing Camunda deployment](epic-09-stories/Story-9.1.md) — 3 points ? **Done**
 - [Story 9.2: Create or update Dockerfiles](epic-09-stories/Story-9.2.md) — 5 points ? **Done**
 - [Story 9.3: Implement Docker Compose orchestration](epic-09-stories/Story-9.3.md) — 5 points ? **Done**
-- [Story 9.4: Configure Camunda 8.9.18 services](epic-09-stories/Story-9.4.md) — 5 points ? **Done**
+- [Story 9.4: Configure Camunda 8.10.13 services](epic-09-stories/Story-9.4.md) — 5 points ? **Done**
 - [Story 9.5: Implement container networking and persistence](epic-09-stories/Story-9.5.md) — 3 points ? **Done**
 - [Story 9.6: Implement environment configuration](epic-09-stories/Story-9.6.md) — 3 points ? **Done**
 - [Story 9.7: Implement container security hardening](epic-09-stories/Story-9.7.md) — 3 points ? **Done**
@@ -171,7 +171,7 @@ Epic scope was revised 2026-12-16 (see [the epic](../epics/epic-10-reconciliatio
 ## Epic 11: Camunda BPMN Reconciliation Workflow
 
 - [Story 11.1: Process Design, Architecture Diagram, and Central Variable Schema](epic-11-stories/Story-11.1.md) — 5 points — **Ready**
-- [Story 11.2: Dual Process Entry Points - Form Start Event and MCP Trigger](epic-11-stories/Story-11.2.md) — 8 points — **Ready**
+- [Story 11.2: Dual Process Entry Points - Form Start Event and MCP Client Connector](epic-11-stories/Story-11.2.md) — 8 points — **Ready**
 - [Story 11.3: AWS Bedrock AI Agent Task - Initial Data Analysis](epic-11-stories/Story-11.3.md) — 8 points — **Ready**
 - [Story 11.4: Ad-Hoc Subprocess - MCP-Based Reconciliation Activities](epic-11-stories/Story-11.4.md) — 13 points — **Ready**
 - [Story 11.5: Iterative Reconciliation Loop with Controlled Exit](epic-11-stories/Story-11.5.md) — 8 points — **Ready**

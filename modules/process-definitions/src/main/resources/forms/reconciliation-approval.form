@@ -1,0 +1,52 @@
+{
+  "id": "reconciliation-approval",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "text": "# Reconciliation approval\nReview the consolidated reconciliation results, then record your decision."
+    },
+    {
+      "type": "text",
+      "text": "## Summary\nStatus: {{reconciliationStatus}} — confidence: {{reconciliationConfidence}} — iterations: {{iterationCount}}"
+    },
+    {
+      "type": "textarea",
+      "label": "AI analysis summary",
+      "key": "aiAnalysisSummary",
+      "value": "=aiAnalysis.summary",
+      "readonly": true,
+      "validate": { "required": false }
+    },
+    {
+      "type": "text",
+      "text": "Matched: {{matchedTransactions}} — Unmatched: {{unmatchedTransactions}} — Disputed: {{disputedTransactions}}\nEvidence: {{reconciliationEvidence}}\nExceptions: {{reconciliationExceptions}}"
+    },
+    {
+      "type": "radio",
+      "label": "Approval decision",
+      "key": "approvalOutcome",
+      "validate": { "required": true },
+      "values": [
+        { "label": "Approved", "value": "APPROVED" },
+        { "label": "Rejected", "value": "REJECTED" },
+        { "label": "Requires additional investigation", "value": "INVESTIGATION_REQUIRED" }
+      ]
+    },
+    {
+      "type": "textfield",
+      "label": "Approver identity",
+      "key": "approverIdentity",
+      "validate": { "required": true }
+    },
+    {
+      "type": "textarea",
+      "label": "Comments",
+      "key": "approvalComments",
+      "validate": { "required": false }
+    }
+  ],
+  "schemaVersion": 16,
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.13"
+}

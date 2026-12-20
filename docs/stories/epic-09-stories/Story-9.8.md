@@ -23,4 +23,4 @@ so that unhealthy services can be detected and recovered appropriately.
 
 ## References
 
-- Epic — [Containerize Camunda 8.9.18 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-08
+- Epic — [Containerize camunda 8.10.13 Using Docker and Docker Compose](../../epics/epic-09-Camunda-Containerize.md), STORY-08

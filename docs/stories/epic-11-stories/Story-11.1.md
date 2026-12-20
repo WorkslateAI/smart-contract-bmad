@@ -1,21 +1,23 @@
-# Story 11.1 — Process Design, Architecture Diagram, and Central Variable Schema
+# Story 11.1 — Architecture Blueprint, Worker-Type Catalog, and Central Process-Variable Schema
 
 **Story Points:** 5
 **Status:** Ready
 
-As a process architect,
-I want a validated seven-stage process design, architecture diagram, and central process-variable schema,
-so that all downstream BPMN implementation stories share one contract and one structural blueprint.
+As a workflow architect,
+I want the seven-stage reconciliation process blueprinted with an architecture diagram, a catalog of the exact Java worker types, and a central typed process-variable schema,
+so that all implementation stories share one authoritative contract and worker types match exactly between BPMN XML and Java implementations.
 
 ## Acceptance Criteria
 
-- A workflow architecture diagram is produced showing all seven stages and both entry paths (form submission, MCP trigger) converging into a single exclusive gateway.
-- The exact logical sequence is preserved: Step 1 dual entry → Step 2 Bedrock AI agent → Step 3 ad-hoc subprocess → Step 4 iterative AI evaluation loop → Step 5 human approval → Step 6 dispute gateway/Kafka → Step 7 consolidated response to Claude.
-- No stages are merged, reordered, or substituted with a generic service-task-only workflow.
-- A central process-variable schema is defined covering: input documents, extracted transaction data, normalized financial records, MCP execution results, AI analysis, reconciliation findings, approval decisions, dispute events, and final response.
-- Each variable has a declared name, type, owning stage, and producer/consumer mapping.
-- The schema and diagram are reviewed and versioned in the repository for implementation stories to reference.
-- No BPMN executable XML is implemented in this story.
+- A workflow architecture diagram is produced showing all seven stages in the exact epic sequence: dual entry convergence → AWS Bedrock AI analysis → MCP-driven Ad-Hoc Subprocess → iterative AI evaluation loop → human approval → dispute gateway/Kafka → consolidated response to Claude.
+- The diagram depicts both entry paths (User Form Start Event; MCP start where the external Claude MCP client invokes the internal `reconcile` tool and the MCP server initiates the Camunda process) converging through a single Exclusive Gateway — alternative starts, never parallel execution.
+- A worker-type catalog is defined listing every Zeebe job type exactly as it will appear in both BPMN XML and Java code: `reconciliation.ai.analyze`, `reconciliation.ai.evaluate`, `reconciliation.kafka.publish-dispute`, `reconciliation.response.publish`, and the twelve ad-hoc activity types (`reconciliation.bank.extract`, `reconciliation.ledger.extract`, `reconciliation.invoice.extract`, `reconciliation.transaction.normalize`, `reconciliation.counterparty.identify`, `reconciliation.transaction.match`, `reconciliation.amount.validate`, `reconciliation.date.validate`, `reconciliation.duplicate.detect`, `reconciliation.missing.identify`, `reconciliation.discrepancy.classify`, `reconciliation.evidence.generate`).
+- A central typed process-variable schema is defined covering the epic variable set: `executionId`, `correlationId`, `bankStatementReferences`, `ledgerReferences`, `invoiceReferences`, `extractedBankTransactions`, `extractedLedgerTransactions`, `extractedInvoiceTransactions`, `normalizedTransactions`, `counterpartyMappings`, `matchedTransactions`, `unmatchedTransactions`, `disputedTransactions`, `reconciliationExceptions`, `reconciliationEvidence`, `reconciliationConfidence`, `iterationCount`, `maximumIterations`, `reconciliationStatus`, `approvalDecision`, `approverIdentity`, `disputePublicationStatus`, `finalReconciliationResponse`.
+- Each process variable has a declared name, type, producing worker/element, and consuming worker/element(s) — no inconsistent variable names between BPMN and Java workers.
+- Naming conventions for BPMN element IDs, worker types, process variables, and correlation keys are documented.
+- The existing architecture artifacts under `docs/architecture/epic-11/` are reconciled with the implementation epic (Java 25 / Spring Boot workers, Gradle, MCP Java client) or superseded by updated artifacts.
+- The design preserves the exact logical sequence of the seven stages — no merged stages, no unnecessary gateways, no generic service-task-only substitution.
+- The design artifacts are stored under `docs/` and referenced by all subsequent epic-11 stories.
 
 ## Dependencies
 
@@ -23,4 +25,4 @@ so that all downstream BPMN implementation stories share one contract and one st
 
 ## References
 
-- Epic — [Camunda BPMN Reconciliation Workflow](../../epics/epic-11-workflow.md)
+- Epic — [Implement and Deploy AI-Powered Financial Reconciliation Workflow](../../epics/epic-11-workflow.md), Sections 3 (Seven-Stage Sequence), 4 (Worker Architecture), 6 (BPMN Implementation), and 7 (Process Variables)

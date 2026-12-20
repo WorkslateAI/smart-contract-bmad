@@ -1,301 +1,493 @@
-# BMAD PROMPT: Design and Implement Camunda BPMN Reconciliation Workflow
+# EPIC: Implement and Deploy AI-Powered Financial Reconciliation Workflow
 
-## Objective
+## 1. Objective
 
-Design and implement an executable Camunda 8 BPMN 2.0 workflow for an AI-powered financial reconciliation process.
+Execute the implementation of a fully functional Camunda 8.10 BPMN 2.0 financial reconciliation workflow.
 
-The workflow must follow the seven stages below in the exact sequence specified. Generate valid BPMN XML, implementation configuration, service integrations, and process-variable mappings.
+This is an implementation epic, not a design-only exercise.
 
-Do not change the workflow sequence, merge stages, or introduce unnecessary gateways.
+BMAD must:
+- Generate executable BPMN 2.0 XML.
+- Implement Java 25 / Spring Boot job workers.
+- Configure Camunda 8.10 process execution.
+- Implement MCP client integration.
+- Integrate AWS Bedrock for AI orchestration.
+- Implement Kafka dispute-event publishing.
+- Configure process variables and worker mappings.
+- Generate automated integration and BPMN tests.
+- Deploy and verify the complete workflow.
 
-**Technology Stack:**
-- Camunda 8.10
-- BPMN 2.0
-- AWS Bedrock (LLM)
-- Model Context Protocol (MCP)
-- Claude as MCP client
-- Apache Kafka
-- Java 25 / Spring Boot
-- External task integrations where appropriate
+Do not stop after generating architecture, specifications, or stories. Execute the implementation and validate the results.
 
----
+## 2. Technology Stack
 
-## STEP 1 – Dual Process Entry Points
+| Component | Technology |
+|---|---|
+| Workflow Engine | Camunda 8.10 |
+| BPMN | BPMN 2.0 |
+| Application | Java 25 |
+| Framework | Spring Boot |
+| Workflow Workers | Zeebe Java Job Workers |
+| AI / LLM | AWS Bedrock |
+| AI Client | AWS SDK |
+| MCP | MCP Java Client |
+| MCP Server | http://localhost:8090/mcp |
+| MCP Client | Claude |
+| Messaging | Apache Kafka |
+| Configuration | application.yml |
+| Build | Maven |
+| Testing | JUnit 5, Testcontainers |
+| Deployment | Docker Compose |
 
-Create two independent process entry points that converge into a single Exclusive Gateway.
+## 3. Preserve the Seven-Stage BPMN Sequence
 
-### Path A: User Form Submission
-- Create a BPMN Form Start Event.
-- The form must accept exactly three file inputs:
-  1. Bank Statements
-  2. Internal Ledger Transactions
-  3. Customer Invoices
-- Validate file types, file availability, and metadata.
-- Store file references in process variables.
-- Make the uploaded documents accessible to subsequent AI processing stages.
+Implement the following process without changing its logical sequence.
 
-### Path B: MCP Trigger from Claude
-- Create an MCP-triggered process entry point.
-- Expose an MCP tool named `reconcile-transfer`.
-- Claude invokes this tool to initiate the reconciliation workflow.
-- Accept the three document references or corresponding file payloads through the MCP request.
-- Implement the MCP-to-Camunda integration using a supported process-start mechanism.
+### STEP 1 – Dual Process Entry
 
-### Gateway
-Both paths must converge into a single Exclusive Gateway.
+Implement two alternative process entry points:
 
-The gateway must ensure that either entry path can initiate the same downstream reconciliation process.
+A. User Form Start Event:
+- Bank Statements
+- Internal Ledger Transactions
+- Customer Invoices
 
-**Important:** These are alternative process entry paths, not simultaneously executing parallel tasks.
+B. MCP Start:
+- External Claude MCP client invokes internal `reconcile` tool.
+- MCP server initiates the Camunda process.
+- Accept the three document references or corresponding payloads.
 
----
+Both entry paths must converge into the same downstream process through an Exclusive Gateway.
 
-## STEP 2 – AI Agent: Initial Data Analysis
+Implement Java integration for the MCP-to-Camunda process-start mechanism.
 
-Create a Camunda AI Agent Task connected to AWS Bedrock.
+### STEP 2 – AWS Bedrock AI Agent
+
+Implement a Java worker responsible for initial AI analysis.
+
+Worker type:
+`reconciliation.ai.analyze`
 
 Responsibilities:
-- Connect to the configured AWS Bedrock LLM.
-- Access the three input documents.
-- Understand document structures and financial transaction data.
-- Extract relevant transaction information.
-- Identify data inconsistencies, missing fields, and potential matching keys.
-- Establish the initial reconciliation context.
+- Connect to AWS Bedrock.
+- Read document references.
+- Analyze document structures.
+- Identify transaction attributes.
+- Generate initial reconciliation context.
+- Store structured output in process variables.
 
-Expected output:
-- Normalized transaction context.
-- Document metadata.
-- Initial transaction classifications.
-- Reconciliation process variables.
+Use configurable Bedrock model identifiers and AWS credentials.
 
-The AI Agent must pass its output to Step 3.
+### STEP 3 – MCP-Driven Ad-Hoc Reconciliation Subprocess
 
----
+Implement an executable BPMN Ad-Hoc Subprocess.
 
-## STEP 3 – Ad-Hoc Subprocess: MCP-Based Reconciliation
+The subprocess must contain independently executable activities backed by Java workers.
 
-Create an Ad-Hoc Subprocess containing AI-assisted reconciliation activities.
+Internal MCP endpoint:
 
-The subprocess must coordinate with internal MCP tools to execute the reconciliation operations.
+`http://localhost:8090/mcp`
 
-Activities must be independently executable and selectable based on the reconciliation context.
+The Java MCP client must discover and invoke the corresponding internal tools.
 
-Include the following logical activities:
+Implement the following worker activities:
 
-1. Bank transaction extraction.
-2. Internal ledger transaction extraction.
-3. Invoice transaction extraction.
-4. Transaction normalization.
-5. Counterparty identification.
-6. Transaction correlation and matching.
-7. Amount and currency validation.
-8. Date and reference validation.
-9. Duplicate transaction detection.
-10. Missing transaction identification.
-11. Discrepancy and exception classification.
-12. Reconciliation evidence generation.
+| Activity | Java Worker Type |
+|---|---|
+| Bank Transaction Extraction | `reconciliation.bank.extract` |
+| Internal Ledger Extraction | `reconciliation.ledger.extract` |
+| Invoice Transaction Extraction | `reconciliation.invoice.extract` |
+| Transaction Normalization | `reconciliation.transaction.normalize` |
+| Counterparty Identification | `reconciliation.counterparty.identify` |
+| Transaction Correlation & Matching | `reconciliation.transaction.match` |
+| Amount & Currency Validation | `reconciliation.amount.validate` |
+| Date & Reference Validation | `reconciliation.date.validate` |
+| Duplicate Detection | `reconciliation.duplicate.detect` |
+| Missing Transaction Identification | `reconciliation.missing.identify` |
+| Discrepancy Classification | `reconciliation.discrepancy.classify` |
+| Evidence Generation | `reconciliation.evidence.generate` |
 
-MCP Integration:
-- Each logical activity must be mapped to an appropriate internal MCP tool.
-- Define MCP tool input/output contracts.
-- Maintain transaction-level traceability.
-- Preserve intermediate results in process variables.
-- Allow activities to execute in the appropriate order or independently where dependencies permit.
+Each Java worker must:
+1. Subscribe to its designated Zeebe job type.
+2. Receive process variables.
+3. Invoke the appropriate MCP tool.
+4. Validate the MCP response.
+5. Map the response into process variables.
+6. Complete the Zeebe job.
+7. Handle failures and retries.
 
-Expected output:
+Do not implement the actual reconciliation business logic exclusively inside the AI agent.
+
+The MCP server remains responsible for reconciliation operations.
+
+Java workers provide the orchestration and integration layer.
+
+### STEP 4 – Iterative AI Reconciliation
+
+Implement a Java worker:
+
+`reconciliation.ai.evaluate`
+
+Responsibilities:
+- Evaluate MCP reconciliation results.
+- Review unmatched transactions.
+- Identify additional matching opportunities.
+- Evaluate confidence scores.
+- Determine whether additional reconciliation is necessary.
+
+Implement an explicit BPMN iteration mechanism.
+
+Requirements:
+- Return to Step 3 when further reconciliation is required.
+- Continue to Step 5 when reconciliation is complete.
+- Maintain iteration counters.
+- Configure maximum iteration limits.
+- Prevent infinite loops.
+
+### STEP 5 – Human Approval
+
+Implement a Camunda User Task.
+
+Present:
+- Reconciliation summary.
 - Matched transactions.
 - Unmatched transactions.
 - Disputed transactions.
-- Reconciliation exceptions.
-- Supporting evidence.
-- Confidence scores.
-- Consolidated reconciliation findings.
-
-The subprocess must return its results to Step 4.
-
----
-
-## STEP 4 – AI Agent: Iterative Reconciliation
-
-Route the output of Step 3 back into the AI Agent defined in Step 2.
-
-The AI Agent must:
-- Consume the results from the Ad-Hoc Subprocess.
-- Re-evaluate transaction correlations.
-- Review unmatched and disputed transactions.
-- Identify additional matching opportunities.
-- Determine whether further MCP activities are required.
-- Update reconciliation confidence and evidence.
-
-Implement a controlled iteration mechanism.
-
-If additional reconciliation is required:
-- Return to Step 3.
-- Execute the required MCP activities.
-- Return to Step 4 for AI evaluation.
-
-If reconciliation is complete:
-- Exit the iteration loop.
-- Continue to Step 5.
-
-Implement explicit loop-exit conditions, iteration tracking, and maximum iteration limits to prevent infinite execution.
-
----
-
-## STEP 5 – Human Approval
-
-Create a Camunda User Task for reconciliation approval.
-
-The approval task must present:
-- Consolidated reconciliation summary.
-- Matched transaction details.
-- Unmatched transactions.
-- Disputed transactions.
 - Financial differences.
-- AI confidence scores.
-- Supporting reconciliation evidence.
+- Confidence scores.
+- Supporting evidence.
 
-Approval outcomes:
-- Approved.
-- Rejected.
-- Requires additional investigation.
+Capture:
+- Approver identity.
+- Approval decision.
+- Comments.
+- Approval timestamp.
 
-Persist the approver identity, timestamp, decision, and comments.
+Supported outcomes:
+- APPROVED
+- REJECTED
+- INVESTIGATION_REQUIRED
 
-Route the completed approval decision to Step 6.
+### STEP 6 – Dispute Processing
 
----
+Implement an Exclusive Gateway.
 
-## STEP 6 – Exclusive Gateway: Dispute Processing
+For disputed transactions, execute Java worker:
 
-Create an Exclusive Gateway to evaluate the reconciliation approval results and transaction dispute status.
+`reconciliation.kafka.publish-dispute`
 
-Implement the following routing:
+Responsibilities:
+- Construct structured Kafka events.
+- Publish dispute transactions.
+- Include transaction IDs and correlation IDs.
+- Include financial differences and evidence references.
+- Implement idempotency.
+- Implement retry and failure handling.
 
-### Route A: Disputed Transactions
-- Identify disputed transactions.
-- Construct a structured Kafka message.
-- Publish the dispute event to the configured Kafka topic.
-- Include transaction identifiers, dispute classifications, financial differences, evidence references, and correlation IDs.
-- Ensure message delivery and retry handling.
-- Maintain idempotency to prevent duplicate dispute events.
+For non-disputed transactions, bypass Kafka publication.
 
-### Route B: No Disputed Transactions
-- Skip dispute-event publication.
-- Continue directly to the final response stage.
+### STEP 7 – Consolidated Response to Claude
 
-Do not publish approved, non-disputed transactions as dispute events.
+Implement Java worker:
 
----
+`reconciliation.response.publish`
 
-## STEP 7 – Consolidated Response to Claude
+Responsibilities:
+- Consolidate reconciliation results.
+- Generate structured JSON response.
+- Include execution ID and process status.
+- Include matched, unmatched and disputed counts.
+- Include financial reconciliation totals.
+- Include approval information.
+- Include Kafka publication status.
+- Include evidence references.
 
-Create the final response stage to return the completed reconciliation results to Claude through the MCP client interaction.
+Return the final response through the MCP `reconcile` interaction.
 
-The response must contain:
-
-1. Reconciliation execution ID.
-2. Overall reconciliation status.
-3. Source document references.
-4. Total transactions processed.
-5. Matched transaction count.
-6. Unmatched transaction count.
-7. Disputed transaction count.
-8. Total matched financial value.
-9. Total discrepancy value.
-10. Approval status and approver details.
-11. Kafka dispute publication status.
-12. Reconciliation evidence references.
-13. Execution timestamps.
-
-Expose the final response through the MCP tool interaction associated with `reconcile-transfer`.
-
-Ensure that Claude receives a structured response rather than an unformatted text result.
-
-For asynchronous execution, implement a correlation-based completion response mechanism. For synchronous execution, return the result only when the workflow has completed.
+Support asynchronous completion using correlation IDs.
 
 ---
 
-# BPMN IMPLEMENTATION REQUIREMENTS
+## 4. Java Worker Implementation Architecture
 
-Generate the following deliverables:
+Create a dedicated Java worker application.
 
-### 1. BPMN Workflow
-- Executable BPMN 2.0 XML.
-- Valid Camunda 8.10 extensions.
-- Correct Start Events.
-- Correct Exclusive Gateways.
-- Correct Ad-Hoc Subprocess.
-- Correct AI Agent Task configuration.
-- Correct User Task.
-- Correct Sequence Flows.
-- Correct looping mechanism.
-- Correct Message Events where required.
+Suggested package structure:
 
-### 2. Process Architecture
-Generate a workflow architecture diagram showing all seven stages and both entry paths.
+com.workslate.reconciliation
+|
++-- configuration
+|   +-- CamundaConfiguration
+|   +-- McpConfiguration
+|   +-- BedrockConfiguration
+|   +-- KafkaConfiguration
+|
++-- workers
+|   +-- DocumentValidationWorker
+|   +-- InitialAnalysisWorker
+|   +-- BankExtractionWorker
+|   +-- LedgerExtractionWorker
+|   +-- InvoiceExtractionWorker
+|   +-- TransactionNormalizationWorker
+|   +-- CounterpartyIdentificationWorker
+|   +-- TransactionMatchingWorker
+|   +-- AmountValidationWorker
+|   +-- DateValidationWorker
+|   +-- DuplicateDetectionWorker
+|   +-- MissingTransactionWorker
+|   +-- DiscrepancyClassificationWorker
+|   +-- EvidenceGenerationWorker
+|   +-- ReconciliationEvaluationWorker
+|   +-- KafkaDisputeWorker
+|   +-- FinalResponseWorker
+|
++-- mcp
+|   +-- McpClient
+|   +-- McpToolRegistry
+|   +-- McpToolInvoker
+|
++-- ai
+|   +-- BedrockClient
+|   +-- ReconciliationAgent
+|
++-- kafka
+|   +-- DisputeEventProducer
+|
++-- model
+|   +-- ReconciliationContext
+|   +-- Transaction
+|   +-- ReconciliationResult
+|   +-- DisputeEvent
+|   +-- ApprovalDecision
+|
++-- service
+|   +-- ReconciliationService
+|   +-- DocumentService
+|   +-- ReconciliationResultService
+|
++-- exception
+|   +-- WorkerException
+|   +-- McpInvocationException
+|   +-- ReconciliationException
 
-### 3. Process Variables
-Define a central process-variable schema covering:
-- Input documents.
-- Extracted transaction data.
-- Normalized financial records.
-- MCP execution results.
-- AI analysis.
-- Reconciliation findings.
-- Approval decisions.
-- Dispute events.
-- Final response.
+Use a reusable worker implementation pattern instead of duplicating job-handling logic.
 
-### 4. Integration Contracts
-Define:
-- MCP tool `reconcile-transfer`.
-- Internal MCP tool contracts.
-- AWS Bedrock integration.
-- Kafka producer contract.
-- Claude response contract.
+Implement centralized:
+- Job completion.
+- Job failure.
+- Retry handling.
+- Exception mapping.
+- Structured logging.
+- Correlation ID propagation.
 
-### 5. Error Handling
+## 5. Configuration Requirements
+
+Create environment-driven configuration using `application.yml`.
+
+Include:
+
+### Camunda
+- Cluster connection.
+- Gateway address.
+- Authentication.
+- Tenant configuration where applicable.
+- Worker execution settings.
+- Job timeout.
+- Retry configuration.
+
+### MCP
+- Endpoint URL.
+- Connection timeout.
+- Request timeout.
+- Authentication where required.
+- Tool discovery.
+- Tool invocation settings.
+
+### AWS Bedrock
+- AWS region.
+- Model ID.
+- Credentials provider.
+- Connection timeout.
+- Inference configuration.
+
+### Kafka
+- Bootstrap servers.
+- Producer configuration.
+- Dispute topic.
+- Serialization.
+- Delivery guarantees.
+- Idempotency configuration.
+
+All environment-specific values must be externally configurable.
+
+Never hardcode credentials, tokens, endpoints or environment-specific secrets inside Java classes.
+
+Provide:
+- application.yml
+- application-local.yml
+- application-dev.yml
+- application-prod.yml
+- .env.example
+
+## 6. BPMN Implementation
+
+Generate the actual executable BPMN XML.
+
+Requirements:
+- Preserve all seven stages.
+- Preserve both process entry paths.
+- Implement the Exclusive Gateways.
+- Implement the Ad-Hoc Subprocess.
+- Configure Java worker task types.
+- Configure all required process-variable mappings.
+- Implement the AI iteration loop.
+- Implement the User Task.
+- Implement Kafka dispute routing.
+- Implement final response handling.
+
+Every Java worker task must have a corresponding BPMN task definition.
+
+Worker types must match exactly between BPMN XML and Java implementations.
+
+Do not replace the requested workflow with a generic service-task diagram.
+
+## 7. Process Variables
+
+Create centralized typed process-variable models.
+
+Include:
+
+- executionId
+- correlationId
+- bankStatementReferences
+- ledgerReferences
+- invoiceReferences
+- extractedBankTransactions
+- extractedLedgerTransactions
+- extractedInvoiceTransactions
+- normalizedTransactions
+- counterpartyMappings
+- matchedTransactions
+- unmatchedTransactions
+- disputedTransactions
+- reconciliationExceptions
+- reconciliationEvidence
+- reconciliationConfidence
+- iterationCount
+- maximumIterations
+- reconciliationStatus
+- approvalDecision
+- approverIdentity
+- disputePublicationStatus
+- finalReconciliationResponse
+
+Avoid inconsistent variable names between BPMN and Java workers.
+
+## 8. Error Handling and Reliability
+
 Implement:
-- Boundary error events where appropriate.
-- Retry policies.
-- Technical failure handling.
-- Business exception handling.
-- Timeout handling.
-- Idempotency.
-- Audit logging.
+- Zeebe job retries.
+- Exponential backoff where appropriate.
+- BPMN boundary error events.
+- Technical versus business exceptions.
+- MCP connection failures.
+- AWS Bedrock failures.
+- Kafka publication failures.
+- Worker timeout handling.
+- Duplicate execution prevention.
+- Idempotent processing.
+- Structured audit logging.
 
-### 6. Validation
-Validate the generated BPMN XML against Camunda 8.10 compatibility requirements.
+Do not silently swallow worker exceptions.
 
-Ensure:
-- Every element has a valid incoming/outgoing connection.
-- Gateway conditions are mutually exclusive.
-- The iteration loop has a valid exit path.
-- All process variables are explicitly mapped.
-- MCP and Kafka integrations have defined contracts.
-- No disconnected BPMN elements exist.
+## 9. BMAD Execution Instructions
 
-## FINAL ACCEPTANCE CRITERIA
+Execute the following BMAD development lifecycle:
 
-The final workflow must preserve this exact logical sequence:
+1. Analyze the existing repository and identify its current architecture.
+2. Inspect existing Camunda, Spring Boot and MCP implementations.
+3. Generate or update the PRD and architecture artifacts.
+4. Create the implementation epic and development stories.
+5. Generate executable BPMN XML.
+6. Implement Java 25 / Spring Boot workers.
+7. Implement MCP client integration.
+8. Implement AWS Bedrock integration.
+9. Implement Kafka integration.
+10. Implement externalized configuration.
+11. Create unit and integration tests.
+12. Validate BPMN XML against Camunda 8.10.
+13. Deploy the application and workflow.
+14. Execute an end-to-end reconciliation test.
+15. Generate implementation and deployment documentation.
 
-**STEP 1:** Form Start Event + MCP Start Event → Exclusive Gateway
+Reuse existing repository components where appropriate.
 
-**STEP 2:** AWS Bedrock AI Agent
+Do not create duplicate infrastructure or replace working implementations without justification.
 
-**STEP 3:** Ad-Hoc Subprocess → Internal MCP Reconciliation Tools
+If an integration is unavailable, implement its adapter and clearly document the missing runtime dependency. Do not simulate successful external operations.
 
-**STEP 4:** Return to AI Agent → Evaluate → Loop to Step 3 or Continue
+## 10. Automated Testing
 
-**STEP 5:** Human Approval
+Implement tests covering:
 
-**STEP 6:** Exclusive Gateway → Disputed Transactions → Kafka
+- BPMN deployment.
+- Both process entry points.
+- Document validation.
+- Every Java worker.
+- MCP tool discovery and invocation.
+- AWS Bedrock integration.
+- Ad-Hoc Subprocess execution.
+- Reconciliation iteration.
+- Maximum iteration handling.
+- Human approval.
+- Kafka dispute publication.
+- Final MCP response.
+- Retry and failure scenarios.
 
-**STEP 7:** Consolidated Reconciliation Response → Claude MCP Client
+Provide an end-to-end test using representative bank statements, ledger transactions and invoices.
 
-Do not substitute a generic service-task-only workflow for the requested AI orchestration.
+## 11. Final Deliverables
 
-Do not omit any of the seven stages.
+BMAD must produce:
 
-Deliver a deployable, executable BPMN workflow rather than just a conceptual diagram.
+1. Executable BPMN XML.
+2. Java 25 / Spring Boot application.
+3. Complete Java job worker implementations.
+4. MCP Java client integration.
+5. AWS Bedrock integration.
+6. Kafka producer implementation.
+7. application.yml and environment configurations.
+8. Centralized process-variable definitions.
+9. Unit and integration tests.
+10. Docker Compose deployment configuration.
+11. BPMN architecture diagram.
+12. README with build, deployment and execution instructions.
+
+## 12. Definition of Done
+
+The epic is complete only when:
+
+- BPMN XML deploys successfully to Camunda 8.10.
+- Both entry paths initiate the same reconciliation process.
+- Java workers successfully subscribe to their job types.
+- MCP tools are discovered and invoked.
+- Reconciliation operations execute through MCP.
+- AWS Bedrock performs AI analysis and evaluation.
+- The Ad-Hoc Subprocess executes its selected activities.
+- The iteration mechanism works and exits correctly.
+- Human approval is captured.
+- Disputed transactions are published to Kafka.
+- Non-disputed transactions bypass Kafka.
+- Claude receives the consolidated structured response.
+- Automated tests pass.
+- Deployment instructions are verified.
+
+**Final instruction to BMAD:**
+
+Do not deliver a conceptual solution, architecture-only proposal, or placeholder Java classes.
+
+Implement the actual BPMN workflow, Java workers, integrations and configuration in the repository.
+
+Run the build, execute tests, deploy the BPMN process and verify the end-to-end workflow.
+
+Report completed implementation items, test results, deployment status and any remaining blockers.

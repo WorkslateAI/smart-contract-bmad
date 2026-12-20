@@ -1,7 +1,7 @@
 # Docker deployment
 
 Local Docker Compose stack for the application and its infrastructure,
-including Camunda 8.9 orchestration and connectors. For the production TLS
+including camunda 8.10 orchestration and connectors. For the production TLS
 and secret-handling contract see `SECURITY.md`; for the containerization
 baseline see `docs/architecture/camunda-container-inventory.md`.
 
@@ -62,7 +62,7 @@ override Camunda's own Spring Boot configuration. Add Camunda-specific runtime
 variables through a `docker-compose.override.yaml` service `environment` block;
 add connector secrets through `connector-secrets.txt`.
 
-Camunda 8.9 only exposes prefixed environment variables as connector secrets.
+camunda 8.10 only exposes prefixed environment variables as connector secrets.
 Name each entry `SECRETS_<secret-name>=<value>`; a connector reference such as
 `{{secrets.slackToken}}` resolves from `SECRETS_slackToken`. Unprefixed entries
 are still injected into the container environment, but the connector secret
@@ -124,6 +124,10 @@ The default setup runs with basic authentication and an unprotected API. To
 enable multi-tenancy, protect the API and switch on the tenancy checks by
 creating a `docker-compose.override.yaml` next to the compose file:
 
+### Lightweight configuration
+
+The lightweight `docker-compose.yaml` runs with basic authentication and an unprotected API. To enable multi-tenancy, protect the API and switch on the tenancy checks by creating a `docker-compose.override.yaml` next to the compose file:
+
 ```yaml
 services:
   orchestration:
@@ -137,10 +141,10 @@ services:
       - CAMUNDA_CLIENT_AUTH_USERNAME=demo
       - CAMUNDA_CLIENT_AUTH_PASSWORD=demo
 ```
-
+Then start the stack with `docker compose up -d` and
 Then manage tenants through the Orchestration Cluster API (or the admin UI at
 `http://localhost:8088/admin` — the REST host port):
-
+ 
 ```bash
 # create a tenant
 curl -u demo:demo -X POST http://localhost:8088/v2/tenants \
@@ -158,18 +162,18 @@ to `.env` and tenants are managed with an OAuth token.
 ## Local deployment
 
 ```bash
-# Full local stack (app + infrastructure + Camunda 8.9)
+# Full local stack (app + infrastructure + camunda 8.10)
 docker compose -f deployment/docker-compose.yaml up --build -d
 # for MCP Server
 docker compose --profile mcp up
 # Status / logs
 docker compose -f deployment/docker-compose.yaml ps
-docker compose -f deployment/docker-compose.yaml logs -f app
+docker compose -f deployment/docker-compose.yaml logs -f smart-contract-app
 docker compose -f deployment/docker-compose.yaml logs -f orchestration connectors
 ```
 ## Recreate Conatiner service
 ```bash
-docker compose -f deployment/docker-compose.yaml up --build -d --force-recreate mcp-server
+docker compose -f deployment/docker-compose.yaml up --build -d --force-recreate smart-contract-mcp-server
 ```
 
 ## Shutdown and restart
@@ -221,3 +225,25 @@ after `down` (project name `smart-contract`).
 - `bash tests/e2e-smoke.sh` — base stack smoke (health, security headers, Kafka, MongoDB, chain RPC).
 - `bash tests/e2e-workflow.sh` — workflow profile smoke: compose validation, service health, app-to-orchestration reachability, BPMN deploy + instance completion via the Camunda v2 REST API, and persistence across an orchestration container recreate.
 - `./gradlew :modules:process-workers:camundaProcessTest` — process tests against a running Camunda 8 (`localhost:8080` REST / `localhost:26500` gRPC).
+
+
+### Full configuration
+
+The full `docker-compose-full.yaml` already protects the API through Keycloak, so only the tenancy checks need to be switched on. Add the following to `.env`:
+
+```bash
+CAMUNDA_SECURITY_MULTITENANCY_CHECKSENABLED=true
+CAMUNDA_SECURITY_MULTITENANCY_APIENABLED=true
+```
+
+Then start the stack with `docker compose -f docker-compose-full.yaml up -d` and manage tenants through the Orchestration Cluster API with an OAuth token (or the Orchestration Cluster Admin UI at `http://localhost:8080/admin`):
+
+```bash
+TOKEN=$(curl -s -X POST 'http://localhost:18080/auth/realms/camunda-platform/protocol/openid-connect/token' \
+  -d 'grant_type=client_credentials' -d 'client_id=orchestration' -d 'client_secret=secret' | jq -r .access_token)
+# create a tenant
+curl -X POST http://localhost:8080/v2/tenants -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"tenantId": "tenant-a", "name": "Tenant A"}'
+# assign the demo user to it
+curl -X PUT http://localhost:8080/v2/tenants/tenant-a/users/demo -H "Authorization: Bearer $TOKEN"
+```

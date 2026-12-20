@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validates the containerized Camunda 8.9 workflow stack (Epic 9, Story 9.9):
+# Validates the containerized camunda 8.10 workflow stack (Epic 9, Story 9.9):
 # image build, compose config, service startup, health checks, app-to-orchestration
 # connectivity, workflow deployment, workflow execution, and persistence
 # across container recreation. Uses its own Compose project and removes

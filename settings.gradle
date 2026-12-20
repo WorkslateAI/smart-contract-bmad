@@ -1,3 +1,7 @@
+pluginManagement {
+	includeBuild 'build-logic'
+}
+
 rootProject.name = 'smart-contract-startup'
 include 'modules:contracts'
 findProject(':modules:contracts')?.name = 'contracts'

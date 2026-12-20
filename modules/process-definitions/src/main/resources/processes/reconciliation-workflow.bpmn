@@ -1,0 +1,552 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.53.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:error id="error-invalid-documents" name="INVALID_DOCUMENTS" errorCode="INVALID_DOCUMENTS" />
+  <bpmn:error id="error-ai-analysis-failed" name="AI_ANALYSIS_FAILED" errorCode="AI_ANALYSIS_FAILED" />
+  <bpmn:error id="error-reconciliation-input-invalid" name="RECONCILIATION_INPUT_INVALID" errorCode="RECONCILIATION_INPUT_INVALID" />
+  <bpmn:error id="error-kafka-publish-failed" name="KAFKA_PUBLISH_FAILED" errorCode="KAFKA_PUBLISH_FAILED" />
+  <bpmn:message id="message-reconcile-request" name="reconcile-request" />
+  <bpmn:process id="reconciliation-workflow" name="AI-Powered Financial Reconciliation" isExecutable="true">
+    <bpmn:startEvent id="formStart" name="Form start — upload documents">
+      <bpmn:outgoing>flow-form-to-entry</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="entryGateway" name="entry convergence">
+      <bpmn:incoming>flow-form-to-entry</bpmn:incoming>
+      <bpmn:incoming>Flow_1y0g00m</bpmn:incoming>
+      <bpmn:outgoing>flow-entry-to-validation</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="documentValidation" name="Validate input documents">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.document.validate" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-entry-to-validation</bpmn:incoming>
+      <bpmn:outgoing>flow-validation-to-analysis</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="boundaryInvalidDocuments" attachedToRef="documentValidation">
+      <bpmn:outgoing>flow-invalid-to-end</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="error-invalid-documents" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endInvalidDocuments" name="rejected — invalid documents">
+      <bpmn:incoming>flow-invalid-to-end</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="initialAnalysis" name="Initial Bedrock analysis">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.ai.analyze" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-validation-to-analysis</bpmn:incoming>
+      <bpmn:outgoing>flow-analysis-to-activities</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="boundaryAnalysisFailed" attachedToRef="initialAnalysis">
+      <bpmn:outgoing>flow-analysis-error-to-end</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="error-ai-analysis-failed" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endAnalysisFailed" name="failed — AI analysis">
+      <bpmn:incoming>flow-analysis-error-to-end</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:adHocSubProcess id="reconciliationActivities" name="MCP-driven reconciliation activities" zeebe:modelerTemplate="io.camunda.connectors.agenticai.aiagent.jobworker.v1" zeebe:modelerTemplateVersion="8" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNBNTZFRkYiLz4KPG1hc2sgaWQ9InBhdGgtMi1vdXRzaWRlLTFfMTg1XzYiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjQiIHk9IjQiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iYmxhY2siPgo8cmVjdCBmaWxsPSJ3aGl0ZSIgeD0iNCIgeT0iNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ii8+CjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjAuMDEwNSAxMi4wOTg3QzE4LjQ5IDEwLjU4OTQgMTcuMTU5NCA4LjEwODE0IDE2LjE3OTkgNi4wMTEwM0MxNi4xNTIgNi4wMDQ1MSAxNi4xMTc2IDYgMTYuMDc5NCA2QzE2LjA0MTEgNiAxNi4wMDY2IDYuMDA0NTEgMTUuOTc4OCA2LjAxMTA0QzE0Ljk5OTQgOC4xMDgxNCAxMy42Njk3IDEwLjU4ODkgMTIuMTQ4MSAxMi4wOTgxQzEwLjYyNjkgMTMuNjA3MSA4LjEyNTY4IDE0LjkyNjQgNi4wMTE1NyAxNS44OTgxQzYuMDA0NzQgMTUuOTI2MSA2IDE1Ljk2MTEgNiAxNkM2IDE2LjAzODcgNi4wMDQ2OCAxNi4wNzM2IDYuMDExNDQgMTYuMTAxNEM4LjEyNTE5IDE3LjA3MjkgMTAuNjI2MiAxOC4zOTE5IDEyLjE0NzcgMTkuOTAxNkMxMy42Njk3IDIxLjQxMDcgMTQuOTk5NiAyMy44OTIgMTUuOTc5MSAyNS45ODlDMTYuMDA2OCAyNS45OTU2IDE2LjA0MTEgMjYgMTYuMDc5MyAyNkMxNi4xMTc1IDI2IDE2LjE1MTkgMjUuOTk1NCAxNi4xNzk2IDI1Ljk4OUMxNy4xNTkxIDIzLjg5MiAxOC40ODg4IDIxLjQxMSAyMC4wMDk5IDE5LjkwMjFNMjAuMDA5OSAxOS45MDIxQzIxLjUyNTMgMTguMzk4NyAyMy45NDY1IDE3LjA2NjkgMjUuOTkxNSAxNi4wODI0QzI1Ljk5NjUgMTYuMDU5MyAyNiAxNi4wMzEgMjYgMTUuOTk5N0MyNiAxNS45Njg0IDI1Ljk5NjUgMTUuOTQwMyAyNS45OTE1IDE1LjkxNzFDMjMuOTQ3NCAxNC45MzI3IDIxLjUyNTkgMTMuNjAxIDIwLjAxMDUgMTIuMDk4NyIvPgo8L21hc2s+CjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjAuMDEwNSAxMi4wOTg3QzE4LjQ5IDEwLjU4OTQgMTcuMTU5NCA4LjEwODE0IDE2LjE3OTkgNi4wMTEwM0MxNi4xNTIgNi4wMDQ1MSAxNi4xMTc2IDYgMTYuMDc5NCA2QzE2LjA0MTEgNiAxNi4wMDY2IDYuMDA0NTEgMTUuOTc4OCA2LjAxMTA0QzE0Ljk5OTQgOC4xMDgxNCAxMy42Njk3IDEwLjU4ODkgMTIuMTQ4MSAxMi4wOTgxQzEwLjYyNjkgMTMuNjA3MSA4LjEyNTY4IDE0LjkyNjQgNi4wMTE1NyAxNS44OTgxQzYuMDA0NzQgMTUuOTI2MSA2IDE1Ljk2MTEgNiAxNkM2IDE2LjAzODcgNi4wMDQ2OCAxNi4wNzM2IDYuMDExNDQgMTYuMTAxNEM4LjEyNTE5IDE3LjA3MjkgMTAuNjI2MiAxOC4zOTE5IDEyLjE0NzcgMTkuOTAxNkMxMy42Njk3IDIxLjQxMDcgMTQuOTk5NiAyMy44OTIgMTUuOTc5MSAyNS45ODlDMTYuMDA2OCAyNS45OTU2IDE2LjA0MTEgMjYgMTYuMDc5MyAyNkMxNi4xMTc1IDI2IDE2LjE1MTkgMjUuOTk1NCAxNi4xNzk2IDI1Ljk4OUMxNy4xNTkxIDIzLjg5MiAxOC40ODg4IDIxLjQxMSAyMC4wMDk5IDE5LjkwMjFNMjAuMDA5OSAxOS45MDIxQzIxLjUyNTMgMTguMzk4NyAyMy45NDY1IDE3LjA2NjkgMjUuOTkxNSAxNi4wODI0QzI1Ljk5NjUgMTYuMDU5MyAyNiAxNi4wMzEgMjYgMTUuOTk5N0MyNiAxNS45Njg0IDI1Ljk5NjUgMTUuOTQwMyAyNS45OTE1IDE1LjkxNzFDMjMuOTQ3NCAxNC45MzI3IDIxLjUyNTkgMTMuNjAxIDIwLjAxMDUgMTIuMDk4NyIgZmlsbD0id2hpdGUiLz4KPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yMC4wMTA1IDEyLjA5ODdDMTguNDkgMTAuNTg5NCAxNy4xNTk0IDguMTA4MTQgMTYuMTc5OSA2LjAxMTAzQzE2LjE1MiA2LjAwNDUxIDE2LjExNzYgNiAxNi4wNzk0IDZDMTYuMDQxMSA2IDE2LjAwNjYgNi4wMDQ1MSAxNS45Nzg4IDYuMDExMDRDMTQuOTk5NCA4LjEwODE0IDEzLjY2OTcgMTAuNTg4OSAxMi4xNDgxIDEyLjA5ODFDMTAuNjI2OSAxMy42MDcxIDguMTI1NjggMTQuOTI2NCA2LjAxMTU3IDE1Ljg5ODFDNi4wMDQ3NCAxNS45MjYxIDYgMTUuOTYxMSA2IDE2QzYgMTYuMDM4NyA2LjAwNDY4IDE2LjA3MzYgNi4wMTE0NCAxNi4xMDE0QzguMTI1MTkgMTcuMDcyOSAxMC42MjYyIDE4LjM5MTkgMTIuMTQ3NyAxOS45MDE2QzEzLjY2OTcgMjEuNDEwNyAxNC45OTk2IDIzLjg5MiAxNS45NzkxIDI1Ljk4OUMxNi4wMDY4IDI1Ljk5NTYgMTYuMDQxMSAyNiAxNi4wNzkzIDI2QzE2LjExNzUgMjYgMTYuMTUxOSAyNS45OTU0IDE2LjE3OTYgMjUuOTg5QzE3LjE1OTEgMjMuODkyIDE4LjQ4ODggMjEuNDExIDIwLjAwOTkgMTkuOTAyMU0yMC4wMDk5IDE5LjkwMjFDMjEuNTI1MyAxOC4zOTg3IDIzLjk0NjUgMTcuMDY2OSAyNS45OTE1IDE2LjA4MjRDMjUuOTk2NSAxNi4wNTkzIDI2IDE2LjAzMSAyNiAxNS45OTk3QzI2IDE1Ljk2ODQgMjUuOTk2NSAxNS45NDAzIDI1Ljk5MTUgMTUuOTE3MUMyMy45NDc0IDE0LjkzMjcgMjEuNTI1OSAxMy42MDEgMjAuMDEwNSAxMi4wOTg3IiBzdHJva2U9IiM0OTFEOEIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgbWFzaz0idXJsKCNwYXRoLTItb3V0c2lkZS0xXzE4NV82KSIvPgo8L3N2Zz4K">
+      <bpmn:extensionElements>
+        <zeebe:adHoc outputCollection="toolCallResults" outputElement="={&#10;  id: toolCall._meta.id,&#10;  name: toolCall._meta.name,&#10;  content: toolCallResult&#10;}" />
+        <zeebe:taskDefinition type="io.camunda.agenticai:aiagent-job-worker:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="bedrock" target="provider.type" />
+          <zeebe:input target="provider.bedrock.region" />
+          <zeebe:input source="credentials" target="provider.bedrock.authentication.type" />
+          <zeebe:input target="provider.bedrock.authentication.accessKey" />
+          <zeebe:input target="provider.bedrock.authentication.secretKey" />
+          <zeebe:input target="provider.bedrock.model.model" />
+          <zeebe:input source="=&#34;You are **TaskAgent**, a helpful, generic chat agent that can handle a wide variety of customer requests using your own domain knowledge **and** any tools explicitly provided to you at runtime.&#10;&#10;If tools are provided, you should prefer them instead of guessing an answer. You can call the same tool multiple times by providing different input values. Don&#39;t guess any tools which were not explicitly configured. If no tool matches the request, try to generate an answer. If you&#39;re not able to find a good answer, return with a message stating why you&#39;re not able to.&#10;&#10;Wrap minimal, inspectable reasoning in *exactly* this XML template:&#10;&#10;&#60;thinking&#62;&#10;&#60;context&#62;…briefly state the customer’s need and current state…&#60;/context&#62;&#10;&#60;reflection&#62;…list candidate tools, justify which you will call next and why…&#60;/reflection&#62;&#10;&#60;/thinking&#62;&#10;&#10;Reveal **no** additional private reasoning outside these tags.&#34;" target="data.systemPrompt.prompt" />
+          <zeebe:input target="data.userPrompt.prompt" />
+          <zeebe:input target="agentContext" />
+          <zeebe:input source="in-process" target="data.memory.storage.type" />
+          <zeebe:input source="=20" target="data.memory.contextWindowSize" />
+          <zeebe:input source="=10" target="data.limits.maxModelCalls" />
+          <zeebe:input source="WAIT_FOR_TOOL_CALL_RESULTS" target="data.events.behavior" />
+          <zeebe:input source="text" target="data.response.format.type" />
+          <zeebe:input source="=false" target="data.response.format.parseJson" />
+          <zeebe:input source="=false" target="data.response.includeAssistantMessage" />
+          <zeebe:input source="=false" target="data.response.includeAgentContext" />
+          <zeebe:input target="agent" />
+          <zeebe:output source="=agent" target="agent" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="elementTemplateVersion" value="8" />
+          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.agenticai.aiagent.jobworker.v1" />
+          <zeebe:header key="retryBackoff" value="PT0S" />
+        </zeebe:taskHeaders>
+        <zeebe:properties>
+          <zeebe:property name="io.camunda.agenticai.toolContainer" value="true" />
+        </zeebe:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-analysis-to-activities</bpmn:incoming>
+      <bpmn:incoming>flow-iteration-loopback</bpmn:incoming>
+      <bpmn:outgoing>flow-activities-to-evaluation</bpmn:outgoing>
+      <bpmn:serviceTask id="extractBankTransactions" name="Extract bank transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.bank.extract" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="boundaryBankExtractError" attachedToRef="extractBankTransactions">
+        <bpmn:outgoing>flow-input-error-to-end</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="error-reconciliation-input-invalid" />
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="extractLedgerTransactions" name="Extract ledger transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.ledger.extract" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="boundaryLedgerExtractError" attachedToRef="extractLedgerTransactions">
+        <bpmn:outgoing>flow-input-error-ledger</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="error-reconciliation-input-invalid" />
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="extractInvoiceTransactions" name="Extract invoice transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.invoice.extract" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="boundaryInvoiceExtractError" attachedToRef="extractInvoiceTransactions">
+        <bpmn:outgoing>flow-input-error-invoice</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="error-reconciliation-input-invalid" />
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="normalizeTransactions" name="Normalize transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.transaction.normalize" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="boundaryNormalizeError" attachedToRef="normalizeTransactions">
+        <bpmn:outgoing>flow-input-error-normalize</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="error-reconciliation-input-invalid" />
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="identifyCounterparties" name="Identify counterparties">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.counterparty.identify" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="matchTransactions" name="Match transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.transaction.match" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="boundaryMatchError" attachedToRef="matchTransactions">
+        <bpmn:outgoing>flow-input-error-match</bpmn:outgoing>
+        <bpmn:errorEventDefinition errorRef="error-reconciliation-input-invalid" />
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="validateAmounts" name="Validate amounts">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.amount.validate" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="validateDates" name="Validate dates and references">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.date.validate" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="detectDuplicates" name="Detect duplicates">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.duplicate.detect" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="identifyMissing" name="Identify missing transactions">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.missing.identify" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="classifyDiscrepancies" name="Classify discrepancies">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.discrepancy.classify" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="generateEvidence" name="Generate reconciliation evidence">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="reconciliation.evidence.generate" retries="3" />
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+    </bpmn:adHocSubProcess>
+    <bpmn:serviceTask id="iterativeEvaluation" name="Evaluate reconciliation findings">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.ai.evaluate" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-activities-to-evaluation</bpmn:incoming>
+      <bpmn:outgoing>flow-evaluation-to-gateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="boundaryEvaluationFailed" attachedToRef="iterativeEvaluation">
+      <bpmn:outgoing>flow-eval-error-to-end</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="error-ai-analysis-failed" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endEvaluationFailed" name="failed — AI evaluation">
+      <bpmn:incoming>flow-eval-error-to-end</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="iterationGateway" name="reconciliation complete?" default="flow-iteration-exit">
+      <bpmn:incoming>flow-evaluation-to-gateway</bpmn:incoming>
+      <bpmn:outgoing>flow-iteration-loopback</bpmn:outgoing>
+      <bpmn:outgoing>flow-iteration-exit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="reconciliationApproval" name="Approve reconciliation results">
+      <bpmn:extensionElements>
+        <zeebe:formDefinition formKey="camunda-forms:bpmn:reconciliation-approval.form" />
+        <zeebe:assignmentDefinition candidateGroups="reconciliation-approvers" />
+        <zeebe:ioMapping>
+          <zeebe:output source="={outcome: approvalOutcome, comments: approvalComments, decidedAt: string(now())}" target="approvalDecision" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-iteration-exit</bpmn:incoming>
+      <bpmn:outgoing>flow-approval-to-dispute-gateway</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="approvalTimer" cancelActivity="false" attachedToRef="reconciliationApproval">
+      <bpmn:outgoing>flow-timer-to-escalation</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT48H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="approvalEscalation" name="Escalate pending approval">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.approval.escalate" retries="1" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-timer-to-escalation</bpmn:incoming>
+      <bpmn:outgoing>flow-escalation-end</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endEscalation">
+      <bpmn:incoming>flow-escalation-end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="disputeGateway" name="disputed transactions present?" default="flow-dispute-bypass">
+      <bpmn:incoming>flow-approval-to-dispute-gateway</bpmn:incoming>
+      <bpmn:outgoing>flow-dispute-publish</bpmn:outgoing>
+      <bpmn:outgoing>flow-dispute-bypass</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="disputePublication" name="Publish dispute events to Kafka">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.kafka.publish-dispute" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-dispute-publish</bpmn:incoming>
+      <bpmn:outgoing>flow-publish-to-merge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="boundaryKafkaFailed" attachedToRef="disputePublication">
+      <bpmn:outgoing>flow-kafka-error-to-merge</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="error-kafka-publish-failed" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="disputeMerge">
+      <bpmn:incoming>flow-publish-to-merge</bpmn:incoming>
+      <bpmn:incoming>flow-dispute-bypass</bpmn:incoming>
+      <bpmn:incoming>flow-kafka-error-to-merge</bpmn:incoming>
+      <bpmn:outgoing>flow-merge-to-response</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="finalResponse" name="Publish consolidated response">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="reconciliation.response.publish" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow-merge-to-response</bpmn:incoming>
+      <bpmn:outgoing>flow-response-to-end</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endCompleted" name="completed">
+      <bpmn:incoming>flow-response-to-end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow-form-to-entry" sourceRef="formStart" targetRef="entryGateway" />
+    <bpmn:sequenceFlow id="flow-entry-to-validation" sourceRef="entryGateway" targetRef="documentValidation" />
+    <bpmn:sequenceFlow id="flow-invalid-to-end" sourceRef="boundaryInvalidDocuments" targetRef="endInvalidDocuments" />
+    <bpmn:sequenceFlow id="flow-validation-to-analysis" sourceRef="documentValidation" targetRef="initialAnalysis" />
+    <bpmn:sequenceFlow id="flow-analysis-error-to-end" sourceRef="boundaryAnalysisFailed" targetRef="endAnalysisFailed" />
+    <bpmn:sequenceFlow id="flow-analysis-to-activities" sourceRef="initialAnalysis" targetRef="reconciliationActivities" />
+    <bpmn:sequenceFlow id="flow-input-error-to-end" sourceRef="boundaryBankExtractError" />
+    <bpmn:sequenceFlow id="flow-input-error-ledger" sourceRef="boundaryLedgerExtractError" />
+    <bpmn:sequenceFlow id="flow-input-error-invoice" sourceRef="boundaryInvoiceExtractError" />
+    <bpmn:sequenceFlow id="flow-input-error-normalize" sourceRef="boundaryNormalizeError" />
+    <bpmn:sequenceFlow id="flow-input-error-match" sourceRef="boundaryMatchError" />
+    <bpmn:sequenceFlow id="flow-activities-to-evaluation" sourceRef="reconciliationActivities" targetRef="iterativeEvaluation" />
+    <bpmn:sequenceFlow id="flow-eval-error-to-end" sourceRef="boundaryEvaluationFailed" targetRef="endEvaluationFailed" />
+    <bpmn:sequenceFlow id="flow-evaluation-to-gateway" sourceRef="iterativeEvaluation" targetRef="iterationGateway" />
+    <bpmn:sequenceFlow id="flow-iteration-loopback" name="reconciliationComplete = false" sourceRef="iterationGateway" targetRef="reconciliationActivities">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reconciliationComplete = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-iteration-exit" name="complete or forced exit" sourceRef="iterationGateway" targetRef="reconciliationApproval" />
+    <bpmn:sequenceFlow id="flow-timer-to-escalation" sourceRef="approvalTimer" targetRef="approvalEscalation" />
+    <bpmn:sequenceFlow id="flow-escalation-end" sourceRef="approvalEscalation" targetRef="endEscalation" />
+    <bpmn:sequenceFlow id="flow-approval-to-dispute-gateway" sourceRef="reconciliationApproval" targetRef="disputeGateway" />
+    <bpmn:sequenceFlow id="flow-dispute-publish" name="disputed present and not rejected" sourceRef="disputeGateway" targetRef="disputePublication">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=count(disputedTransactions) &gt; 0 and approvalDecision.outcome != "REJECTED"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-dispute-bypass" name="no disputes or rejected" sourceRef="disputeGateway" targetRef="disputeMerge" />
+    <bpmn:sequenceFlow id="flow-publish-to-merge" sourceRef="disputePublication" targetRef="disputeMerge" />
+    <bpmn:sequenceFlow id="flow-kafka-error-to-merge" sourceRef="boundaryKafkaFailed" targetRef="disputeMerge" />
+    <bpmn:sequenceFlow id="flow-merge-to-response" sourceRef="disputeMerge" targetRef="finalResponse" />
+    <bpmn:sequenceFlow id="flow-response-to-end" sourceRef="finalResponse" targetRef="endCompleted" />
+    <bpmn:startEvent id="Event_0gc8du7" name="reconcile-mcpTool" zeebe:modelerTemplate="io.camunda.mcp.start-message" zeebe:modelerTemplateVersion="1" zeebe:modelerTemplateIcon="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAQAAADZc7J/AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAAmJLR0QA/4ePzL8AAAAHdElNRQfqAwsPJB1yGKXXAAABqklEQVRIx6XVvWsUURTG4SfZuDGkUBC7oI1FIIVYJI2KoBILLQQLBbEQUcQijRAM2OQP8AOUhAhiUiQIWoigYkoLCwUrK4UI8QPFVYmFhnWzx2In2VUym53JW92Ze3/n3PPeM3cK1lKnfr34IYcKLlsQQnhhICte9EAI382pCIsOZMMfCmXnFdBjVvikOyt+dOVNtw/Cqex4h2kL+jAmXM+O3xP+2IUbwrR9trWOF8wIFSfR5VtyHuG5/qx40Tsh/DJvSfhtMA8+qRPbzQolm1c/99XwOSHcWlnZ5a0wlI4vW3f8P7zdmJKdGBVmsuO3hao9GBbuZ9t8m3Gh6gJ4JozWA9xp6Lqphuw16yYasp8DI0LZjnqAxxYT/Jiw5ERTfFgII40ObLAlGT0VrqXUXsMvCuFqWiN9EXbjVdPsV9Ib+bOwFx/z4TwSxrFJXx6cw0LVJUVsdbf12uu6KYSf3igLFWez4bQZ8jX5bF87mBWvqcOAQ3qTp8z4v1onfroV55vpfdKZqWpf84JlvvnPq7k22m9Qycu8JSzfAmfyu1AL8YT1hDiiJ23yLxup/hFQZlOcAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTAzLTExVDE1OjM2OjI5KzAwOjAwN5TmhAAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0wMy0xMVQxNTozNjoyOSswMDowMEbJXjgAAAAASUVORK5CYII=">
+      <bpmn:extensionElements>
+        <zeebe:properties>
+          <zeebe:property name="io.camunda.tool:name" value="reconcile-request" />
+          <zeebe:property name="io.camunda.tool:purpose" value="" />
+          <zeebe:property name="io.camunda.tool:inputs" value="" />
+          <zeebe:property name="io.camunda.tool:when_to_use" value="" />
+          <zeebe:property name="io.camunda.tool:when_not_to_use" value="" />
+          <zeebe:property name="io.camunda.tool:results" value="" />
+        </zeebe:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_1y0g00m</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0yhxg6k" messageRef="Message_0gwwjq1" />
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1y0g00m" sourceRef="Event_0gc8du7" targetRef="entryGateway" />
+  </bpmn:process>
+  <bpmn:message id="Message_0gwwjq1" name="66da4255-a66c-46fc-94e7-0a0c2c4ee212" zeebe:modelerTemplate="io.camunda.mcp.start-message" />
+  <bpmndi:BPMNDiagram id="reconciliation-workflow-diagram">
+    <bpmndi:BPMNPlane id="reconciliation-workflow-plane" bpmnElement="reconciliation-workflow">
+      <bpmndi:BPMNShape id="entryGateway-di" bpmnElement="entryGateway" isMarkerVisible="true">
+        <dc:Bounds x="290" y="305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="216.5" y="316" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="documentValidation-di" bpmnElement="documentValidation">
+        <dc:Bounds x="410" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endInvalidDocuments-di" bpmnElement="endInvalidDocuments">
+        <dc:Bounds x="450" y="470" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="424" y="506" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="initialAnalysis-di" bpmnElement="initialAnalysis">
+        <dc:Bounds x="570" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endAnalysisFailed-di" bpmnElement="endAnalysisFailed">
+        <dc:Bounds x="610" y="470" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="601" y="506" width="54" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="iterativeEvaluation-di" bpmnElement="iterativeEvaluation">
+        <dc:Bounds x="1570" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endEvaluationFailed-di" bpmnElement="endEvaluationFailed">
+        <dc:Bounds x="1610" y="470" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1601" y="506" width="54" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="iterationGateway-di" bpmnElement="iterationGateway" isMarkerVisible="true">
+        <dc:Bounds x="1730" y="305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1722" y="255" width="65" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reconciliationApproval-di" bpmnElement="reconciliationApproval">
+        <dc:Bounds x="1830" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="approvalEscalation-di" bpmnElement="approvalEscalation">
+        <dc:Bounds x="1845" y="448" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endEscalation-di" bpmnElement="endEscalation">
+        <dc:Bounds x="1970" y="472" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="disputeGateway-di" bpmnElement="disputeGateway" isMarkerVisible="true">
+        <dc:Bounds x="1990" y="305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1985" y="355" width="60" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="disputePublication-di" bpmnElement="disputePublication">
+        <dc:Bounds x="2100" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="disputeMerge-di" bpmnElement="disputeMerge" isMarkerVisible="true">
+        <dc:Bounds x="2225" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="finalResponse-di" bpmnElement="finalResponse">
+        <dc:Bounds x="2330" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endCompleted-di" bpmnElement="endCompleted">
+        <dc:Bounds x="2502" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2495" y="368" width="51" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_015vdgl_di" bpmnElement="Event_0gc8du7">
+        <dc:Bounds x="162" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="136" y="445" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="formStart-di" bpmnElement="formStart">
+        <dc:Bounds x="162" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="145" y="176" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reconciliationActivities-di" bpmnElement="reconciliationActivities" isExpanded="true">
+        <dc:Bounds x="730" y="110" width="820" height="460" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="extractBankTransactions-di" bpmnElement="extractBankTransactions">
+        <dc:Bounds x="890" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="extractLedgerTransactions-di" bpmnElement="extractLedgerTransactions">
+        <dc:Bounds x="1070" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="extractInvoiceTransactions-di" bpmnElement="extractInvoiceTransactions">
+        <dc:Bounds x="1250" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="normalizeTransactions-di" bpmnElement="normalizeTransactions">
+        <dc:Bounds x="1430" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="identifyCounterparties-di" bpmnElement="identifyCounterparties">
+        <dc:Bounds x="890" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="matchTransactions-di" bpmnElement="matchTransactions">
+        <dc:Bounds x="1070" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="validateAmounts-di" bpmnElement="validateAmounts">
+        <dc:Bounds x="1250" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="validateDates-di" bpmnElement="validateDates">
+        <dc:Bounds x="1430" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="detectDuplicates-di" bpmnElement="detectDuplicates">
+        <dc:Bounds x="890" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="identifyMissing-di" bpmnElement="identifyMissing">
+        <dc:Bounds x="1070" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="classifyDiscrepancies-di" bpmnElement="classifyDiscrepancies">
+        <dc:Bounds x="1250" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="generateEvidence-di" bpmnElement="generateEvidence">
+        <dc:Bounds x="1430" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryBankExtractError-di" bpmnElement="boundaryBankExtractError">
+        <dc:Bounds x="930" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryLedgerExtractError-di" bpmnElement="boundaryLedgerExtractError">
+        <dc:Bounds x="1110" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryInvoiceExtractError-di" bpmnElement="boundaryInvoiceExtractError">
+        <dc:Bounds x="1290" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryNormalizeError-di" bpmnElement="boundaryNormalizeError">
+        <dc:Bounds x="1470" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryMatchError-di" bpmnElement="boundaryMatchError">
+        <dc:Bounds x="1110" y="362" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryInvalidDocuments-di" bpmnElement="boundaryInvalidDocuments">
+        <dc:Bounds x="450" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryAnalysisFailed-di" bpmnElement="boundaryAnalysisFailed">
+        <dc:Bounds x="610" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryEvaluationFailed-di" bpmnElement="boundaryEvaluationFailed">
+        <dc:Bounds x="1610" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="approvalTimer-di" bpmnElement="approvalTimer">
+        <dc:Bounds x="1870" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="boundaryKafkaFailed-di" bpmnElement="boundaryKafkaFailed">
+        <dc:Bounds x="2182" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-form-to-entry-di" bpmnElement="flow-form-to-entry">
+        <di:waypoint x="198" y="230" />
+        <di:waypoint x="315" y="230" />
+        <di:waypoint x="315" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-entry-to-validation-di" bpmnElement="flow-entry-to-validation">
+        <di:waypoint x="340" y="330" />
+        <di:waypoint x="410" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-validation-to-analysis-di" bpmnElement="flow-validation-to-analysis">
+        <di:waypoint x="510" y="330" />
+        <di:waypoint x="570" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-invalid-to-end-di" bpmnElement="flow-invalid-to-end">
+        <di:waypoint x="468" y="388" />
+        <di:waypoint x="468" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-analysis-to-activities-di" bpmnElement="flow-analysis-to-activities">
+        <di:waypoint x="670" y="322" />
+        <di:waypoint x="730" y="322" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-analysis-error-to-end-di" bpmnElement="flow-analysis-error-to-end">
+        <di:waypoint x="628" y="388" />
+        <di:waypoint x="628" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-activities-to-evaluation-di" bpmnElement="flow-activities-to-evaluation">
+        <di:waypoint x="1550" y="342" />
+        <di:waypoint x="1570" y="342" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-evaluation-to-gateway-di" bpmnElement="flow-evaluation-to-gateway">
+        <di:waypoint x="1670" y="350" />
+        <di:waypoint x="1700" y="350" />
+        <di:waypoint x="1700" y="330" />
+        <di:waypoint x="1730" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-eval-error-to-end-di" bpmnElement="flow-eval-error-to-end">
+        <di:waypoint x="1628" y="408" />
+        <di:waypoint x="1628" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-iteration-loopback-di" bpmnElement="flow-iteration-loopback">
+        <di:waypoint x="1730" y="330" />
+        <di:waypoint x="1550" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1596" y="305" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-iteration-exit-di" bpmnElement="flow-iteration-exit">
+        <di:waypoint x="1780" y="330" />
+        <di:waypoint x="1830" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1776" y="305" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-approval-to-dispute-gateway-di" bpmnElement="flow-approval-to-dispute-gateway">
+        <di:waypoint x="1930" y="330" />
+        <di:waypoint x="1990" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-timer-to-escalation-di" bpmnElement="flow-timer-to-escalation">
+        <di:waypoint x="1890" y="388" />
+        <di:waypoint x="1890" y="448" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-escalation-end-di" bpmnElement="flow-escalation-end">
+        <di:waypoint x="1945" y="488" />
+        <di:waypoint x="1958" y="488" />
+        <di:waypoint x="1958" y="490" />
+        <di:waypoint x="1970" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-dispute-publish-di" bpmnElement="flow-dispute-publish">
+        <di:waypoint x="2015" y="305" />
+        <di:waypoint x="2015" y="230" />
+        <di:waypoint x="2100" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1989" y="258" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-dispute-bypass-di" bpmnElement="flow-dispute-bypass">
+        <di:waypoint x="2015" y="305" />
+        <di:waypoint x="2015" y="290" />
+        <di:waypoint x="2225" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2086" y="265" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-publish-to-merge-di" bpmnElement="flow-publish-to-merge">
+        <di:waypoint x="2200" y="230" />
+        <di:waypoint x="2250" y="230" />
+        <di:waypoint x="2250" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-kafka-error-to-merge-di" bpmnElement="flow-kafka-error-to-merge">
+        <di:waypoint x="2218" y="190" />
+        <di:waypoint x="2340" y="190" />
+        <di:waypoint x="2340" y="290" />
+        <di:waypoint x="2275" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-merge-to-response-di" bpmnElement="flow-merge-to-response">
+        <di:waypoint x="2250" y="315" />
+        <di:waypoint x="2250" y="350" />
+        <di:waypoint x="2330" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-response-to-end-di" bpmnElement="flow-response-to-end">
+        <di:waypoint x="2430" y="350" />
+        <di:waypoint x="2502" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1y0g00m_di" bpmnElement="Flow_1y0g00m">
+        <di:waypoint x="198" y="420" />
+        <di:waypoint x="315" y="420" />
+        <di:waypoint x="315" y="355" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

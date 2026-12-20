@@ -1,30 +1,28 @@
-# Story 11.7 — Dispute Gateway and Kafka Dispute Event Publication
+# Story 11.7 — Human Approval User Task
 
-**Story Points:** 8
+**Story Points:** 5
 **Status:** Ready
 
-As a workflow implementer,
-I want an exclusive gateway that evaluates approval results and publishes dispute events to Kafka only for disputed transactions,
-so that downstream systems are notified of disputes reliably without spurious events.
+As a financial operations approver,
+I want a Camunda User Task presenting the consolidated reconciliation results for approval,
+so that a human decision is recorded before dispute processing and final response.
 
 ## Acceptance Criteria
 
-- An exclusive gateway evaluates the reconciliation approval results and transaction dispute status.
-- Route A (disputed transactions): identifies disputed transactions, constructs a structured Kafka message, and publishes the dispute event to the configured Kafka topic.
-- The dispute message includes: transaction identifiers, dispute classifications, financial differences, evidence references, and correlation IDs.
-- Message delivery guarantees and retry handling are implemented for the Kafka publication.
-- Idempotency is enforced to prevent duplicate dispute events (e.g. deterministic event keys or deduplication store).
-- Route B (no disputed transactions): skips dispute-event publication and continues directly to the final response stage.
-- Approved, non-disputed transactions are never published as dispute events.
-- Gateway conditions are mutually exclusive and cover all outcomes (including the "requires additional investigation" approval outcome).
-- The Kafka producer contract (topic, key, schema, headers) is documented.
-- Integration tests verify publication on the dispute route, non-publication on the clean route, and idempotent republish behavior.
+- A Camunda User Task is implemented in the executable BPMN after the iteration loop exits.
+- The approval task presents: reconciliation summary, matched transactions, unmatched transactions, disputed transactions, financial differences, confidence scores, and supporting evidence — bound to mapped process variables with no unmapped presentation data.
+- The task supports exactly three outcomes: `APPROVED`, `REJECTED`, and `INVESTIGATION_REQUIRED`.
+- Approver identity, approval decision, comments, and approval timestamp are captured and persisted in the `approvalDecision` and `approverIdentity` process variables per the central schema.
+- The completed approval decision routes to the Step 6 dispute-processing Exclusive Gateway.
+- Assignment rules (candidate group or assignee) are externalized in configuration, not hardcoded in the BPMN.
+- Tests cover each of the three outcomes and verify persistence of approver identity, decision, comments, and timestamp.
 
 ## Dependencies
 
-- Story 11.6 — approval decision feeds the gateway.
-- Epic 7 Kafka integration patterns are reused where applicable.
+- Story 11.1 — process design and variable schema.
+- Story 11.5 — iteration loop exit feeding the approval task.
+- Story 11.6 — reconciliation findings presented in the approval form.
 
 ## References
 
-- Epic — [Camunda BPMN Reconciliation Workflow](../../epics/epic-11-workflow.md), Step 6
+- Epic — [Implement and Deploy AI-Powered Financial Reconciliation Workflow](../../epics/epic-11-workflow.md), Section 3 Step 5 (Human Approval)

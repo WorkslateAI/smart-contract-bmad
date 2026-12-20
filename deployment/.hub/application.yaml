@@ -4,28 +4,23 @@ camunda:
     issuer: "http://${HOST:localhost}:18080/auth/realms/camunda-platform"
     issuerBackendUrl: "http://${KEYCLOAK_HOST:host.docker.internal}:18080/auth/realms/camunda-platform"
     type: KEYCLOAK
-  modeler:
+  hub:
     feature:
-      play-enabled: true
+      test-mode-enabled: true
     pusher:
-      host: web-modeler-websockets
+      host: hub-websockets
       port: 8060
-      app-id: "${WEBMODELER_PUSHER_APP_ID:web-modeler-app}"
-      key: "${WEBMODELER_PUSHER_KEY}"
-      secret: "${WEBMODELER_PUSHER_SECRET}"
       client:
         host: localhost
         port: 8060
         force-tls: false
     security:
       jwt:
-        issuer:
-          backend-url: "http://${KEYCLOAK_HOST:host.docker.internal}:18080/auth/realms/camunda-platform"
         audience:
           internal-api: web-modeler-api
           public-api: web-modeler-public-api
     mail:
-      from-address: "${WEBMODELER_MAIL_FROM_ADDRESS:noreply@camunda.example.com}"
+      from-address: "${HUB_MAIL_FROM_ADDRESS:noreply@camunda.example.com}"
     oauth2:
       client-id: web-modeler
     server:
@@ -36,9 +31,8 @@ spring:
   profiles:
     include: default-logging
   datasource:
-    url: "jdbc:postgresql://web-modeler-db:5432/${WEBMODELER_DB_NAME:web-modeler-db}"
-    username: "${WEBMODELER_DB_USER:web-modeler-db-user}"
-    password: "${WEBMODELER_DB_PASSWORD}"
+    url: "jdbc:postgresql://hub-db:5432/${HUB_DB_NAME:hub-db}"
+    username: "${HUB_DB_USER:hub-db-user}"
   mail:
     host: mailpit
     port: 1025
@@ -67,4 +61,4 @@ management:
 
 logging:
   level:
-    io.camunda.modeler: DEBUG
+    io.camunda.hub: DEBUG

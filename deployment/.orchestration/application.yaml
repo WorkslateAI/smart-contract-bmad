@@ -62,7 +62,7 @@ zeebe:
       elasticsearch:
         className: "io.camunda.zeebe.exporter.ElasticsearchExporter"
         args:
-          url: "http://elasticsearch:9200"
+          url: "${ELASTICSEARCH_URL:http://host.docker.internal:9200}"
           # Default is 1000, reduced to 1 for faster local development feedback
           bulk:
             size: 1
@@ -150,25 +150,25 @@ camunda:
     elasticsearch:
       # Operate index prefix.
       # Cluster name
-      clusterName: elasticsearch
+      clusterName: ${ELASTICSEARCH_CLUSTER_NAME:elasticsearch}
       # Host
-      host: elasticsearch
+      host: ${ELASTICSEARCH_HOST:host.docker.internal}
       # Transport port
-      port: 9200
+      port: ${ELASTICSEARCH_PORT:9200}
       # Elasticsearch full url
-      url: "http://elasticsearch:9200"
+      url: "${ELASTICSEARCH_URL:http://host.docker.internal:9200}"
     # ELS instance to export Zeebe data to
     zeebeElasticsearch:
       # Cluster name
-      clusterName: elasticsearch
+      clusterName: ${ELASTICSEARCH_CLUSTER_NAME:elasticsearch}
       # Host
-      host: elasticsearch
+      host: ${ELASTICSEARCH_HOST:host.docker.internal}
       # Transport port
-      port: 9200
+      port: ${ELASTICSEARCH_PORT:9200}
       # Index prefix, configured in Zeebe Elasticsearch exporter
       prefix: "zeebe-record"
       # Elasticsearch full url
-      url: "http://elasticsearch:9200"
+      url: "${ELASTICSEARCH_URL:http://host.docker.internal:9200}"
     # Zeebe instance
     zeebe:
       # Gateway address
@@ -191,25 +191,25 @@ camunda:
     elasticsearch:
       # Tasklist index prefix.
       # Cluster name
-      clusterName: elasticsearch
+      clusterName: ${ELASTICSEARCH_CLUSTER_NAME:elasticsearch}
       # Host
-      host: elasticsearch
+      host: ${ELASTICSEARCH_HOST:host.docker.internal}
       # Transport port
-      port: 9200
+      port: ${ELASTICSEARCH_PORT:9200}
       # Elasticsearch full url
-      url: "http://elasticsearch:9200"
+      url: "${ELASTICSEARCH_URL:http://host.docker.internal:9200}"
     # ELS instance to export Zeebe data to
     zeebeElasticsearch:
       # Cluster name
-      clusterName: elasticsearch
+      clusterName: ${ELASTICSEARCH_CLUSTER_NAME:elasticsearch}
       # Host
-      host: elasticsearch
+      host: ${ELASTICSEARCH_HOST:host.docker.internal}
       # Transport port
-      port: 9200
+      port: ${ELASTICSEARCH_PORT:9200}
       # Index prefix, configured in Zeebe Elasticsearch exporter
       prefix: "zeebe-record"
       # Elasticsearch full url
-      url: "http://elasticsearch:9200"
+      url: "${ELASTICSEARCH_URL:http://host.docker.internal:9200}"
     # Zeebe instance
     zeebe:
       # Gateway address
