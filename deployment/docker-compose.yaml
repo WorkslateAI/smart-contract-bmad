@@ -299,7 +299,7 @@ services:
   mcp-server:
     # Opt-in only: start with `docker compose --profile mcp up` so the base
     # Unless specified stack boot the MCP server
-    #profiles: ["mcp"]
+    profiles: ["mcp"]
     build:
       context: ../mcp-server
       dockerfile: Dockerfile
