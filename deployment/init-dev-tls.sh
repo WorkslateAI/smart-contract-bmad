@@ -19,9 +19,15 @@ SERVER_KEY="$TLS_DIR/server.key"
 SERVER_CSR="$TLS_DIR/server.csr"
 SERVER_CERT="$TLS_DIR/server.crt"
 SERVER_EXT="$TLS_DIR/server-ext.cnf"
+CLIENT_KEY="$TLS_DIR/client.key"
+CLIENT_CSR="$TLS_DIR/client.csr"
+CLIENT_CERT="$TLS_DIR/client.crt"
+CLIENT_EXT="$TLS_DIR/client-ext.cnf"
+CLIENT_STORE="$TLS_DIR/client-keystore.p12"
 
 rm -f "$SERVER_STORE" "$TRUST_STORE" "$PASSWORD_FILE" \
   "$CA_KEY" "$CA_CERT" "$SERVER_KEY" "$SERVER_CSR" "$SERVER_CERT" "$SERVER_EXT" \
+  "$CLIENT_KEY" "$CLIENT_CSR" "$CLIENT_CERT" "$CLIENT_EXT" "$CLIENT_STORE" \
   "$TLS_DIR/ca.srl"
 
 password="$(openssl rand -hex 32)"
@@ -77,8 +83,44 @@ keytool -importcert -noprompt \
   -storetype PKCS12 \
   -storepass:env DEV_TLS_PASSWORD
 
-printf '%s' "$password" >"$PASSWORD_FILE"
-chmod 0644 "$SERVER_STORE" "$TRUST_STORE" "$PASSWORD_FILE"
+# Client certificate signed by the same dev CA so mutual-TLS probes and
+# integration clients can authenticate against the app (client-auth=want).
+openssl genrsa -out "$CLIENT_KEY" 2048 2>/dev/null
+openssl req -new \
+  -key "$CLIENT_KEY" \
+  -subj "/CN=workslate-local-client" \
+  -out "$CLIENT_CSR"
 
-rm -f "$CA_KEY" "$CA_CERT" "$SERVER_KEY" "$SERVER_CSR" "$SERVER_CERT" "$SERVER_EXT" "$TLS_DIR/ca.srl"
+cat >"$CLIENT_EXT" <<'EOF'
+[client_ext]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=clientAuth
+EOF
+
+openssl x509 -req \
+  -in "$CLIENT_CSR" \
+  -CA "$CA_CERT" \
+  -CAkey "$CA_KEY" \
+  -CAcreateserial \
+  -days 825 \
+  -sha256 \
+  -extfile "$CLIENT_EXT" \
+  -extensions client_ext \
+  -out "$CLIENT_CERT" 2>/dev/null
+
+openssl pkcs12 -export \
+  -inkey "$CLIENT_KEY" \
+  -in "$CLIENT_CERT" \
+  -certfile "$CA_CERT" \
+  -name "workslate-client" \
+  -out "$CLIENT_STORE" \
+  -passout env:DEV_TLS_PASSWORD
+
+printf '%s' "$password" >"$PASSWORD_FILE"
+chmod 0644 "$SERVER_STORE" "$TRUST_STORE" "$PASSWORD_FILE" \
+  "$CLIENT_STORE" "$CLIENT_CERT" "$CLIENT_KEY" "$CA_CERT"
+
+rm -f "$CA_KEY" "$SERVER_KEY" "$SERVER_CSR" "$SERVER_CERT" "$SERVER_EXT" \
+  "$CLIENT_CSR" "$CLIENT_EXT" "$TLS_DIR/ca.srl"
 unset DEV_TLS_PASSWORD
