@@ -17,9 +17,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public final class ClientCertificateFilter extends OncePerRequestFilter {
     private static final String CERTIFICATE_ATTRIBUTE = "jakarta.servlet.request.X509Certificate";
     private final SecurityAuditLogger auditLogger;
+    private final boolean sslEnabled;
 
-    public ClientCertificateFilter(SecurityAuditLogger auditLogger) {
+    public ClientCertificateFilter(SecurityAuditLogger auditLogger, boolean sslEnabled) {
         this.auditLogger = auditLogger;
+        this.sslEnabled = sslEnabled;
     }
 
     @Override
@@ -48,7 +50,8 @@ public final class ClientCertificateFilter extends OncePerRequestFilter {
         FilterChain filterChain
     ) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null
+        if (!sslEnabled
+            || authentication == null
             || !authentication.isAuthenticated()
             || authentication instanceof AnonymousAuthenticationToken
             || hasTrustedCertificate(request)) {

@@ -188,7 +188,7 @@ public class SecurityConfiguration {
         // The mTLS gate runs after bearer authentication so an authenticated
         // protected request without a TLS-verified client certificate is denied.
         http.addFilterAfter(
-                new ClientCertificateFilter(auditLogger),
+                new ClientCertificateFilter(auditLogger, sslEnabled),
                 BearerTokenAuthenticationFilter.class
         );
         http.x509(x509 -> x509

@@ -275,7 +275,8 @@ services:
     env_file:
       # Connector-specific secrets only. As above, deployment/.env must not be
       # injected wholesale into this Spring Boot runtime.
-      - connector-secrets.txt
+      - path: connector-secrets.txt
+        required: false
     depends_on:
       orchestration:
         # Wait for orchestration service to be healthy, otherwise we get a lot of noisy logs from connection errors
@@ -297,7 +298,8 @@ services:
   # changes.
   mcp-server:
     # Opt-in only: start with `docker compose --profile mcp up` so the base
-    # stack does not boot the MCP server unless explicitly requested.
+    # Unless specified stack boot the MCP server
+    #profiles: ["mcp"]
     build:
       context: ../mcp-server
       dockerfile: Dockerfile
