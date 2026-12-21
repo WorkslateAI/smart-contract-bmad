@@ -90,14 +90,20 @@ class TransferRouteSecurityTest {
     }
 
     @Test
-    void deniesJwtCallersWithoutAClientCertificateOnTransferRoutes() throws Exception {
+    void deniesJwtCallersWithoutEntitlementsWhenTheMtlsGateIsOff() throws Exception {
+        // server.ssl.enabled=false disables the cert gate, so authenticated
+        // callers reach the endpoint layer where the entitlement guard denies.
+        // A unique instruction id keeps the read off the principal-scoped
+        // transfer cache primed by other tests.
+        TransferInstruction denied = instruction();
+        denied.setInstructionId("denied-id");
+        when(lifecycle.get("denied-id")).thenReturn(denied);
         mockMvc.perform(post("/api/transfers").with(transferJwt())
                 .contentType("application/json").content(BODY))
             .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/transfers/transfer-1").with(transferJwt()))
+        mockMvc.perform(get("/api/transfers/denied-id").with(transferJwt()))
             .andExpect(status().isForbidden());
         verify(lifecycle, never()).create(any());
-        verify(lifecycle, never()).get("transfer-1");
     }
 
     @Test

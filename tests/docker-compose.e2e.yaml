@@ -10,6 +10,7 @@ services:
   mcp-server:
     profiles: [mcp]
   orchestration:
+    mem_limit: "3221225472"
     healthcheck:
       start_period: 300s
       retries: 60
